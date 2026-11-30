@@ -79,7 +79,7 @@ const ROAD_CLASS = { motorway: 'A', trunk: 'A', primary: 'A', secondary: 'A', te
 const POI_KEEP = new Set(['cafe', 'pub', 'bar', 'school', 'fast_food', 'restaurant', 'fire_station', 'place_of_worship', 'supermarket', 'bakery', 'library', 'ice_cream', 'bus_stop', 'playground', 'museum', 'attraction', 'park', 'convenience', 'pet', 'police']);
 
 const out = { slug, label, center: [lat0, lon0], R, attribution: 'OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors', tiles: tileUrl.match(/planet\/([^/]+)/)?.[1] || '', roads: [], names: [], bld: [], green: [], water: [], pois: [] };
-const lines = []; // {c, pts}
+const lines = [], waterLines = []; // {c, br, pts}
 
 for (let tx = tx0; tx <= tx1; tx++) for (let ty = ty0; ty <= ty1; ty++) {
   const buf = await get(tileUrl.replace('{z}', Z).replace('{x}', tx).replace('{y}', ty));
@@ -92,6 +92,10 @@ for (let tx = tx0; tx <= tx1; tx++) for (let ty = ty0; ty <= ty1; ty++) {
     const c = ROAD_CLASS[p.class]; if (!c || f.type !== 2 || p.brunnel === 'tunnel') return;
     if (c === 'S' && ['parking_aisle', 'driveway'].includes(p.service)) return;
     for (const g of geom) for (const part of clipLineToRect(g, 0, E)) lines.push({ c, br: p.brunnel === 'bridge' ? 1 : 0, pts: part.map(toM(E)) });
+  });
+  each('waterway', (f, p, geom, E) => {
+    if (f.type !== 2 || !['canal', 'river'].includes(p.class) || p.brunnel === 'tunnel') return;
+    for (const g of geom) for (const part of clipLineToRect(g, 0, E)) waterLines.push({ c: 'W', br: 0, pts: part.map(toM(E)) });
   });
   each('transportation_name', (f, p, geom, E) => {
     if (!p.name || f.type !== 2 || !ROAD_CLASS[p.class]) return;
@@ -124,65 +128,79 @@ for (let tx = tx0; tx <= tx1; tx++) for (let ty = ty0; ty <= ty1; ty++) {
   });
 }
 
-// ---------- road graph: clip to the board circle, snap shared vertices, split T-junctions
-const nodes = [], nodeKey = new Map(), edges = [], edgeKey = new Set();
-const nid = (x, y, edge = 0) => { const k = Math.round(x * 2) + ',' + Math.round(y * 2); let i = nodeKey.get(k); if (i === undefined) { i = nodes.length; nodes.push({ x: r1(x), y: r1(y), e: edge }); nodeKey.set(k, i); } else if (edge) nodes[i].e = 1; return i; };
-const RANK = { A: 4, B: 3, C: 2, S: 1, F: 0 };
-function addEdge(a, b, c) { if (a === b) return; const k = a < b ? a + '_' + b : b + '_' + a; if (edgeKey.has(k)) { const e = edges.find(e => e.k === k); if (RANK[c] > RANK[e.c]) e.c = c; return; } edgeKey.add(k); edges.push({ a, b, c, k }); }
-// 1) clip every segment to the board circle
-const segs = [];
-for (const { c, br, pts } of lines) {
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p = pts[i], q = pts[i + 1], dx = q[0] - p[0], dy = q[1] - p[1];
-    const A = dx * dx + dy * dy; if (!A) continue;
+// ---------- graphs: clip to the board circle, split crossings, snap T-junctions
+const RANK = { A: 4, B: 3, C: 2, S: 1, F: 0, W: 0 };
+function buildGraph(lines) {
+  const nodes = [], nodeKey = new Map(), edges = [], edgeByKey = new Map();
+  const nid = (x, y, rim = 0) => { const k = Math.round(x * 2) + ',' + Math.round(y * 2); let i = nodeKey.get(k); if (i === undefined) { i = nodes.length; nodes.push({ x: r1(x), y: r1(y), e: rim }); nodeKey.set(k, i); } else if (rim) nodes[i].e = 1; return i; };
+  const addEdge = (a, b, c, br) => { if (a === b) return; const k = a < b ? a + '_' + b : b + '_' + a; const e = edgeByKey.get(k); if (e) { if (RANK[c] > RANK[e.c]) e.c = c; if (br) e.br = 1; return; } const ne = { a, b, c, br: br ? 1 : 0, k }; edgeByKey.set(k, ne); edges.push(ne); };
+  // 1) clip every segment to the board circle (a chord may start and end outside it)
+  const segs = [];
+  for (const { c, br, pts } of lines) for (let i = 0; i < pts.length - 1; i++) {
+    const p = pts[i], q = pts[i + 1], dx = q[0] - p[0], dy = q[1] - p[1], A = dx * dx + dy * dy; if (!A) continue;
     const B = 2 * (p[0] * dx + p[1] * dy), C = p[0] * p[0] + p[1] * p[1] - R * R, D = B * B - 4 * A * C; if (D <= 0) continue;
-    const sq = Math.sqrt(D), t0 = Math.max(0, (-B - sq) / (2 * A)), t1 = Math.min(1, (-B + sq) / (2 * A)); if (t1 - t0 <= 1e-6) continue; // chord may start and end outside the circle
+    const sq = Math.sqrt(D), t0 = Math.max(0, (-B - sq) / (2 * A)), t1 = Math.min(1, (-B + sq) / (2 * A)); if (t1 - t0 <= 1e-6) continue;
     segs.push({ a: [p[0] + t0 * dx, p[1] + t0 * dy], b: [p[0] + t1 * dx, p[1] + t1 * dy], c, br, ra: t0 > 0 ? 1 : 0, rb: t1 < 1 ? 1 : 0 });
   }
-}
-// 2) vector tiles drop the shared vertex where two straight streets cross, so split at every crossing
-//    (bridges are left alone: they pass over, they do not connect)
-const cuts = segs.map(() => []);
-for (let i = 0; i < segs.length; i++) {
-  const s1 = segs[i]; if (s1.br) continue; const x1 = s1.a[0], y1 = s1.a[1], dx1 = s1.b[0] - x1, dy1 = s1.b[1] - y1;
-  for (let j = i + 1; j < segs.length; j++) {
-    const s2 = segs[j]; if (s2.br) continue; const x2 = s2.a[0], y2 = s2.a[1], dx2 = s2.b[0] - x2, dy2 = s2.b[1] - y2;
-    const den = dx1 * dy2 - dy1 * dx2; if (Math.abs(den) < 1e-9) continue;
-    const t = ((x2 - x1) * dy2 - (y2 - y1) * dx2) / den, u = ((x2 - x1) * dy1 - (y2 - y1) * dx1) / den;
-    if (t < -1e-6 || t > 1 + 1e-6 || u < -1e-6 || u > 1 + 1e-6) continue;
-    const L1 = Math.hypot(dx1, dy1), L2 = Math.hypot(dx2, dy2);
-    if (t * L1 > 0.3 && (1 - t) * L1 > 0.3) cuts[i].push(t);
-    if (u * L2 > 0.3 && (1 - u) * L2 > 0.3) cuts[j].push(u);
+  // 2) vector tiles drop the shared vertex where two straight streets cross, so split at every crossing
+  //    (bridges are left alone: they pass over, they do not connect)
+  const cuts = segs.map(() => []);
+  for (let i = 0; i < segs.length; i++) {
+    const s1 = segs[i]; if (s1.br) continue; const x1 = s1.a[0], y1 = s1.a[1], dx1 = s1.b[0] - x1, dy1 = s1.b[1] - y1;
+    for (let j = i + 1; j < segs.length; j++) {
+      const s2 = segs[j]; if (s2.br) continue; const x2 = s2.a[0], y2 = s2.a[1], dx2 = s2.b[0] - x2, dy2 = s2.b[1] - y2;
+      const den = dx1 * dy2 - dy1 * dx2; if (Math.abs(den) < 1e-9) continue;
+      const t = ((x2 - x1) * dy2 - (y2 - y1) * dx2) / den, u = ((x2 - x1) * dy1 - (y2 - y1) * dx1) / den;
+      if (t < -1e-6 || t > 1 + 1e-6 || u < -1e-6 || u > 1 + 1e-6) continue;
+      const L1 = Math.hypot(dx1, dy1), L2 = Math.hypot(dx2, dy2);
+      if (t * L1 > 0.3 && (1 - t) * L1 > 0.3) cuts[i].push(t);
+      if (u * L2 > 0.3 && (1 - u) * L2 > 0.3) cuts[j].push(u);
+    }
   }
-}
-let crossings = 0;
-segs.forEach((sg, i) => {
-  const ts = [0, ...cuts[i].sort((a, b) => a - b), 1]; crossings += cuts[i].length;
-  for (let k = 0; k < ts.length - 1; k++) {
-    const pa = [sg.a[0] + (sg.b[0] - sg.a[0]) * ts[k], sg.a[1] + (sg.b[1] - sg.a[1]) * ts[k]], pb = [sg.a[0] + (sg.b[0] - sg.a[0]) * ts[k + 1], sg.a[1] + (sg.b[1] - sg.a[1]) * ts[k + 1]];
-    addEdge(nid(pa[0], pa[1], k === 0 ? sg.ra : 0), nid(pb[0], pb[1], k === ts.length - 2 ? sg.rb : 0), sg.c);
+  let crossings = 0;
+  segs.forEach((sg, i) => {
+    const ts = [0, ...cuts[i].sort((a, b) => a - b), 1]; crossings += cuts[i].length;
+    for (let k = 0; k < ts.length - 1; k++) {
+      const at = t => [sg.a[0] + (sg.b[0] - sg.a[0]) * t, sg.a[1] + (sg.b[1] - sg.a[1]) * t], pa = at(ts[k]), pb = at(ts[k + 1]);
+      addEdge(nid(pa[0], pa[1], k === 0 ? sg.ra : 0), nid(pb[0], pb[1], k === ts.length - 2 ? sg.rb : 0), sg.c, sg.br);
+    }
+  });
+  // 3) T-junctions whose shared vertex was simplified away: snap dangling ends onto a nearby segment
+  const deg = new Uint16Array(nodes.length); for (const e of edges) { deg[e.a]++; deg[e.b]++; }
+  let snapped = 0;
+  for (let n = 0, N0 = deg.length; n < N0; n++) {
+    if (deg[n] !== 1 || nodes[n].e) continue; const P = nodes[n]; let best = null;
+    for (const e of edges) {
+      if (e.a === n || e.b === n) continue; const a = nodes[e.a], b = nodes[e.b], dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy; if (!L2) continue;
+      const t = ((P.x - a.x) * dx + (P.y - a.y) * dy) / L2;
+      if (t <= 0.02 || t >= 0.98) { const end = t <= 0.02 ? a : b, dd = Math.hypot(P.x - end.x, P.y - end.y); if (dd < 1.5 && (!best || dd < best.d)) best = { d: dd, e, end: t <= 0.02 ? e.a : e.b }; continue; }
+      const dd = Math.hypot(P.x - (a.x + t * dx), P.y - (a.y + t * dy)); if (dd < 1.5 && (!best || dd < best.d)) best = { d: dd, e };
+    }
+    if (!best) continue; snapped++;
+    if (best.end !== undefined) addEdge(n, best.end, 'C', 0);
+    else { const e = best.e; edgeByKey.delete(e.k); edges.splice(edges.indexOf(e), 1); addEdge(e.a, n, e.c, e.br); addEdge(n, e.b, e.c, e.br); }
   }
-});
-// T-junctions whose shared vertex was simplified away: snap dangling ends onto a nearby segment
-const deg = () => { const d = new Uint16Array(nodes.length); for (const e of edges) { d[e.a]++; d[e.b]++; } return d; };
-let d = deg(), snapped = 0;
-for (let n = 0; n < d.length; n++) {
-  if (d[n] !== 1 || nodes[n].e) continue; const P = nodes[n]; let best = null;
-  for (const e of edges) {
-    if (e.a === n || e.b === n) continue; const a = nodes[e.a], b = nodes[e.b]; const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy; if (!L2) continue;
-    const t = ((P.x - a.x) * dx + (P.y - a.y) * dy) / L2; if (t <= 0.02 || t >= 0.98) { const end = t <= 0.02 ? a : b; const dd = Math.hypot(P.x - end.x, P.y - end.y); if (dd < 1.5 && (!best || dd < best.d)) best = { d: dd, e, end: t <= 0.02 ? e.a : e.b }; continue; }
-    const dd = Math.hypot(P.x - (a.x + t * dx), P.y - (a.y + t * dy)); if (dd < 1.5 && (!best || dd < best.d)) best = { d: dd, e };
-  }
-  if (!best) continue; snapped++;
-  if (best.end !== undefined) addEdge(n, best.end, 'C');
-  else { const e = best.e; edgeKey.delete(e.k); edges.splice(edges.indexOf(e), 1); addEdge(e.a, n, e.c); addEdge(n, e.b, e.c); }
+  return { nodes, edges, crossings, snapped };
 }
-out.nodes = nodes.flatMap(n => [n.x, n.y, n.e]);
-out.edges = edges.map(e => [e.a, e.b, e.c]);
+const road = buildGraph(lines);
+// Realism check: a street may only cross water on a bridge. Where the data shows a street over water
+// without a bridge tag, there is a bridge in real life, so mark it as one.
+const waterPolys = out.water.map(w => w.p);
+const pip = (x, y, p) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { if ((p[i + 1] > y) !== (p[j + 1] > y) && x < (p[j] - p[i]) * (y - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; } return c; };
+const inWater = (x, y) => waterPolys.some(p => pip(x, y, p));
+let autoBridges = 0;
+for (const e of road.edges) { if (e.br) continue; const a = road.nodes[e.a], b = road.nodes[e.b]; if (inWater((a.x + b.x) / 2, (a.y + b.y) / 2)) { e.br = 1; autoBridges++; } }
+out.nodes = road.nodes.flatMap(n => [n.x, n.y, n.e]);
+out.edges = road.edges.map(e => [e.a, e.b, e.c, e.br]);
+// canals and rivers as their own navigable network (for boats)
+const water = buildGraph(waterLines);
+out.wnodes = water.nodes.flatMap(n => [n.x, n.y, n.e]);
+out.wedges = water.edges.map(e => [e.a, e.b]);
 // drawable polylines (clipped loosely so the painter can stroke past the rim)
-for (const { c, pts } of lines) if (nearOrigin(pts, R * 1.1)) out.roads.push({ c, p: flat(pts) });
+for (const { c, br, pts } of lines) if (nearOrigin(pts, R * 1.1)) out.roads.push({ c, b: br, p: flat(pts) });
+out.homeInWater = inWater(0, 0) ? 1 : 0;
 
 const json = JSON.stringify(out);
 const file = outPath || `poc/maps/${slug}.json`;
 writeFileSync(file, json);
-console.log(`${file}: ${(json.length / 1024).toFixed(0)} KB — tiles ${(tx1 - tx0 + 1) * (ty1 - ty0 + 1)}, road polylines ${out.roads.length}, graph ${nodes.length} nodes/${edges.length} edges (${nodes.filter(n => n.e).length} rim, ${crossings} crossings split, ${snapped} snapped), names ${out.names.length}, buildings ${out.bld.length}, green ${out.green.length}, water ${out.water.length}, pois ${out.pois.length}`);
+console.log(`${file}: ${(json.length / 1024).toFixed(0)} KB — tiles ${(tx1 - tx0 + 1) * (ty1 - ty0 + 1)}, roads ${out.roads.length}, graph ${road.nodes.length} nodes/${road.edges.length} edges (${road.nodes.filter(n => n.e).length} rim, ${road.crossings} crossings split, ${road.snapped} snapped, ${road.edges.filter(e => e.br).length} bridge edges of which ${autoBridges} inferred), waterways ${water.nodes.length} nodes/${water.edges.length} edges, names ${out.names.length}, buildings ${out.bld.length}, green ${out.green.length}, water ${out.water.length}, pois ${out.pois.length}${out.homeInWater ? ' — WARNING: home point is in water' : ''}`);

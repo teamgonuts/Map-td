@@ -10,8 +10,8 @@ export interface BoardData {
   R: number;
   attribution: string;
   tiles: string;
-  /** Drawable road polylines, flat [x0, y0, x1, y1, ...]. */
-  roads: { c: RoadClass; p: number[] }[];
+  /** Drawable road polylines, flat [x0, y0, x1, y1, ...]; b = 1 on bridges. */
+  roads: { c: RoadClass; b: 0 | 1; p: number[] }[];
   /** Street-name label lines. */
   names: { n: string; p: number[] }[];
   /** Building footprints; h is height in metres, 0 when unknown. */
@@ -21,8 +21,42 @@ export interface BoardData {
   pois: { t: string; n: string; x: number; y: number }[];
   /** Road graph nodes, flat [x, y, isRim, ...]. Rim nodes are where a road leaves the board (spawn points). */
   nodes: number[];
-  /** Road graph edges: [nodeA, nodeB, class]. */
-  edges: [number, number, RoadClass][];
+  /** Road graph edges: [nodeA, nodeB, class, isBridge]. Ground units move only along these. */
+  edges: [number, number, RoadClass, 0 | 1][];
+  /** Waterway graph nodes (canals, rivers), flat [x, y, isRim, ...]. Boats move only along these. */
+  wnodes: number[];
+  /** Waterway graph edges: [nodeA, nodeB]. */
+  wedges: [number, number][];
+}
+
+/** Even-odd point-in-polygon test on a flat [x0, y0, x1, y1, ...] ring. */
+export function pointInRing(x: number, y: number, p: number[]): boolean {
+  let inside = false;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
+    if ((p[i + 1] > y) !== (p[j + 1] > y) && x < ((p[j] - p[i]) * (y - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) inside = !inside;
+  }
+  return inside;
+}
+
+export function inWater(board: BoardData, x: number, y: number): boolean {
+  return board.water.some((w) => pointInRing(x, y, w.p));
+}
+
+/**
+ * Street edges that are over water without being a bridge. Must be empty: nothing on foot or wheels
+ * may cross water except on a bridge.
+ */
+export function wetStreetEdges(board: BoardData, samples = 5): number[] {
+  const bad: number[] = [];
+  board.edges.forEach(([a, b, , bridge], i) => {
+    if (bridge) return;
+    const ax = board.nodes[a * 3], ay = board.nodes[a * 3 + 1], bx = board.nodes[b * 3], by = board.nodes[b * 3 + 1];
+    for (let s = 0; s < samples; s++) {
+      const t = (s + 0.5) / samples;
+      if (inWater(board, ax + (bx - ax) * t, ay + (by - ay) * t)) { bad.push(i); return; }
+    }
+  });
+  return bad;
 }
 
 /** Number of rim nodes reachable from the node nearest the home, travelling only on the given classes. */
