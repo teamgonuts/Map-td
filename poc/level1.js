@@ -269,6 +269,8 @@
   function draw(now) { const L = G.L, units = [], bars = [], shots = [], tracers = [], fx = [], areas = [];
     for (const e of L.units) { const rem = e.rt.len - e.d, alt = e.def.air ? 26 : 0, bob = e.def.water ? Math.sin(G.t * 2 + e.ph) * 1.2 : Math.abs(Math.sin(G.t * (e.def.boss ? 6 : 11) + e.ph)) * 9, c = L.ll(e.x, e.z);
       units.push(pt(c, { img: e.img, k: e.def.k * (e.flash > 0 ? 1.12 : 1), off: [0, (foot[e.img] || 9) - 4 - bob - alt * 6], tc: e.def.air ? '#DDF1FF' : e.def.water ? '#D6F0FB' : '#FFFFFF' })); if (e.hp < e.max) bars.push(pt(c, { icon: 'hp' + Math.max(0, Math.round(e.hp / e.max * 10)) })); void rem; }
+    // before the first defender is placed, the first wave is already milling about outside the station
+    if (G.frozen && G.next && !G.over) G.next.q.slice(0, 10).forEach((q, i) => { const u = UNITS[q.type], img = 'u/' + u.skins[i % u.skins.length], a = i * 2.4, r = 7 + (i % 4) * 5; units.push(pt(L.ll(L.start.x + Math.cos(a) * r, L.start.z + Math.sin(a) * r * 0.7), { img, k: u.k, off: [0, (foot[img] || 9) - 4 - Math.abs(Math.sin(G.t * 6 + i * 1.7)) * 9], tc: '#FFFFFF' })); });
     for (const s of L.shots) shots.push(pt(L.ll(s.x, s.z), {}));
     for (const l of L.lines) tracers.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [L.ll(l.a[0], l.a[1]), L.ll(l.b[0], l.b[1])] }, properties: {} });
     for (const f of L.fx) { const k = f.life / f.max; if (f.ring) areas.push(circle(L, f.x, f.z, f.r * (1 - k * 0.7), { c: f.c, o: 0.28 * k })); else fx.push(pt(L.ll(f.x, f.z), { c: f.c, r: f.r * (1.7 - k), o: k })); }
