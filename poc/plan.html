@@ -194,43 +194,114 @@ p.note .star, p.note .has { margin-left: 0; }
 .two ul { margin: 8px 0 0; padding-left: 18px; font-size: .93rem; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
 .two li b { color: var(--ink); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .poc-banner, .poc-bar i { transition: none; } }
+/* ---- Level 1 stage: poster, film, tilted map. One fixed look (the toy map), so colours here are literal on purpose. */
+#l1-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 84vh; border-radius: 16px; overflow: hidden; background: #10161C; color: #fff; isolation: isolate; font-family: var(--body); }
+#l1-stage.is-max { position: fixed; inset: 0; z-index: 70; width: auto; aspect-ratio: auto; max-height: none; border-radius: 0; }
+.l1-map, .l1-film, .l1-poster { position: absolute; inset: 0; }
+.l1-map { background: #DCE6CC; }
+.l1-poster img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.l1-poster::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,12,16,.1) 30%, rgba(8,12,16,.82) 100%); }
+.l1-ptext { position: absolute; z-index: 1; left: clamp(16px, 4vw, 44px); right: 16px; bottom: clamp(16px, 4vw, 40px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.l1-eyebrow { font: 700 .8rem/1.2 var(--body); letter-spacing: .16em; text-transform: uppercase; color: #FFD3E2; margin: 0; }
+#l1-stage h3 { font-size: clamp(2.4rem, 8.5vw, 5.2rem); line-height: .92; text-transform: uppercase; color: #fff; text-shadow: 0 3px 22px rgba(0,0,0,.5); }
+.l1-sub { color: #E9EEF1; font-size: clamp(1rem, 2.2vw, 1.25rem); max-width: 34ch; text-shadow: 0 1px 10px rgba(0,0,0,.6); }
+.l1-play { margin-top: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 30px 13px; border: 0; border-radius: 999px; background: #E23D77; color: #fff; cursor: pointer; box-shadow: 0 10px 30px rgba(226,61,119,.45); font-family: var(--body); transition: transform .12s ease; }
+.l1-play b { font: 700 1.7rem/1 var(--display); letter-spacing: .06em; text-transform: uppercase; } .l1-play small { font-size: .78rem; opacity: .92; }
+.l1-play:hover { transform: translateY(-2px); } .l1-play:focus-visible, #l1-stage button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; } .l1-play:disabled { opacity: .5; cursor: default; }
+.l1-msg { color: #FFD3E2; font-weight: 600; }
+.l1-film { background: #000; display: flex; align-items: center; justify-content: center; }
+.l1-film video, .l1-stills { width: 100%; height: 100%; object-fit: cover; background: #000 center / cover no-repeat; }
+.l1-cap { position: absolute; left: 0; right: 0; bottom: clamp(52px, 11vh, 110px); margin: 0 auto; max-width: none; text-align: center; padding: 0 16px; font: 600 clamp(1.05rem, 2.6vw, 1.6rem)/1.25 var(--body); color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.85), 0 0 2px rgba(0,0,0,.9); }
+.l1-title { position: absolute; left: clamp(16px, 5vw, 60px); right: 16px; bottom: clamp(56px, 12vh, 120px); animation: l1in .5s ease both; } .l1-title p:last-child { font: 600 clamp(1.1rem, 2.6vw, 1.6rem)/1.2 var(--body); color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.8); margin-top: 6px; }
+@keyframes l1in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.l1-skip { position: absolute; right: max(14px, env(safe-area-inset-right, 0px)); bottom: max(14px, env(safe-area-inset-bottom, 0px)); padding: 9px 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,.55); background: rgba(10,14,18,.55); color: #fff; font: 600 .9rem var(--body); cursor: pointer; }
+.l1-ui { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 10px; pointer-events: none; color: #1B2A21; }
+#l1-stage.is-max .l1-ui { padding: max(10px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)); }
+.l1-ui button { pointer-events: auto; font-family: var(--body); cursor: pointer; }
+.l1-head { display: flex; flex-direction: column; gap: 8px; }
+.l1-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+.l1-hud, .l1-ctl { display: flex; gap: 6px; }
+.l1-stat { background: rgba(255,255,255,.93); border-radius: 12px; padding: 5px 11px 6px; min-width: 62px; box-shadow: 0 2px 10px rgba(20,30,25,.14); }
+.l1-stat span em { font-style: normal; } .l1-stat span { display: block; font: 700 .6rem/1.3 var(--body); letter-spacing: .1em; text-transform: uppercase; color: #56655B; }
+.l1-stat b { font: 700 1.35rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.l1-hp { min-width: 132px; } .l1-hp > i { display: block; height: 5px; border-radius: 3px; background: #D9E2D6; margin-top: 4px; overflow: hidden; } .l1-hp > i > i { display: block; height: 100%; background: #25824A; border-radius: 3px; transition: width .25s ease; } .l1-hp.is-low b { color: #C62828; } .l1-hp.is-low > i > i { background: #C62828; }
+.l1-ctl button, .l1-undo { background: rgba(255,255,255,.93); color: #1B2A21; border: 0; border-radius: 10px; padding: 8px 11px; font: 600 .82rem var(--body); box-shadow: 0 2px 10px rgba(20,30,25,.14); }
+.l1-next { align-self: center; display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,.95); border-radius: 12px; padding: 4px 6px 4px 12px; font: 600 .84rem/1.2 var(--body); box-shadow: 0 2px 10px rgba(20,30,25,.14); pointer-events: auto; max-width: 100%; }
+.l1-next span { display: flex; align-items: center; gap: 2px; white-space: nowrap; font-variant-numeric: tabular-nums; } .l1-next span b { margin-right: 6px; } .l1-next img { width: 26px; height: 26px; object-fit: contain; margin-left: 4px; }
+.l1-next button { background: #E23D77; color: #fff; border: 0; border-radius: 9px; padding: 7px 11px; font-weight: 700; font-size: .82rem; white-space: nowrap; }
+.l1-banner { position: absolute; left: 50%; top: 31%; transform: translate(-50%, -50%) scale(.96); opacity: 0; transition: opacity .25s ease, transform .25s ease; font: 700 clamp(1.5rem, 5vw, 2.6rem)/1 var(--display); letter-spacing: .04em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 0 #B32A5A, 0 6px 22px rgba(0,0,0,.45); text-align: center; width: 90%; }
+.l1-banner.is-on { opacity: 1; transform: translate(-50%, -50%); }
+.l1-bubbles { position: absolute; inset: 0; overflow: hidden; }
+.l1-bubbles span { position: absolute; left: 0; top: 0; white-space: nowrap; background: #fff; color: #1B2A21; border-radius: 10px; padding: 3px 8px; font: 700 .74rem/1.2 var(--body); box-shadow: 0 2px 8px rgba(0,0,0,.2); will-change: transform; }
+.l1-bubbles span.is-loud { background: #1B2A21; color: #fff; } .l1-bubbles span.is-coin { background: none; box-shadow: none; color: #FFE27A; font: 700 1rem/1 var(--display); letter-spacing: .03em; text-shadow: 0 1px 0 #7A5A00, 0 2px 6px rgba(0,0,0,.6); }
+.l1-menu { position: absolute; left: 0; top: 0; display: flex; gap: 6px; background: #1B2A21; border-radius: 14px; padding: 6px; pointer-events: auto; box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+.l1-menu button { background: #fff; color: #1B2A21; border: 0; border-radius: 9px; padding: 6px 14px; display: flex; flex-direction: column; align-items: center; } .l1-menu b { font-size: .88rem; } .l1-menu small { font-size: .74rem; color: #56655B; }
+.l1-ui .is-poor { opacity: .55; }
+.l1-over { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92%, 440px); background: #fff; border-radius: 20px; padding: 22px 22px 20px; text-align: center; pointer-events: auto; box-shadow: 0 20px 60px rgba(0,0,0,.4); display: flex; flex-direction: column; gap: 8px; align-items: center; animation: l1in .35s ease both; }
+.l1-over strong { font: 700 clamp(1.6rem, 5vw, 2.2rem)/1 var(--display); text-transform: uppercase; } .l1-over p { color: #56655B; max-width: 34ch; } .l1-stars { font-size: 2rem; line-height: 1; color: #E2A400 !important; letter-spacing: .1em; }
+.l1-over div { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 6px; } .l1-over button { border: 0; border-radius: 999px; padding: 10px 20px; font-weight: 700; background: #E23D77; color: #fff; } .l1-over button + button { background: #EEF2EC; color: #1B2A21; }
+.l1-bottom { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.l1-statusrow { display: flex; gap: 8px; align-items: center; justify-content: center; max-width: 100%; }
+.l1-status { background: #1B2A21; color: #fff; border-radius: 999px; padding: 7px 16px; font: 600 .9rem/1.25 var(--body); max-width: none; text-align: center; } .l1-status.is-warn { background: #C62828; }
+.l1-undo { background: #E23D77; color: #fff; border-radius: 999px; padding: 8px 16px; pointer-events: auto; }
+.l1-tray { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: min(100%, 760px); }
+.l1-tray button { display: grid; grid-template-columns: 46px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left; background: rgba(255,255,255,.95); color: #1B2A21; border: 3px solid transparent; border-radius: 14px; padding: 6px 10px 6px 6px; box-shadow: 0 2px 10px rgba(20,30,25,.16); min-width: 0; }
+.l1-tray img { grid-row: 1 / 3; width: 46px; height: 46px; object-fit: contain; } .l1-tray b { font-size: .92rem; line-height: 1.1; align-self: end; } .l1-tray small { font-size: .76rem; color: #56655B; align-self: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.l1-tray button.is-sel { border-color: #E23D77; background: #fff; }
+.l1-attr { font-size: .66rem; color: #1B2A21; background: rgba(255,255,255,.8); border-radius: 6px; padding: 1px 8px; max-width: none; }
+#l1-stage.is-shake .l1-map { animation: l1shake .28s linear; } @keyframes l1shake { 20% { transform: translate(-5px, 2px); } 40% { transform: translate(4px, -3px); } 60% { transform: translate(-3px, 1px); } 80% { transform: translate(2px, -1px); } }
+@media (prefers-reduced-motion: reduce) { #l1-stage.is-shake .l1-map, .l1-title, .l1-over { animation: none; } }
+@media (max-width: 640px) {
+  #l1-stage { aspect-ratio: 4 / 5; max-height: none; }
+  .l1-top { flex-wrap: nowrap; } .l1-stat span em { display: none; } .l1-attr { font-size: .58rem; }
+  .l1-stat { padding: 4px 8px 5px; min-width: 0; } .l1-hp { min-width: 88px; } .l1-stat b { font-size: 1.15rem; } .l1-ctl button { padding: 7px 8px; font-size: .76rem; }
+  .l1-tray button { grid-template-columns: 1fr; grid-template-rows: auto auto auto; justify-items: center; text-align: center; padding: 6px 4px; } .l1-tray img { grid-row: auto; width: 42px; height: 42px; } .l1-tray b { font-size: .8rem; } .l1-tray small span { display: none; }
+  .l1-next { font-size: .76rem; } .l1-next img { width: 22px; height: 22px; } .l1-status { font-size: .84rem; }
+}
+@media (orientation: portrait) { #l1-stage.is-max .l1-film video, #l1-stage.is-max .l1-stills { height: auto; aspect-ratio: 4 / 5; } #l1-stage.is-max .l1-cap { bottom: 16vh; } #l1-stage.is-max .l1-title { bottom: 17vh; } }
+.oldsample { display: flex; flex-direction: column; gap: 14px; } .oldsample > button { align-self: flex-start; background: var(--ink); color: var(--bg); border: 0; border-radius: 999px; padding: 11px 22px; font: 700 1rem var(--body); cursor: pointer; }
 </style>
 
 <div class="wrap">
   <header class="top">
-    <p class="eyebrow">Map TD &middot; greenlight review, round 6 &middot; 30 Nov 2026</p>
-    <h1>Your house. Their house. <em>Tourists.</em></h1>
-    <p class="lede">A browser tower defense where any two real addresses become the battlefield, starting with Amsterdam and a tourist invasion. New this round: visitors march from one house to the other along the real streets, the toy colours are back (seen from above, with Amsterdam brick houses), and the cast list now shows a design beside each character.</p>
+    <p class="eyebrow">Map TD &middot; greenlight review, round 7 &middot; 30 Nov 2026</p>
+    <h1>The 09:14 is in. <em>Hold the ring.</em></h1>
+    <p class="lede">A browser tower defense on real maps, starting with Amsterdam and a tourist invasion. New this round: it opens like a game. Press Play, watch a 15 second film of the visitors arriving at Centraal Station, and you are defending the first canal ring in 3D. No address needed.</p>
     <ul class="facts">
       <li><b>15 min</b> to review</li>
-      <li><b>5</b> big choices, <b>9</b> small ones</li>
+      <li><b>5</b> big choices, <b>10</b> small ones</li>
       <li><b>$0</b> running cost at hobby scale</li>
       <li><b>Status:</b> waiting on your go-ahead</li>
     </ul>
   </header>
 
   <section aria-labelledby="h-poc">
-    <h2 id="h-poc">Play it on a real map of Amsterdam</h2>
-    <div id="poc-stage" aria-label="Playable 3D sample"></div>
+    <h2 id="h-poc">Play Level 1: Centraal Station</h2>
+    <div id="l1-stage" aria-label="Level 1, Centraal Station: playable"></div>
     <ul class="rules">
-      <li><b>A real map</b>One continuous map of the city. Drag to move, pinch or scroll to zoom, like any map app. The buttons at the top left jump to your house, the neighbor's, or a view of both.</li>
-      <li><b>Seen from above</b>Top-down by default, so buildings never hide the action. Every unit and defender sits on a token you can pick out at a glance. The 3D view button tilts the map if you want it.</li>
-      <li><b>One tap to build</b>A defender is always selected in the tray. Tap a + and it is built. Undo gives a full refund. Tap a placed defender to upgrade or sell it.</li>
-      <li><b>House to house</b>Visitors leave your neighbor's house and march 3 km of real Amsterdam streets to yours. Tap Both to watch them cross the city. What you send with the blue button marches the other way, and each send raises your income.</li>
-      <li><b>The map sets the rules</b>Walkers keep to real streets and cross water only on real bridges. Boats use the canals. Fliers go straight.</li>
-      <li><b>Toy map, Amsterdam houses</b>The toy colours from the first sample: soft green ground, bright blue canals, slate streets, now seen from straight above. The houses are Amsterdam brick.</li>
+      <li><b>One tap in</b>Press Play. A 15 second film shows the visitors arriving, then the level starts. No address, no sign-up, no setup.</li>
+      <li><b>Your job</b>Visitors walk from the station to three real bridges over the Singel, the first canal ring. Every one that crosses costs you peace and quiet. Six waves, about four minutes.</li>
+      <li><b>One tap to build</b>A defender is always selected. Tap a + beside a route and it is built. Tap a defender to upgrade or sell it.</li>
+      <li><b>The real city, in 3D</b>The streets, canals, bridges and buildings are the real ones around the station, tilted, with every piece standing on a base so it reads at a glance. Drag, pinch and rotate as on any map.</li>
     </ul>
-    <p class="note">This page cannot make live requests, so it carries a 3 km slice of central Amsterdam at street detail plus a coarser view of the wider city. The real game streams the map for anywhere in the world, the same way. Placeholder here: balance, sound, and the bot. San Francisco and London from the earlier rounds are not in this build of the sample.</p>
+    <p class="note">The film is rendered in Blender with a model of the station front as it is today; the sound is synthesised. Still placeholder: balance, the special behaviours of each visitor, and music. Your own address is not needed to play: the house-against-house mode from the earlier rounds is further down this page.</p>
   </section>
 
   <section aria-labelledby="h-pitch">
     <h2 id="h-pitch">The game in one minute</h2>
     <ol class="loop">
-      <li><b>Type two addresses</b><span>Yours and a friend's, or yours and any address for a computer-run neighbor. Both appear on one real map, each with a 400&nbsp;m defense zone.</span></li>
-      <li><b>Defend your home</b><span>Visitors set off from the other house and march the real streets, canals and sky to your door. Place locals on open ground and rooftops to stop them.</span></li>
-      <li><b>Send worse things back</b><span>Everything you send at their house permanently raises your income. Greed and safety pull against each other all match.</span></li>
+      <li><b>Press play</b><span>The campaign starts at Centraal Station. No address, no sign-up: one tap, a short film, and you are in.</span></li>
+      <li><b>Hold the line</b><span>Visitors take the real streets, canals and sky. Place locals beside the routes to stop them before they cross.</span></li>
+      <li><b>Bring it home</b><span>Then add your own address and a friend's. Same game, between your two front doors, and everything you send at them raises your income.</span></li>
       <li><b>Someone loses the house</b><span>First home to hit zero loses. Eight minutes in, sudden death. Rematch is one tap.</span></li>
     </ol>
+  </section>
+
+  <section aria-labelledby="h-old" class="oldsample">
+    <h2 id="h-old">Earlier sample: your house against a friend's</h2>
+    <p>The round 6 sample is still here: two real addresses on one top-down map, visitors marching 3 km of real streets between them, a simple bot as the neighbor. It loads when you ask for it so the page stays light.</p>
+    <button type="button" id="load-old">Load the house-to-house sample</button>
+    <div id="poc-stage" aria-label="Playable sample: house against house" hidden></div>
   </section>
 
   <section aria-labelledby="h-cast">
@@ -339,10 +410,15 @@ p.note .star, p.note .has { margin-left: 0; }
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="poc.js"></script>
+<script src="level1.js"></script>
 <script>
 (function () {
   'use strict';
+  // the earlier house-to-house sample is heavy, so it loads only when asked for
+  var oldState = 0, oldCbs = [];
+  function loadOld(cb) { var st = document.getElementById('poc-stage'), btn = document.getElementById('load-old'); if (oldState === 2) { if (cb) cb(); return; } if (cb) oldCbs.push(cb); if (oldState) return; oldState = 1; st.hidden = false; btn.hidden = true;
+    var sc = document.createElement('script'); sc.src = 'poc.js'; sc.onload = function () { oldState = 2; oldCbs.splice(0).forEach(function (f) { f(); }); }; document.body.appendChild(sc); }
+  document.getElementById('load-old').addEventListener('click', function () { loadOld(); });
   var MAIN = [
     { id: 'cast', big: 1, wide: 1, q: 'Which cast ships first?', why: 'You chose Tourist Season on 30 Nov, so it is preselected and is now the default in the sample. The other three share the same roles, so any of them could follow later as a reskin for art time only.', opts: [
       { id: 'tourist', rec: 1, tag: 'Your pick', img: 'sheet_tourist.jpg', label: 'Tourist Season', note: 'Locals defend their street from visitors. Made for Amsterdam, works in any city people visit. You lose when your peace and quiet runs out and the house becomes a souvenir shop.', cast: 'Herring Cart, Stroopwafel Stand, Bike Bell, Cheese Catapult versus selfie tourists, a stag party, beer bikes, chip-stealing gulls and the Tour Guide.', tryit: ['theme', 'tourist'] },
@@ -368,6 +444,10 @@ p.note .star, p.note .has { margin-left: 0; }
       { id: 'nowater', label: 'No: streets and sky only', note: 'Water is an obstacle and nothing more. Less to build and balance; Amsterdam loses its best trick.' } ] }
   ];
   var MORE = [
+    { id: 'campaign', q: 'Where does the game go after Centraal Station?', why: 'You asked for a game that plays in a few taps with no address. Level 1 is Centraal. This decides what Level 2 onward is.', opts: [
+      { id: 'amsterdam', rec: 1, label: 'An Amsterdam campaign, then your address', note: 'Eight to ten levels across the city, each at a real place with its own twist: Dam Square, the Nine Streets, Museumplein, the ferry to Noord. Finishing Level 3 unlocks house against house at any two addresses.' },
+      { id: 'stations', label: 'A station in every city', note: 'Every level is the main station of another city: Paris, London, New York, Tokyo. Travels well and proves the any-place idea early, but each city needs its own landmark model and film.' },
+      { id: 'address-now', label: 'Your own street straight after Level 1', note: 'Level 1 is the tutorial. Level 2 asks for your address and builds a level around your home. Fastest route to the personal hook, least authored content.' } ] },
     { id: 'distance', q: 'What if the two houses are far apart?', why: 'You asked for units to march from one house to the other, and the sample now does that across 3 km of Amsterdam. Houses in different cities need an answer.', opts: [
       { id: 'hybrid', rec: 1, label: 'March when walkable, otherwise arrive by coach', note: 'Up to about 10 km, units march the whole real route, sped up between the two zones as in the sample. Further apart, they cross the map by coach or plane in a straight line, get off at the nearest main road and walk the real streets from there.' },
       { id: 'always-walk', label: 'Always march the full route', note: 'Every match shows the whole real route, however long, sped up to fit. Truest to the idea, but long routes need a paid routing service and the march becomes a blur.' },
@@ -434,7 +514,7 @@ p.note .star, p.note .has { margin-left: 0; }
           state.approved = false; paint(); save();
         });
         wrap.appendChild(b);
-        if (o.tryit) { var t = el('button', 'try', 'Show in the sample'); t.type = 'button'; t.id = 'try-' + d.id + '-' + o.id; t.addEventListener('click', function () { if (window.MapTD && window.MapTD.select) window.MapTD.select(o.tryit[0], o.tryit[1]); else document.getElementById('poc-stage').scrollIntoView(); }); wrap.appendChild(t); }
+        if (o.tryit) { var t = el('button', 'try', 'Show in the sample'); t.type = 'button'; t.id = 'try-' + d.id + '-' + o.id; t.addEventListener('click', function () { loadOld(function () { document.getElementById('poc-stage').scrollIntoView({ block: 'center' }); var n = 0, go = function () { if (window.MapTD && window.MapTD.select) window.MapTD.select(o.tryit[0], o.tryit[1]); else if (n++ < 40) setTimeout(go, 250); }; go(); }); }); wrap.appendChild(t); }
         opts.appendChild(wrap);
       });
       fs.appendChild(opts); host.appendChild(fs);

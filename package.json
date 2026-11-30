@@ -13,7 +13,8 @@
     "bake-map": "NODE_USE_ENV_PROXY=1 node tools/bake-map.mjs",
     "poc": "vite poc --port 5174",
     "bake-tiles": "NODE_USE_ENV_PROXY=1 node tools/bake-tiles.mjs",
-    "bake-link": "NODE_USE_ENV_PROXY=1 node tools/bake-link.mjs"
+    "bake-link": "NODE_USE_ENV_PROXY=1 node tools/bake-link.mjs",
+    "bake-level": "NODE_USE_ENV_PROXY=1 node tools/bake-level.mjs"
   },
   "dependencies": {
     "@mapbox/vector-tile": "^3.0.0",

@@ -11,6 +11,7 @@ Neighbor-versus-neighbor tower defense on real street maps, in the browser and o
 | `poc/` | Playable prototype and the review page (`plan.html`, `poc.js`, baked maps). Throwaway code, three.js r128 global build. |
 | `src/` | The real game (TypeScript, three.js, Vite). Currently an app shell plus board types. |
 | `tools/bake-map.mjs` | Address point -> board JSON from OpenFreeMap vector tiles. |
+| `tools/bake-level.mjs` | Campaign level from `tools/levels/<slug>.json`: routes from a landmark to goal bridges, boat route, build spots. |
 | `tools/bake-link.mjs` | Real street, footpath and canal routes between two baked houses (units march along them). |
 | `tools/blender/` | Headless Blender scripts: models (`.glb`) and sprite renders; `packs/` holds the themed casts. |
 | `assets/` | Generated models, sprites and renders. |

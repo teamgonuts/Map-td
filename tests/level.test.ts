@@ -1,0 +1,52 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+// Level 1 is baked by tools/bake-level.mjs from the real street and waterway graph around Centraal Station.
+type LL = [number, number];
+interface Level {
+  center: [number, number];
+  start: { name: string; ll: LL };
+  landmark: { front: LL; width: number; depth: number; faces: number } | null;
+  lanes: { id: string; goal: string; len: number; pts: LL[] }[];
+  boat: { len: number; pts: LL[] } | null;
+  pads: [number, number, number, number, number][];
+}
+const level: Level = JSON.parse(readFileSync('poc/maps/level-centraal.json', 'utf8'));
+const metres = (a: LL, b: LL) => Math.hypot((a[0] - b[0]) * 111320 * Math.cos((level.center[0] * Math.PI) / 180), (a[1] - b[1]) * 111320);
+const toSegment = (p: LL, a: LL, b: LL) => {
+  const k = 111320 * Math.cos((level.center[0] * Math.PI) / 180), ax = (a[0] - p[0]) * k, ay = (a[1] - p[1]) * 111320, bx = (b[0] - p[0]) * k, by = (b[1] - p[1]) * 111320;
+  const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(ax + t * dx, ay + t * dy);
+};
+const toLine = (p: LL, pts: LL[]) => { let d = Infinity; for (let i = 0; i + 1 < pts.length; i++) d = Math.min(d, toSegment(p, pts[i], pts[i + 1])); return d; };
+
+describe('level 1, Centraal Station', () => {
+  it('sends three routes from the station to three different bridges on the first ring', () => {
+    expect(level.lanes.map((l) => l.goal)).toEqual(['Torensluis', 'Haarlemmersluis', 'Raadhuisstraat']);
+    for (const lane of level.lanes) {
+      expect(metres(lane.pts[0], level.start.ll)).toBeLessThan(5);
+      expect(lane.len).toBeGreaterThan(400);
+      expect(lane.len).toBeLessThan(1500);
+    }
+    const ends = level.lanes.map((l) => l.pts[l.pts.length - 1]);
+    expect(metres(ends[0], ends[1])).toBeGreaterThan(150);
+    expect(metres(ends[0], ends[2])).toBeGreaterThan(100);
+  });
+  it('follows the street graph without jumps', () => {
+    for (const lane of level.lanes) for (let i = 0; i + 1 < lane.pts.length; i++) expect(metres(lane.pts[i], lane.pts[i + 1])).toBeLessThan(260);
+  });
+  it('has a boat route along the ring and knows where the station front is', () => {
+    expect(level.boat && level.boat.len).toBeGreaterThan(600);
+    expect(level.landmark && level.landmark.width).toBeGreaterThan(250); // the station is about 300 m wide
+    expect(metres(level.landmark!.front, level.start.ll)).toBeLessThan(200);
+  });
+  it('puts every build spot beside a route, never on it', () => {
+    expect(level.pads.length).toBeGreaterThanOrEqual(20);
+    const lines = [...level.lanes.map((l) => l.pts), ...(level.boat ? [level.boat.pts] : [])];
+    for (const [lon, lat] of level.pads) {
+      const d = Math.min(...lines.map((pts) => toLine([lon, lat], pts)));
+      expect(d).toBeGreaterThan(5);
+      expect(d).toBeLessThan(60);
+    }
+  });
+});

@@ -1,6 +1,6 @@
 # Map TD plan
 
-**Status: awaiting owner approval (round 6, 2026-11-30).** Review page with the playable sample and the decision form: https://claude.ai/artifact/1Kx5eWKeDAzAqK64LzcPAz (source in `poc/`). The owner's picks are stored in that page's database at `review/decisions` (`picks` holds only the choices that differ from the recommendation; `summary` is the readable version). Read them before starting milestone 1 and record them in the tables below.
+**Status: awaiting owner approval (round 7, 2026-11-30).** Review page with the playable sample and the decision form: https://claude.ai/artifact/1Kx5eWKeDAzAqK64LzcPAz (source in `poc/`). The owner's picks are stored in that page's database at `review/decisions` (`picks` holds only the choices that differ from the recommendation; `summary` is the readable version). Read them before starting milestone 1 and record them in the tables below.
 
 ## Owner requirements (fixed, not up for decision)
 
@@ -17,6 +17,7 @@
 - **Top-down by default**, so buildings never hide units. A tilted 3D view is optional.
 - **Building must be snappy:** one tap to place. The owner rejected tap-menu-confirm as too many clicks.
 - **It must look like the place, in the toy style** (owner, round 6): the owner disliked the realistic "Amsterdam colours" palette and asked for the toy colours of the first sample back, seen top-down, with the houses in the colours of the city (Amsterdam brick). Building character is chosen per city; the ground, water and street colours stay toy.
+- **Instantly playable** (owner, round 7): the game must be playable in a few taps and hook at once. It opens on a campaign level, not an address form: Level 1 is Amsterdam Centraal Station, introduced by a 15 second Blender-animated film of the cast arriving (realistic set, synthesised sound, the station front as it is today), and the job is to defend the first canal ring. Entering an address is optional and comes later. Campaign levels use the tilted 3D view.
 - **Units march from one house to the other** (owner, round 6): everything that attacks a house sets off from the opponent's house and travels the real route between them. Nothing appears at the edge of a zone.
 
 ## Concept
@@ -40,6 +41,14 @@ Two players each enter a street address. Each address becomes a 400 m diorama of
 - **Zones and the march:** each house has a 200 m radius defense zone baked by `tools/bake-map.mjs` (street graph, waterways, build spots). `tools/bake-link.mjs` bakes the real routes between the two houses from the street tiles (a shortest street route, a main-road route, a footpath route, an alternative, and a canal route when one exists). Units spawn at the other house, travel a route at 7x speed until it crosses the zone edge, then fight at normal speed. Build spots exist only inside the zone. The lanes of a zone are simply the last stretch of each route.
 - **Readability:** every unit and defender sits on a round token (white, coloured ring) so it reads on any palette from straight above; health bars sit under the token.
 - **To do for canal houses in 3D view:** MapLibre extrusions are plain boxes. Replace them near the houses with a three.js layer that gives narrow lots gabled fronts (step, neck and bell gables), brick walls with white trim, and dark roofs.
+
+## Campaign levels (round 7, implemented as Level 1 in the prototype)
+
+- **Data:** `tools/levels/<slug>.json` names a landmark, a start point, goal points and an optional boat route. `tools/bake-level.mjs` (shares `tools/lib/tilegraph.mjs` with `bake-link`) routes each lane over the real street graph, routes boats over the waterway graph, places build spots beside the lanes and on the quays (never on water or in a street), and fits an oriented box to the landmark building so the game knows where its front is. Output: `poc/maps/level-<slug>.json`. `tests/level.test.ts` checks it.
+- **Level 1, Centraal Station:** visitors leave the station and walk to three real bridges over the Singel, the first canal ring (Torensluis via the Nieuwendijk, Haarlemmersluis via Prins Hendrikkade, Raadhuisstraat via the Damrak and Dam). Boats sail the Singel itself; gulls fly straight. Six waves; a visitor who crosses a bridge costs peace and quiet. Routes open one at a time so the first wave is simple.
+- **Flow (`poc/level1.js`):** poster with one Play button -> film (`poc/media/centraal_arrival.mp4`, captions and title are HTML, Skip button, four-still fallback if video cannot play) -> the camera pulls back from the station front to the level -> frozen until the first defender is placed (20 s cap). The map loads while the film plays.
+- **3D view:** MapLibre pitch 50 to 56 degrees, building extrusions at 0.6 height so streets stay visible, routes drawn over the buildings, every piece a billboard sprite standing on a flat round base. The camera turn is chosen per screen shape so the station and all routes fill the free space. The station itself is a sprite rendered from the Blender model (`assets/sprites/places/centraal_station.png`) placed at the real front of the building.
+- **Film:** `tools/blender/cutscene/centraal_arrival.py` (Cycles, CPU) and `tools/audio/centraal_arrival_sfx.py` (synthesised track). No text or logos baked into the picture.
 
 ## Controls and onboarding (round 4 supersedes the two-tap scheme below where they differ)
 
@@ -138,7 +147,8 @@ Smaller choices:
 
 | # | Question | Recommendation | Owner pick |
 |---|---|---|---|
-| 6 | Houses far apart | Decided by the owner: one real map, units march the real route from house to house. Open: what to do beyond walking distance. Recommendation: march the whole way up to about 10 km, otherwise cross by coach or plane in a straight line and walk the real streets from the nearest main road (alternatives: always march the full route; same city only) | pending |
+| 6 | After Level 1 | Decided by the owner: the game opens on a campaign level with no address needed. Open: where the campaign goes next. Recommendation: an Amsterdam campaign that unlocks house against house after Level 3 (alternatives: a station in every city; your own street straight after Level 1) | pending |
+| 6b | Houses far apart | Decided by the owner: one real map, units march the real route from house to house. Open: what to do beyond walking distance. Recommendation: march the whole way up to about 10 km, otherwise cross by coach or plane in a straight line and walk the real streets from the nearest main road (alternatives: always march the full route; same city only) | pending |
 | 7 | Match format | Real time, 8-minute cap, sudden death | pending |
 | 8 | Uneven maps | Home Field handicap from bot matches | pending |
 | 9 | Placement | Generated lawn and rooftop pads, never on water | pending |
