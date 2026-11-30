@@ -1,6 +1,6 @@
 # Map TD plan
 
-**Status: awaiting owner approval (round 5, 2026-11-30).** Review page with the playable sample and the decision form: https://claude.ai/artifact/1Kx5eWKeDAzAqK64LzcPAz (source in `poc/`). The owner's picks are stored in that page's database at `review/decisions` (`picks` holds only the choices that differ from the recommendation; `summary` is the readable version). Read them before starting milestone 1 and record them in the tables below.
+**Status: awaiting owner approval (round 6, 2026-11-30).** Review page with the playable sample and the decision form: https://claude.ai/artifact/1Kx5eWKeDAzAqK64LzcPAz (source in `poc/`). The owner's picks are stored in that page's database at `review/decisions` (`picks` holds only the choices that differ from the recommendation; `summary` is the readable version). Read them before starting milestone 1 and record them in the tables below.
 
 ## Owner requirements (fixed, not up for decision)
 
@@ -16,7 +16,8 @@
 - **It must be an actual map** (owner, round 4): a continuous, zoomable, pannable map of the city, not an isolated disc. Both houses are on the same map and the player can see either or both. The rest of the city loads as you move.
 - **Top-down by default**, so buildings never hide units. A tilted 3D view is optional.
 - **Building must be snappy:** one tap to place. The owner rejected tap-menu-confirm as too many clicks.
-- **It must look like the place.** Amsterdam should read as Amsterdam: brick and slate roofs, green canals, tree-lined quays, narrow canal-house lots. Palettes and building character are chosen per city.
+- **It must look like the place, in the toy style** (owner, round 6): the owner disliked the realistic "Amsterdam colours" palette and asked for the toy colours of the first sample back, seen top-down, with the houses in the colours of the city (Amsterdam brick). Building character is chosen per city; the ground, water and street colours stay toy.
+- **Units march from one house to the other** (owner, round 6): everything that attacks a house sets off from the opponent's house and travels the real route between them. Nothing appears at the edge of a zone.
 
 ## Concept
 
@@ -35,8 +36,8 @@ Two players each enter a street address. Each address becomes a 400 m diorama of
 - **Engine:** MapLibre GL JS draws the map from OpenFreeMap vector tiles with our own style. The game is drawn on top through GeoJSON sources (units, defenders, build spots, lanes, ranges). three.js is reserved for 3D characters and effects in the tilted view via a MapLibre custom layer; top-down uses sprites rendered from the Blender models.
 - **Live versus baked tiles:** the real game streams tiles live. The published review page cannot make requests, so `tools/bake-tiles.mjs` bakes a slice (base64 PBF in `.txt`, plus label fonts) that the prototype reads through a MapLibre custom protocol. `poc/plan.html?live=1` on a local server streams live instead.
 - **Two sources:** a coarse "city" source (lowest zoom, wide area) for context when zoomed out, and a detail source around the houses. The detail tiles are re-encoded with a per-building variation index (`v`) for roof colours and a generated `tree` layer along the waterside.
-- **Per-city palette:** `LOOKS.local` in `poc/poc.js` is the Amsterdam palette. Build one per region (or derive it from the country and settlement type) rather than one global style.
-- **Zones:** each house has a 200 m radius defense zone baked by `tools/bake-map.mjs` (street graph, waterways, build spots). The map between zones is scenery unless the "walk the real route" option is chosen.
+- **Toy palette, per-city houses:** `LOOKS.toy` in `poc/poc.js` is the default: soft green ground, bright blue water, slate streets with white names and yellow centre dashes, a drop shadow under buildings for depth from straight above. Only the building colours (`b`, five variations picked by the baked `v` index) change per city; Amsterdam uses brick reds and browns.
+- **Zones and the march:** each house has a 200 m radius defense zone baked by `tools/bake-map.mjs` (street graph, waterways, build spots). `tools/bake-link.mjs` bakes the real routes between the two houses from the street tiles (a shortest street route, a main-road route, a footpath route, an alternative, and a canal route when one exists). Units spawn at the other house, travel a route at 7x speed until it crosses the zone edge, then fight at normal speed. Build spots exist only inside the zone. The lanes of a zone are simply the last stretch of each route.
 - **Readability:** every unit and defender sits on a round token (white, coloured ring) so it reads on any palette from straight above; health bars sit under the token.
 - **To do for canal houses in 3D view:** MapLibre extrusions are plain boxes. Replace them near the houses with a three.js layer that gives narrow lots gabled fronts (step, neck and bell gables), brick walls with white trim, and dark roofs.
 
@@ -94,13 +95,13 @@ Full evidence and sources: `docs/research/td-benchmark.md` (all web evidence the
 | Streets | `transportation` classes A/B/C/S, split at crossings, bridges kept as bridges | Walkers, tanks, bosses, vehicles |
 | Footpaths | class F (paths, sidewalks, footbridges) | Small units as shortcuts |
 | Waterways | `waterway` canal and river centre lines | Boats: sail to the quay nearest the home, then passengers walk the streets |
-| Air | none | Fliers: straight line from the rim to the home; only some defenders can hit them |
+| Air | none | Fliers: straight line from the other house to the home; only some defenders can hit them |
 
 Invariant, enforced by `tests/board.test.ts`: no street edge is over water unless it is a bridge. Defender pads and trees are never placed on water.
 
 ## The cast to build first: Tourist Season
 
-The owner chose the Amsterdam tourist-invasion cast. The full roster (36 visitors, 31 locals, 10 moves, 13 map-place rules, with a starred launch set of 6 locals, 9 visitors and 3 moves) is in `docs/cast/tourist-season.md`, generated from `tools/roster-tourist-season.py`. Health is Peace and Quiet, money is Tips, and losing turns your house into a souvenir shop. Tone rules: visitors are types of tourist, never nationalities; nothing set in the red-light district.
+The owner chose the Amsterdam tourist-invasion cast. The full roster (36 visitors, 31 locals, 10 moves, 13 map-place rules, with a starred launch set of 6 locals, 9 visitors and 3 moves) is in `docs/cast/tourist-season.md`, generated from `tools/roster-tourist-season.py`. Models (`assets/models/tourist`), sprites (`assets/sprites/tourist`) and design sheets (`assets/renders/sheet_tourist*.png`) for the roster are built by `tools/blender/packs/tourist*.py`. The roster generator counts a character as designed when its sprite exists, and the review page shows that sprite beside the character. Health is Peace and Quiet, money is Tips, and losing turns your house into a souvenir shop. Tone rules: visitors are types of tourist, never nationalities; nothing set in the red-light district.
 
 The roster goes beyond the nine archetypes below: several entries need new mechanics (drain-while-present, pack bonus, lure to a real pub or cheese shop, leader-and-followers, blocking a build spot, stealing money, defenders built on real bridges, canals and tram tracks). Scope them per the launch set first.
 
@@ -119,7 +120,7 @@ Planned extras for version one regardless of cast: two more defenders and three 
 
 ## Looks
 
-Three palettes for the same real map, all implemented in the prototype (`LOOKS` in `poc/poc.js`): **Local colours** (recommended; follows the city), **Night**, **Paper map**. Top-down is the default view; a 3D tilt is optional. The earlier toy-diorama disc was rejected by the owner as a pseudo map.
+Three palettes for the same real map, all implemented in the prototype (`LOOKS` in `poc/poc.js`): **Toy map** (owner's choice, round 6: toy colours with city-coloured houses), **Night**, **Paper map**. Top-down is the default view; a 3D tilt is optional. History: the first toy diorama was rejected as a pseudo map (a disc at an angle) but its colours were liked; the realistic "Amsterdam colours" palette of rounds 4 and 5 was rejected in round 6.
 
 ## Decisions (pending)
 
@@ -128,7 +129,7 @@ Big choices:
 | # | Question | Options | Recommendation | Owner pick |
 |---|---|---|---|---|
 | 1 | Which cast ships first | HOA Feud, Tourist Season, Return to Sender, Critter Uprising | Tourist Season | **Tourist Season, Amsterdam-themed (owner, 2026-11-30, said in chat)** |
-| 2 | Map colours | Local colours, Night, Paper map | Local colours | pending |
+| 2 | Map colours | Toy map, Night, Paper map | Toy map | **Toy map, top-down, houses in Amsterdam colours (owner, 2026-11-30, said in chat)** |
 | 3 | How players differ | Households (shared core + signature defender, move and passive each), One toolbox, Draft each match, Collect and bring eight | Households | pending |
 | 4 | How you attack (multi) | Send menu, Petty Moves, Wave designer, Steerable mascot | Send menu + Petty Moves | pending |
 | 5 | Waterways | Boats on real waterways, or streets and sky only | Boats | pending |
@@ -137,7 +138,7 @@ Smaller choices:
 
 | # | Question | Recommendation | Owner pick |
 |---|---|---|---|
-| 6 | Battlefield | One real map with a defense zone at each house (option: sent units also walk the real route between nearby houses; rejected: two separate boards) | pending |
+| 6 | Houses far apart | Decided by the owner: one real map, units march the real route from house to house. Open: what to do beyond walking distance. Recommendation: march the whole way up to about 10 km, otherwise cross by coach or plane in a straight line and walk the real streets from the nearest main road (alternatives: always march the full route; same city only) | pending |
 | 7 | Match format | Real time, 8-minute cap, sudden death | pending |
 | 8 | Uneven maps | Home Field handicap from bot matches | pending |
 | 9 | Placement | Generated lawn and rooftop pads, never on water | pending |

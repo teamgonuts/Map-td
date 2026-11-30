@@ -6,6 +6,7 @@ Browser tower defense on real street maps (three.js + TypeScript + Vite). Read `
 - `npm test`, `npm run typecheck`, `npm run build` must pass before every commit.
 - `npm run poc` serves the prototype (`poc/plan.html`). It loads MapLibre GL JS 4.7.1 from a CDN; in a sandbox, intercept that request and serve `maplibre-gl@4.7.1/dist/maplibre-gl.js` locally. Add `?live=1` to stream tiles live instead of the baked slice. `poc/models` and `poc/sprites` are symlinks into `assets/`.
 - `npm run bake-tiles -- poc <detail bbox> 11 14 <wide bbox>` bakes the map slice the published review page uses (`poc/tiles`, `poc/fonts`). The page host serves `.txt`, `.json` and images but not `.pbf` or `.glb`, hence base64 `.txt` tiles (and `tools/glb-to-gltf-json.mjs` if models are ever published).
+- `npm run bake-link -- <slugA> <slugB>` bakes the real street, footpath and canal routes between two baked houses (`poc/maps/link-<A>-<B>.json`).
 - `npm run bake-map -- <slug> <lat> <lon> <radius> "<label>"` fetches OpenFreeMap tiles. Node's fetch needs `NODE_USE_ENV_PROXY=1` behind the cloud proxy (the npm script sets it).
 - Blender: `pip install bpy==5.3.0` into a venv outside the repo (Python 3.13), then `python tools/blender/build_models.py`, `python tools/blender/render_sheet.py`, and `python tools/blender/packs/<pack>.py` for the themed casts (models in `assets/models/<pack>/`, named `<archetype>_<name>.glb`). Cycles on CPU works headless; no GPU or desktop Blender needed.
 
@@ -16,7 +17,8 @@ The `map-td` environment allows `tiles.openfreemap.org`, `photon.komoot.io`, `no
 - Mobile friendly: every feature must work with touch at phone width; test at 390 px wide as well as desktop.
 - Map-realistic movement: ground units only on the real street/footpath graph, water crossed only on bridges, nothing placed on water; fliers go straight; boats only on the waterway graph. `tests/board.test.ts` enforces the water invariant on baked boards.
 - Present real alternatives when a design choice is open; the owner wants options, not one proposal.
-- A real map: continuous, zoomable, both houses on it, top-down by default, coloured like the actual city. One tap to build. See `docs/PLAN.md` (Map and rendering).
+- A real map: continuous, zoomable, both houses on it, top-down by default. Toy colours (`LOOKS.toy`) with the houses in the colours of the city; the owner rejected a realistic city palette. One tap to build. See `docs/PLAN.md` (Map and rendering).
+- Units march from the opponent's house to yours along the real route between the houses (`tools/bake-link.mjs`). Nothing spawns at the edge of a zone.
 
 ## Conventions
 - Units are metres. Board data: +x east, +y north. Render world: +x east, -z north, +y up.
