@@ -7,7 +7,7 @@ const load = (slug: string): BoardData => JSON.parse(readFileSync(`poc/maps/${sl
 
 // Regression: vector tiles drop the shared vertex where straight streets cross, and long straight
 // streets can cross the board with both endpoints outside it. Either bug leaves the home cut off.
-describe.each(['amsterdam', 'baker-street', 'painted-ladies'])('baked board %s', (slug) => {
+describe.each(['amsterdam', 'amstelveld', 'baker-street', 'painted-ladies'])('baked board %s', (slug) => {
   const board = load(slug);
   it('has buildings, streets and a road graph', () => {
     expect(board.bld.length).toBeGreaterThan(50);
