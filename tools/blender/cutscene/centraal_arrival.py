@@ -1511,7 +1511,7 @@ def build_car(col, cab):
         x_body = 2.1
         nose = [(y * 0.86, min(z, 1.45)) for y, z in BODY]
         hull(mb, "train_yellow", nose, 0.0, BODY, x_body)
-        mb.add("train_paint", [(0.0, y, z) for y, z in nose], [tuple(range(len(nose)))])
+        mb.poly("train_paint", [(0.0, -1.27, -0.55), (0.0, -1.27, 1.45), (0.0, 1.27, 1.45), (0.0, 1.27, -0.55)])
         for i in (5, 6, 7):  # the raked windscreen
             q = []
             for j, t in ((i, 0.1), (i + 1, 0.1), (i + 1, 0.66), (i, 0.66)):

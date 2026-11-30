@@ -67,7 +67,7 @@
   const G = { phase: 'poster', L: null, wave: 0, next: null, gap: 0, frozen: true, over: false, speed: 1, sel: 'rapid', menu: null, hover: null, undo: null, t: 0, hold: 0, kills: 0 };
   let map = null, mapReady = false, wantStart = false, padsDirty = true, towersDirty = true, sndOn = true, actx = null;
   const portrait = () => stage.clientHeight > stage.clientWidth * 1.1;
-  const setMax = on => { stage.classList.toggle('is-max', on); document.documentElement.style.overflow = on ? 'hidden' : ''; if (map) map.resize(); };
+  const setMax = on => { stage.classList.toggle('is-max', on); document.documentElement.style.overflow = on ? 'hidden' : ''; window.MapTDHold = on; if (map) map.resize(); }; // MapTDHold pauses the other sample on the page while this one fills the screen
 
   // ------------------------------------------------------------------ sound: a tiny synth for the game (the film brings its own track)
   const lastS = {};
@@ -157,7 +157,7 @@
   // ------------------------------------------------------------------ the map: real Amsterdam, toy colours, tilted
   let tileIndex = null;
   const b64 = async url => { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const s = atob((await r.text()).trim()), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
-  ML.addProtocol('baked', async params => { const path = params.url.slice(8);
+  if (!window.MapTDBaked) ML.addProtocol('baked', async params => { const path = params.url.slice(8); // the other sample on the page may already have registered the same reader
     try { if (path.startsWith('fonts/')) { const [, stack, range] = path.split('/'); return { data: await b64('fonts/' + decodeURIComponent(stack).split(',')[0].replace(/ /g, '_') + '/' + range + '.txt') }; }
       if (tileIndex && !tileIndex.has(path.slice(6))) return { data: new ArrayBuffer(0) }; return { data: await b64(path + '.txt') }; } catch (e) { return { data: new ArrayBuffer(0) }; } });
   const LIVE = /[?&]live=1/.test(location.search);

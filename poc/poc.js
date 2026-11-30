@@ -190,6 +190,7 @@
     try { if (path.startsWith('fonts/')) { const [, stack, range] = path.split('/'); return { data: await b64('fonts/' + decodeURIComponent(stack).split(',')[0].replace(/ /g, '_') + '/' + range + '.txt') }; }
       if (tileIndex && !tileIndex.has(path.slice(6))) return { data: new ArrayBuffer(0) }; return { data: await b64(path + '.txt') }; } catch (e) { return { data: new ArrayBuffer(0) }; }
   });
+  window.MapTDBaked = true; // the Level 1 sample on the same page reuses this tile reader
   const W = (...stops) => ['interpolate', ['exponential', 1.7], ['zoom'], ...stops];
   const cls = (...c) => ['in', ['get', 'class'], ['literal', c]], notTunnel = ['!=', ['get', 'brunnel'], 'tunnel'], line = ['==', ['geometry-type'], 'LineString'];
   const MAJOR = cls('motorway', 'trunk', 'primary', 'secondary', 'tertiary'), MINOR = cls('minor', 'service'), PATH = cls('path', 'pedestrian', 'track');
@@ -395,7 +396,7 @@
   let visible = true; if (window.IntersectionObserver) new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(stage);
   let last = performance.now();
   function frame(now) {
-    requestAnimationFrame(frame); const raw = Math.min(0.05, (now - last) / 1000); last = now; if (!visible || document.hidden || !map || !G.mine) return;
+    requestAnimationFrame(frame); const raw = Math.min(0.05, (now - last) / 1000); last = now; if (!visible || document.hidden || !map || !G.mine || window.MapTDHold) return; // the Level 1 sample covers the screen while it plays
     if (!paused) { for (let i = 0; i < G.speed; i++) step(raw); if (bannerT > 0) { bannerT -= raw; if (bannerT <= 0) bannerEl.classList.remove('is-on'); } }
     if (flashT > 0) { flashT -= raw; if (flashT <= 0) status(); }
     draw(now); placeMenu(); paintNext(); updateBubbles(raw); hud();

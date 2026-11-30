@@ -259,14 +259,13 @@ p.note .star, p.note .has { margin-left: 0; }
   .l1-next { font-size: .76rem; } .l1-next img { width: 22px; height: 22px; } .l1-status { font-size: .84rem; }
 }
 @media (orientation: portrait) { #l1-stage.is-max .l1-film video, #l1-stage.is-max .l1-stills { height: auto; aspect-ratio: 4 / 5; } #l1-stage.is-max .l1-cap { bottom: 16vh; } #l1-stage.is-max .l1-title { bottom: 17vh; } }
-.oldsample { display: flex; flex-direction: column; gap: 14px; } .oldsample > button { align-self: flex-start; background: var(--ink); color: var(--bg); border: 0; border-radius: 999px; padding: 11px 22px; font: 700 1rem var(--body); cursor: pointer; }
 </style>
 
 <div class="wrap">
   <header class="top">
     <p class="eyebrow">Map TD &middot; greenlight review, round 7 &middot; 30 Nov 2026</p>
-    <h1>The 09:14 is in. <em>Hold the ring.</em></h1>
-    <p class="lede">A browser tower defense on real maps, starting with Amsterdam and a tourist invasion. New this round: it opens like a game. Press Play, watch a 15 second film of the visitors arriving at Centraal Station, and you are defending the first canal ring in 3D. No address needed.</p>
+    <h1>Your house. Their house. <em>Tourists.</em></h1>
+    <p class="lede">A browser tower defense where any two real addresses become the battlefield, starting with Amsterdam and a tourist invasion. New this round: a second sample that opens like a game. Press Play, watch a 15 second film of the visitors arriving at Centraal Station, and defend the first canal ring in 3D, no address needed. Last round's house-to-house sample is still here, unchanged.</p>
     <ul class="facts">
       <li><b>15 min</b> to review</li>
       <li><b>5</b> big choices, <b>10</b> small ones</li>
@@ -275,8 +274,8 @@ p.note .star, p.note .has { margin-left: 0; }
     </ul>
   </header>
 
-  <section aria-labelledby="h-poc">
-    <h2 id="h-poc">Play Level 1: Centraal Station</h2>
+  <section aria-labelledby="h-l1">
+    <h2 id="h-l1">New sample: Level 1, Centraal Station</h2>
     <div id="l1-stage" aria-label="Level 1, Centraal Station: playable"></div>
     <ul class="rules">
       <li><b>One tap in</b>Press Play. A 15 second film shows the visitors arriving, then the level starts. No address, no sign-up, no setup.</li>
@@ -284,7 +283,21 @@ p.note .star, p.note .has { margin-left: 0; }
       <li><b>One tap to build</b>A defender is always selected. Tap a + beside a route and it is built. Tap a defender to upgrade or sell it.</li>
       <li><b>The real city, in 3D</b>The streets, canals, bridges and buildings are the real ones around the station, tilted, with every piece standing on a base so it reads at a glance. Drag, pinch and rotate as on any map.</li>
     </ul>
-    <p class="note">The film is rendered in Blender with a model of the station front as it is today; the sound is synthesised. Still placeholder: balance, the special behaviours of each visitor, and music. Your own address is not needed to play: the house-against-house mode from the earlier rounds is further down this page.</p>
+    <p class="note">The film is rendered in Blender with a model of the station front as it is today; the sound is synthesised. Still placeholder: balance, the special behaviours of each visitor, and music. Your own address is not needed to play. The house-against-house sample from last round is unchanged, directly below.</p>
+  </section>
+
+  <section aria-labelledby="h-poc">
+    <h2 id="h-poc">Play it on a real map of Amsterdam</h2>
+    <div id="poc-stage" aria-label="Playable 3D sample"></div>
+    <ul class="rules">
+      <li><b>A real map</b>One continuous map of the city. Drag to move, pinch or scroll to zoom, like any map app. The buttons at the top left jump to your house, the neighbor's, or a view of both.</li>
+      <li><b>Seen from above</b>Top-down by default, so buildings never hide the action. Every unit and defender sits on a token you can pick out at a glance. The 3D view button tilts the map if you want it.</li>
+      <li><b>One tap to build</b>A defender is always selected in the tray. Tap a + and it is built. Undo gives a full refund. Tap a placed defender to upgrade or sell it.</li>
+      <li><b>House to house</b>Visitors leave your neighbor's house and march 3 km of real Amsterdam streets to yours. Tap Both to watch them cross the city. What you send with the blue button marches the other way, and each send raises your income.</li>
+      <li><b>The map sets the rules</b>Walkers keep to real streets and cross water only on real bridges. Boats use the canals. Fliers go straight.</li>
+      <li><b>Toy map, Amsterdam houses</b>The toy colours from the first sample: soft green ground, bright blue canals, slate streets, now seen from straight above. The houses are Amsterdam brick.</li>
+    </ul>
+    <p class="note">This page cannot make live requests, so it carries a 3 km slice of central Amsterdam at street detail plus a coarser view of the wider city. The real game streams the map for anywhere in the world, the same way. Placeholder here: balance, sound, and the bot. San Francisco and London from the earlier rounds are not in this build of the sample.</p>
   </section>
 
   <section aria-labelledby="h-pitch">
@@ -295,13 +308,6 @@ p.note .star, p.note .has { margin-left: 0; }
       <li><b>Bring it home</b><span>Then add your own address and a friend's. Same game, between your two front doors, and everything you send at them raises your income.</span></li>
       <li><b>Someone loses the house</b><span>First home to hit zero loses. Eight minutes in, sudden death. Rematch is one tap.</span></li>
     </ol>
-  </section>
-
-  <section aria-labelledby="h-old" class="oldsample">
-    <h2 id="h-old">Earlier sample: your house against a friend's</h2>
-    <p>The round 6 sample is still here: two real addresses on one top-down map, visitors marching 3 km of real streets between them, a simple bot as the neighbor. It loads when you ask for it so the page stays light.</p>
-    <button type="button" id="load-old">Load the house-to-house sample</button>
-    <div id="poc-stage" aria-label="Playable sample: house against house" hidden></div>
   </section>
 
   <section aria-labelledby="h-cast">
@@ -410,15 +416,11 @@ p.note .star, p.note .has { margin-left: 0; }
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="poc.js"></script>
 <script src="level1.js"></script>
 <script>
 (function () {
   'use strict';
-  // the earlier house-to-house sample is heavy, so it loads only when asked for
-  var oldState = 0, oldCbs = [];
-  function loadOld(cb) { var st = document.getElementById('poc-stage'), btn = document.getElementById('load-old'); if (oldState === 2) { if (cb) cb(); return; } if (cb) oldCbs.push(cb); if (oldState) return; oldState = 1; st.hidden = false; btn.hidden = true;
-    var sc = document.createElement('script'); sc.src = 'poc.js'; sc.onload = function () { oldState = 2; oldCbs.splice(0).forEach(function (f) { f(); }); }; document.body.appendChild(sc); }
-  document.getElementById('load-old').addEventListener('click', function () { loadOld(); });
   var MAIN = [
     { id: 'cast', big: 1, wide: 1, q: 'Which cast ships first?', why: 'You chose Tourist Season on 30 Nov, so it is preselected and is now the default in the sample. The other three share the same roles, so any of them could follow later as a reskin for art time only.', opts: [
       { id: 'tourist', rec: 1, tag: 'Your pick', img: 'sheet_tourist.jpg', label: 'Tourist Season', note: 'Locals defend their street from visitors. Made for Amsterdam, works in any city people visit. You lose when your peace and quiet runs out and the house becomes a souvenir shop.', cast: 'Herring Cart, Stroopwafel Stand, Bike Bell, Cheese Catapult versus selfie tourists, a stag party, beer bikes, chip-stealing gulls and the Tour Guide.', tryit: ['theme', 'tourist'] },
@@ -514,7 +516,7 @@ p.note .star, p.note .has { margin-left: 0; }
           state.approved = false; paint(); save();
         });
         wrap.appendChild(b);
-        if (o.tryit) { var t = el('button', 'try', 'Show in the sample'); t.type = 'button'; t.id = 'try-' + d.id + '-' + o.id; t.addEventListener('click', function () { loadOld(function () { document.getElementById('poc-stage').scrollIntoView({ block: 'center' }); var n = 0, go = function () { if (window.MapTD && window.MapTD.select) window.MapTD.select(o.tryit[0], o.tryit[1]); else if (n++ < 40) setTimeout(go, 250); }; go(); }); }); wrap.appendChild(t); }
+        if (o.tryit) { var t = el('button', 'try', 'Show in the sample'); t.type = 'button'; t.id = 'try-' + d.id + '-' + o.id; t.addEventListener('click', function () { if (window.MapTD && window.MapTD.select) window.MapTD.select(o.tryit[0], o.tryit[1]); else document.getElementById('poc-stage').scrollIntoView(); }); wrap.appendChild(t); }
         opts.appendChild(wrap);
       });
       fs.appendChild(opts); host.appendChild(fs);
