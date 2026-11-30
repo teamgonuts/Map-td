@@ -1,0 +1,399 @@
+<title>Map TD Game Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one column, the playable diorama first, then a yard-sign-flavoured brief; decisions are the only cards. */
+:root {
+  --bg: #F1F5EC; --surface: #FFFFFF; --ink: #1B2A21; --muted: #56655B; --line: #D3DCCF;
+  --accent: #D92F6C; --accent-ink: #FFFFFF; --lawn: #25824A; --lawn-soft: #E2F1E2; --sign: #C62828;
+  --sky1: #CDE9F6; --sky2: #EEF6E4; --chip: rgba(255,255,255,.9);
+  --display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #101913; --surface: #18241D; --ink: #E8F0E9; --muted: #9DAEA3; --line: #2B3A31;
+  --accent: #FF6B9C; --accent-ink: #25060F; --lawn: #6FD28B; --lawn-soft: #1D3325; --sign: #FF7A70;
+  --sky1: #14232D; --sky2: #1C2B22; --chip: rgba(20,31,25,.88); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #101913; --surface: #18241D; --ink: #E8F0E9; --muted: #9DAEA3; --line: #2B3A31;
+  --accent: #FF6B9C; --accent-ink: #25060F; --lawn: #6FD28B; --lawn-soft: #1D3325; --sign: #FF7A70;
+  --sky1: #14232D; --sky2: #1C2B22; --chip: rgba(20,31,25,.88); color-scheme: dark }
+
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--body); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 44px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.02; margin: 0; text-wrap: balance; letter-spacing: .005em; }
+h1 { font-size: clamp(2.5rem, 7vw, 4.4rem); text-transform: uppercase; }
+h1 em { font-style: normal; color: var(--accent); }
+h2 { font-size: clamp(1.7rem, 3.6vw, 2.3rem); text-transform: uppercase; }
+h3 { font-size: 1.3rem; letter-spacing: .01em; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); }
+.eyebrow { font: 600 .8rem/1 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.lede { font-size: 1.15rem; color: var(--muted); }
+header.top { display: flex; flex-direction: column; gap: 14px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: .92rem; color: var(--muted); padding: 0; margin: 0; list-style: none; }
+.facts b { color: var(--ink); font-weight: 600; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.note { font-size: .9rem; color: var(--muted); }
+
+/* ---- playable stage */
+#poc-stage { position: relative; height: clamp(460px, 68vh, 720px); border-radius: 16px; overflow: hidden; background: linear-gradient(var(--sky1), var(--sky2)); border: 1px solid var(--line); isolation: isolate; }
+.poc-canvas { position: absolute; inset: 0; }
+.poc-canvas canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+#poc-stage::before, #poc-stage::after { content: ""; position: absolute; left: 0; right: 0; height: 15%; pointer-events: none; z-index: 1; -webkit-backdrop-filter: blur(2.5px); backdrop-filter: blur(2.5px); }
+#poc-stage::before { top: 0; -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); }
+#poc-stage::after { bottom: 0; height: 15%; -webkit-mask-image: linear-gradient(transparent, #000); mask-image: linear-gradient(transparent, #000); }
+.poc-msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--muted); max-width: none; }
+.poc-ui { position: absolute; inset: 0; z-index: 2; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 12px; gap: 8px; font-family: var(--body); }
+.poc-ui button { pointer-events: auto; font: 600 .82rem/1 var(--body); color: var(--ink); background: var(--chip); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; cursor: pointer; }
+.poc-ui button:focus-visible, .opt:focus-visible, .btn:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.poc-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.poc-hud { display: flex; gap: 6px; }
+.poc-stat { background: var(--chip); border: 1px solid var(--line); border-radius: 10px; padding: 7px 11px; display: flex; flex-direction: column; gap: 2px; min-width: 74px; }
+.poc-stat span { font-size: .66rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.poc-stat b { font: 700 1.45rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.poc-bar { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.poc-bar i { display: block; height: 100%; width: 100%; background: var(--lawn); transition: width .25s; }
+.poc-ctl { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.poc-seg { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.poc-seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.poc-banner { align-self: center; background: var(--ink); color: var(--bg); font: 700 1.15rem/1.1 var(--display); letter-spacing: .03em; text-transform: uppercase; padding: 9px 16px; border-radius: 10px; opacity: 0; transform: translateY(-6px); transition: opacity .3s, transform .3s; text-align: center; max-width: 92%; }
+.poc-banner.is-on { opacity: 1; transform: none; }
+.poc-bubbles { position: absolute; inset: 0; overflow: hidden; }
+.poc-bubbles span { position: absolute; left: 0; top: 0; background: #fff; color: #1B2A21; font: 700 .78rem/1.1 var(--body); padding: 5px 8px; border-radius: 9px 9px 9px 2px; white-space: nowrap; box-shadow: 0 2px 0 rgba(0,0,0,.18); will-change: transform; }
+.poc-over { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--surface); border: 3px solid var(--sign); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; pointer-events: auto; max-width: min(360px, 86%); }
+.poc-over strong { font: 700 1.5rem/1.05 var(--display); text-transform: uppercase; color: var(--sign); }
+.poc-bottom { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.poc-build { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.poc-build button { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; text-align: left; border-width: 2px; }
+.poc-build img { width: 44px; height: 44px; }
+.poc-build b { display: block; font: 700 1.02rem/1 var(--display); letter-spacing: .02em; }
+.poc-build small { display: block; font-weight: 500; font-size: .72rem; color: var(--muted); margin-top: 3px; }
+.poc-build button.is-sel { border-color: var(--accent); }
+.poc-build button.is-poor { opacity: .55; }
+.poc-hint, .poc-attr { font-size: .72rem; color: var(--ink); background: var(--chip); padding: 2px 8px; border-radius: 6px; max-width: none; text-align: center; }
+.poc-attr { color: var(--muted); }
+.poc-short { display: none; }
+@media (max-width: 620px) {
+  #poc-stage { height: clamp(540px, 80vh, 660px); }
+  .poc-full, .poc-bl, .poc-hint { display: none; } .poc-short { display: inline; }
+  .poc-build { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; gap: 4px; }
+  .poc-build button { flex-direction: column; gap: 2px; padding: 4px 2px 6px; text-align: center; }
+  .poc-build img { width: 38px; height: 38px; } .poc-build b { font-size: .8rem; line-height: 1; }
+  .poc-stat { min-width: 0; padding: 6px 8px; } .poc-stat b { font-size: 1.15rem; } .poc-stat span { font-size: .58rem; }
+  .poc-ui { padding: 8px; } .poc-ui button { padding: 7px 8px; font-size: .74rem; }
+  .poc-top { flex-direction: column; } .poc-ctl, .poc-seg { justify-content: flex-start; }
+}
+.real { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 28px; font-size: .93rem; }
+.real p { color: var(--muted); } .real b { color: var(--ink); }
+
+/* ---- pitch */
+.loop { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; padding: 0; margin: 0; list-style: none; counter-reset: step; border-top: 3px solid var(--ink); }
+.loop li { counter-increment: step; padding: 14px 16px 4px 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.loop li::before { content: counter(step); font: 700 2.2rem/1 var(--display); color: var(--accent); }
+.loop b { font: 700 1.25rem/1.05 var(--display); text-transform: uppercase; }
+.loop span { font-size: .93rem; color: var(--muted); }
+@media (max-width: 760px) { .loop { grid-template-columns: 1fr 1fr; } }
+.pillars { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px 32px; }
+.pillars div { display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); min-width: 0; }
+.pillars p { font-size: .94rem; color: var(--muted); }
+.pillars small { font-size: .8rem; color: var(--muted); opacity: .9; }
+
+/* ---- cast */
+.cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 12px; }
+.cast figure { margin: 0; display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: center; min-width: 0; }
+.cast img { width: 72px; height: 72px; background: var(--lawn-soft); border-radius: 12px; }
+.cast figcaption { font-size: .86rem; color: var(--muted); min-width: 0; }
+.cast figcaption b { display: block; font: 700 1.12rem/1.05 var(--display); color: var(--ink); letter-spacing: .01em; }
+.roster { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 6px 32px; padding: 0; margin: 0; list-style: none; font-size: .92rem; color: var(--muted); }
+.roster b { color: var(--ink); font-weight: 600; }
+.sheet { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.sheet img { border-radius: 14px; border: 1px solid var(--line); width: 100%; height: auto; }
+.sheet figcaption { font-size: .88rem; color: var(--muted); }
+
+/* ---- decisions */
+.decisions { display: flex; flex-direction: column; gap: 14px; }
+fieldset.dec { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 16px; margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.dec legend { float: left; width: 100%; padding: 0; font: 700 1.35rem/1.1 var(--display); letter-spacing: .01em; }
+.dec legend span { color: var(--accent); margin-right: 8px; font-variant-numeric: tabular-nums; }
+.dec .why { clear: both; font-size: .9rem; color: var(--muted); }
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+.opt { text-align: left; font: inherit; color: var(--ink); background: transparent; border: 2px solid var(--line); border-radius: 11px; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.opt b { font-weight: 600; font-size: .98rem; }
+.opt small { font-size: .84rem; color: var(--muted); line-height: 1.4; }
+.opt .tag { align-self: flex-start; font: 700 .66rem/1 var(--body); letter-spacing: .09em; text-transform: uppercase; color: var(--lawn); background: var(--lawn-soft); padding: 4px 6px; border-radius: 5px; }
+.opt[aria-checked="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.opt[aria-checked="true"] b::after { content: "  \2713"; color: var(--accent); }
+.signoff { border: 3px solid var(--ink); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px; background: var(--surface); }
+.signoff textarea { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 76px; resize: vertical; width: 100%; box-sizing: border-box; }
+.signoff label { font-weight: 600; font-size: .92rem; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn { font: 700 1.1rem/1 var(--display); letter-spacing: .05em; text-transform: uppercase; padding: 12px 18px; border-radius: 10px; border: 2px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; }
+.btn.go { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.go[aria-pressed="true"] { background: var(--lawn); border-color: var(--lawn); color: var(--bg); }
+#save-status { font-size: .88rem; color: var(--muted); }
+#summary-out { font: .82rem/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 0; overflow-x: auto; }
+
+/* ---- build plan */
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; min-width: 560px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--line); }
+th { font: 600 .74rem/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+td:first-child { font-weight: 600; white-space: nowrap; }
+td small { color: var(--muted); }
+.miles { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 32px; padding: 0; margin: 0; list-style: none; counter-reset: m; }
+.miles li { counter-increment: m; display: grid; grid-template-columns: 44px 1fr; grid-template-rows: auto 1fr; align-items: start; gap: 2px 8px; padding: 12px 0; border-top: 1px solid var(--line); }
+.miles li::before { content: "M" counter(m); font: 700 1.35rem/1.1 var(--display); color: var(--accent); grid-row: 1 / span 2; }
+.miles b { display: block; font-weight: 600; grid-column: 2; }
+.miles span { font-size: .9rem; color: var(--muted); grid-column: 2; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px 36px; }
+.two ul { margin: 8px 0 0; padding-left: 18px; font-size: .93rem; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+.two li b { color: var(--ink); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .poc-banner, .poc-bar i { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">Map TD &middot; greenlight review &middot; 30 Nov 2026</p>
+    <h1>Your house. Their house. <em>Geese.</em></h1>
+    <p class="lede">A browser tower defense where any two real addresses become the battlefield, and the war is entirely petty. Play the sample below, skim the pitch, then settle ten decisions at the bottom.</p>
+    <ul class="facts">
+      <li><b>15 min</b> to review</li>
+      <li><b>10</b> decisions, each with a recommendation</li>
+      <li><b>$0</b> running cost at hobby scale</li>
+      <li><b>Status:</b> waiting on your go-ahead</li>
+    </ul>
+  </header>
+
+  <section aria-labelledby="h-poc">
+    <h2 id="h-poc">Play the look and feel</h2>
+    <div id="poc-stage" aria-label="Playable 3D sample"></div>
+    <div class="real">
+      <p><b>Real in this sample:</b> the streets, buildings, parks and street names of both addresses, pulled from free OpenStreetMap tiles. Attack lanes are computed from the real road graph. Geese cut through the park footpaths; everything else keeps to the streets.</p>
+      <p><b>Placeholder:</b> balance, sounds, and the opponent. You only defend here. Sending units at the other address is the heart of the real game and is described below. Switch address in the top right to see how a different block plays.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-pitch">
+    <h2 id="h-pitch">The game in one minute</h2>
+    <ol class="loop">
+      <li><b>Type two addresses</b><span>Yours and a friend's, or yours and any address for a computer-run neighbor. Each becomes a 400&nbsp;m diorama of the real block.</span></li>
+      <li><b>Defend your curb appeal</b><span>Nuisances march down the real streets to your door. Plant lawn ornaments on lawns and rooftops to stop them.</span></li>
+      <li><b>Send worse things back</b><span>Every goose you send at their house permanently raises your income. Greed and safety pull against each other all match.</span></li>
+      <li><b>Someone gets listed</b><span>First house to reach 0% curb appeal goes up for sale. Eight minutes in, the HOA forces sudden death. Rematch is one click.</span></li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="h-fun">
+    <h2 id="h-fun">Why it will be fun</h2>
+    <div class="pillars">
+      <div><h3>It is literally your street</h3><p>Recognising your own corner under attack is the hook, and the map is the level: a cul-de-sac is a fortress, a downtown grid leaks from six directions.</p><small>Precedent: real-map defense games get attention for the concept and criticism for thin content, so the content below matters as much as the map.</small></div>
+      <div><h3>Sending is how you get rich</h3><p>Two currencies. Petty cash buys defenders. Sending nuisances raises your passive-aggressive income, but leaves you thin at home.</p><small>Pattern proven by competitive tower defense; early send income gets tuned so it stays a real choice, and a leak pays the victim catch-up cash to curb snowballing.</small></div>
+      <div><h3>Your hands are never idle</h3><p>Three Petty Moves on their own cooldown meter: drop a free couch to block a street, file a noise complaint to stun a block, call the HOA on one enemy tower.</p><small>Lesson from other tower defense games: abilities that share a wallet with towers go unused, so these get a separate meter.</small></div>
+      <div><h3>Real places bend the rules</h3><p>A caf&eacute; makes nearby defenders fire faster. A school releases a scooter rush at 3pm. Parks make geese cheap. The pins on the sample board are live map data.</p><small>Every address gets a one-line Home Field report: &ldquo;Leaky grid, two pubs, goose-adjacent.&rdquo;</small></div>
+      <div><h3>Short, loud, shareable</h3><p>Eight-minute cap, escalating waves, no draws. Taunts are passive-aggressive notes (&ldquo;Per my last note&hellip;&rdquo;) with a mute. The match ends with an Incident Report card you can post: &ldquo;Local man defeated by 412 geese.&rdquo;</p><small>Join by link, no account, straight into play.</small></div>
+      <div><h3>Dumb in the right way</h3><p>Everything is written like an HOA violation notice and behaves like a cartoon. The boss is an inspector with a clipboard. The tank is a robot vacuum with a knife taped to it.</p><small>The deadpan paperwork is the joke; the chaos is the game.</small></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-cast">
+    <h2 id="h-cast">The cast</h2>
+    <p class="note">These eight are in the sample above. Each picture is rendered from its 3D model at load, which is how the game's icons will be produced.</p>
+    <div class="cast">
+      <figure><img data-model="flamingo" alt="Flamingo Sentry" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><figcaption><b>Flamingo Sentry</b>Cheap, fast pecks. The backbone.</figcaption></figure>
+      <figure><img data-model="sprinkler" alt="Sprinkler" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><figcaption><b>Sprinkler</b>Soaks and slows a stretch of street.</figcaption></figure>
+      <figure><img data-model="leafdad" alt="Leaf-Blower Dad" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><figcaption><b>Leaf-Blower Dad</b>Blows the whole lane backwards. Socks with sandals.</figcaption></figure>
+      <figure><img data-model="gnome" alt="Gnome Sniper" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><figcaption><b>Gnome Sniper</b>Huge range, slow reload. Loves a rooftop.</figcaption></figure>
+      <figure><img data-model="goose" alt="Goose" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><figcaption><b>Goose</b>Cheap swarm. Takes footpaths. Honks.</figcaption></figure>
+      <figure><img data-model="salesman" alt="Door-to-Door Salesman" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><figcaption><b>Door-to-Door Salesman</b>Pitches a defender to stall it.</figcaption></figure>
+      <figure><img data-model="roomba" alt="Rogue Vacuum" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><figcaption><b>Rogue Vacuum</b>Armoured, slow, has a knife.</figcaption></figure>
+      <figure><img data-model="inspector" alt="HOA Inspector" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><figcaption><b>HOA Inspector</b>Boss. Cites defenders she walks past.</figcaption></figure>
+    </div>
+    <h3>Planned for version one</h3>
+    <ul class="roster">
+      <li><b>Defenders:</b> BBQ Dad (flame cone), Bug Zapper (chains through wet targets), Doorbell Cam (reveals sneaky units, extends neighbors' range), Porch Grandma (homing slippers).</li>
+      <li><b>Nuisances:</b> Scooter Kids (fast, shortcut takers), Raccoon Gang (steal cash instead of curb appeal), Marching Band (speeds up everyone nearby), Ice Cream Truck (road-only boss, bursts into children).</li>
+      <li><b>Petty Moves:</b> Free Couch on Curb (blocks a street, units reroute), Noise Complaint (area stun), Call the HOA (disable one enemy defender).</li>
+      <li><b>Combos:</b> wet units take chain lightning; blown-back units re-enter sprinklers; rooftops add range.</li>
+    </ul>
+    <h3>The same cast, built in Blender</h3>
+    <figure class="sheet" id="blender-sheet">
+      <img src="character_sheet.jpg" alt="Six game characters rendered in Blender: flamingo, gnome, sprinkler, goose, robot vacuum with knife, HOA inspector" loading="lazy" width="1800" height="1200">
+      <figcaption>Built and rendered by a Blender script running headless in the cloud: six game-ready models and their icon sprites in about 90 seconds, with no hand modelling. The final game uses this pipeline for every character.</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="h-dec">
+    <h2 id="h-dec">Ten decisions</h2>
+    <p>My recommendation is preselected on each. Change any you disagree with, add notes, then approve. Anything you leave alone ships as recommended.</p>
+    <div class="decisions" id="decisions"></div>
+    <div class="signoff">
+      <label for="review-note">Notes, vetoes, extra ridiculous ideas</label>
+      <textarea id="review-note" placeholder="Anything you want changed or added before the build starts."></textarea>
+      <div class="row">
+        <button type="button" class="btn go" id="approve" aria-pressed="false">Approve plan</button>
+        <button type="button" class="btn" id="copy-summary">Copy my decisions</button>
+        <span id="save-status" role="status">Checking whether picks can be saved to this page&hellip;</span>
+      </div>
+      <pre id="summary-out" hidden></pre>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-build">
+    <h2 id="h-build">How it gets built</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Part</th><th>Choice</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>Game client</td><td>three.js, TypeScript, Vite. Runs entirely in the browser, desktop and phone.</td><td><small>What you asked for; no install, share by link.</small></td></tr>
+          <tr><td>Map</td><td>OpenFreeMap vector tiles (OpenStreetMap data), turned into our own 3D geometry. No key, no fee.</td><td><small>Already working in the sample. Avoids the public query servers that ban app traffic.</small></td></tr>
+          <tr><td>Address search</td><td>Photon geocoder (free, no key), with a second host as fallback.</td><td><small>Allows type-ahead; the main OpenStreetMap geocoder forbids it.</small></td></tr>
+          <tr><td>Pathfinding</td><td>Computed in the browser on the real road graph.</td><td><small>Lets couches block streets and geese take footpaths. No routing service needed.</small></td></tr>
+          <tr><td>Multiplayer</td><td>Each player runs their own board; a tiny room server relays sends, clock and reconnects.</td><td><small>Boards are independent, so no heavy sync. Free tier covers roughly 85 twenty-minute matches a day.</small></td></tr>
+          <tr><td>Art and sound</td><td>All generated: Blender scripts produce models and icon sprites; sounds are synthesised.</td><td><small>No purchased or borrowed assets. Reproducible from the repo.</small></td></tr>
+          <tr><td>Quality</td><td>Deterministic game simulation with bot-versus-bot balance runs and browser smoke tests on every change.</td><td><small>This is what lets me build without you play-testing every step.</small></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ol class="miles">
+      <li><b>Any address becomes a board</b><span>Search, tiles, road graph, pads, landmarks, and filler houses where map data is thin. Checked against 50 addresses worldwide.</span></li>
+      <li><b>Solo game is fun on its own</b><span>Full defender and nuisance set, waves, economy, Petty Moves, phone controls.</span></li>
+      <li><b>The neighbor fights back</b><span>Computer-run neighbor at any second address, sending economy, Home Field handicap tuned by bot matches.</span></li>
+      <li><b>Play a friend by link</b><span>Rooms, share link, live view of their board, taunts, reconnect, rematch.</span></li>
+      <li><b>Content and polish</b><span>Final models and sprites, sound, Incident Report share card, tutorial in the first match.</span></li>
+      <li><b>Ship</b><span>Deployed at a public link, performance budget on mid-range phones, credits and map attribution.</span></li>
+    </ol>
+    <p class="note">Each milestone ends with a link you can play. I only stop for the items under &ldquo;Needs you&rdquo;.</p>
+    <div class="two">
+      <div>
+        <h3>Needs you</h3>
+        <ul>
+          <li><b>Go-ahead</b> and any changed decisions, here or in chat.</li>
+          <li><b>A Cloudflare account and API token</b> before milestone 4, if you pick the recommended hosting. Free plan is enough.</li>
+          <li><b>Optional:</b> a domain name. Otherwise it ships on a free subdomain.</li>
+          <li id="minipc-note"><b>Your mini PC</b> was not connected to this session, so Blender ran in the cloud instead. Nothing needed from it.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Risks I am planning around</h3>
+        <ul>
+          <li><b>Thin map data</b> in rural areas: generate lots and houses along the roads so no board is empty.</li>
+          <li><b>Unfair blocks:</b> rate every board with bot matches and handicap the easier one.</li>
+          <li><b>Free services change:</b> one swappable map module, a fallback host, and cached board snapshots so both players always load the identical map.</li>
+          <li><b>Novelty fades:</b> the roster, landmark rules and Petty Moves exist so the tenth match differs from the first.</li>
+          <li><b>Addresses are personal:</b> nothing is stored but a map snapshot; players can snap their house to the nearest corner.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">Free-tier limits and service policies were gathered on 30 Nov 2026, partly from provider documentation repositories and search excerpts because some sites could not be opened from the build environment. I will re-check each one at the point it is wired in.</p>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="poc.js"></script>
+<script>
+(function () {
+  'use strict';
+  var DECISIONS = [
+    { id: 'battlefield', q: 'What is the battlefield?', why: 'This decides whether "any two addresses" really means any two.', opts: [
+      { id: 'two-boards', rec: 1, label: 'Two home boards', note: 'Each player defends their own real block. Works for next door or Tokyo versus Texas. Sent units "commute" between them.' },
+      { id: 'shared-route', label: 'One shared route', note: 'A single map along the real route between the houses. Only works when they are a short walk apart.' },
+      { id: 'both', label: 'Two boards now, shared route later', note: 'Add a "same street showdown" mode for nearby addresses after launch.' } ] },
+    { id: 'format', q: 'How does a match run?', why: 'Sets the pace and whether both players must be online together.', opts: [
+      { id: 'realtime', rec: 1, label: 'Real time, 8-minute cap', note: 'Both play at once. Escalating waves, sudden death at the cap, no draws.' },
+      { id: 'async', label: 'Take turns over a day', note: 'Design an attack, they defend it later. No need to be online together; much less frantic.' },
+      { id: 'race', label: 'Survival race', note: 'Same waves hit both; last house standing wins. Simplest, but no sending and little interaction.' } ] },
+    { id: 'fairness', q: 'What about unfair blocks?', why: 'A cul-de-sac is far easier to defend than a downtown grid.', opts: [
+      { id: 'handicap', rec: 1, label: 'Home Field handicap', note: 'Every address gets a rating from bot matches. The easier block starts with less cash. The rating doubles as bragging rights.' },
+      { id: 'swap', label: 'Swap houses', note: 'Best of two: defend your own, then defend theirs. Perfectly fair, twice as long.' },
+      { id: 'none', label: 'No balancing', note: 'Life is unfair and so is your street. Funniest, least competitive.' } ] },
+    { id: 'art', q: 'Which look?', why: 'The sample above is the first option.', opts: [
+      { id: 'diorama', rec: 1, label: 'Toy diorama', note: 'Chunky 3D figures on a miniature model of the real block, as in the sample.' },
+      { id: 'paper', label: 'Paper map', note: 'Flat illustrated map with cut-out characters. Cheaper and lighter on phones, less wow.' },
+      { id: 'night', label: 'Diorama, night shift', note: 'Same models at dusk with porch lights and security-camera vibes. More mood, harder to read.' } ] },
+    { id: 'placement', q: 'Where can defenders go?', why: 'Trades freedom against clarity and phone-friendliness.', opts: [
+      { id: 'pads', rec: 1, label: 'Marked pads', note: 'Lawn and rooftop spots generated along the real streets, as in the sample. Readable, fair, easy to tap.' },
+      { id: 'free', label: 'Anywhere off the road', note: 'More expressive, but fiddly on touch screens and much harder to balance across maps.' } ] },
+    { id: 'solo', q: 'Which solo mode comes first?', why: 'Both are planned; this sets the order.', opts: [
+      { id: 'ai-neighbor', rec: 1, label: 'Computer neighbor', note: 'Type any second address and feud with a bot that has a personality. Also the test bed for multiplayer.' },
+      { id: 'endless', label: 'Hold the block', note: 'Endless waves on your own address with a high score per street.' } ] },
+    { id: 'hosting', q: 'How do two players connect?', why: 'Affects reliability and what I need from you.', opts: [
+      { id: 'cloudflare', rec: 1, label: 'Small room server on Cloudflare', note: 'Reliable on any network, handles reconnects. Free at this scale. Needs your Cloudflare account and a token.' },
+      { id: 'p2p', label: 'Direct browser-to-browser', note: 'No account needed at all, but roughly one connection in eight fails on strict networks and reconnects are weak.' } ] },
+    { id: 'privacy', q: 'How exact is the home address?', why: 'Friends see each other\'s board; share cards can travel further.', opts: [
+      { id: 'choice', rec: 1, label: 'Player chooses each match', note: 'Exact house or snapped to the nearest corner. Share cards always use the snapped spot. Addresses are never stored.' },
+      { id: 'exact', label: 'Always exact', note: 'Simplest and most personal. Fine among friends, awkward if a link spreads.' },
+      { id: 'fuzzed', label: 'Always snapped to a corner', note: 'Safest. Loses the "that is my actual roof" moment.' } ] },
+    { id: 'scope', q: 'How big is version one?', why: 'Smaller ships sooner and is easier to balance.', opts: [
+      { id: 'tight', rec: 1, label: 'Tight', note: '6 defenders, 8 nuisances, 3 Petty Moves, solo and friend modes. Everything on this page.' },
+      { id: 'big', label: 'Big', note: 'Adds 4 more defenders, 6 more nuisances, house skins and a neighbor-personality roster before launch.' } ] },
+    { id: 'name', q: 'What is it called?', why: 'Working title; the repository can stay Map TD.', opts: [
+      { id: 'lawn-enforcement', rec: 1, label: 'Lawn Enforcement', note: '' },
+      { id: 'petty-cash', label: 'Petty Cash', note: '' },
+      { id: 'cul-de-sacked', label: 'Cul-de-Sacked', note: '' },
+      { id: 'map-td', label: 'Keep "Map TD"', note: '' } ] }
+  ];
+  var state = { picks: {}, note: '', approved: false };
+  var box = document.getElementById('decisions'), noteEl = document.getElementById('review-note'), approveEl = document.getElementById('approve'), statusEl = document.getElementById('save-status'), outEl = document.getElementById('summary-out');
+  var KEY = 'maptd-review-v1', ref = null, dirty = false, busy = false, synced = false;
+  function chosen(d) { var p = state.picks[d.id]; for (var i = 0; i < d.opts.length; i++) if (d.opts[i].id === p) return d.opts[i]; for (i = 0; i < d.opts.length; i++) if (d.opts[i].rec) return d.opts[i]; return d.opts[0]; }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  DECISIONS.forEach(function (d, i) {
+    var fs = el('fieldset', 'dec'); fs.id = 'dec-' + d.id;
+    var lg = el('legend'); lg.appendChild(el('span', '', String(i + 1).padStart(2, '0'))); lg.appendChild(document.createTextNode(d.q)); fs.appendChild(lg);
+    fs.appendChild(el('p', 'why', d.why));
+    var opts = el('div', 'opts'); opts.setAttribute('role', 'radiogroup'); opts.setAttribute('aria-label', d.q);
+    d.opts.forEach(function (o) {
+      var b = el('button', 'opt'); b.type = 'button'; b.id = 'opt-' + d.id + '-' + o.id; b.setAttribute('role', 'radio'); b.dataset.d = d.id; b.dataset.o = o.id;
+      if (o.rec) b.appendChild(el('span', 'tag', 'Recommended'));
+      b.appendChild(el('b', '', o.label)); if (o.note) b.appendChild(el('small', '', o.note));
+      b.addEventListener('click', function () { if (o.rec) delete state.picks[d.id]; else state.picks[d.id] = o.id; state.approved = false; paint(); save(); });
+      opts.appendChild(b);
+    });
+    fs.appendChild(opts); box.appendChild(fs);
+  });
+  function paint() {
+    DECISIONS.forEach(function (d) { var c = chosen(d); d.opts.forEach(function (o) { document.getElementById('opt-' + d.id + '-' + o.id).setAttribute('aria-checked', o === c ? 'true' : 'false'); }); });
+    approveEl.setAttribute('aria-pressed', state.approved ? 'true' : 'false'); approveEl.textContent = state.approved ? 'Approved' : 'Approve plan';
+    if (document.activeElement !== noteEl) noteEl.value = state.note || '';
+    if (!outEl.hidden) outEl.textContent = summary();
+  }
+  function summary() {
+    var changed = Object.keys(state.picks).length, lines = ['Map TD decisions (' + (state.approved ? 'APPROVED' : 'not yet approved') + ', ' + changed + ' changed from recommendation)'];
+    DECISIONS.forEach(function (d, i) { var c = chosen(d); lines.push((i + 1) + '. ' + d.q + ' -> ' + c.label + (c.rec ? '' : ' (changed)')); });
+    if (state.note) lines.push('Notes: ' + state.note); return lines.join('\n');
+  }
+  function local(write) { try { if (write) localStorage.setItem(KEY, JSON.stringify(state)); else { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') { state.picks = s.picks || {}; state.note = s.note || ''; state.approved = !!s.approved; } } } catch (e) { /* storage unavailable */ } }
+  function save() { local(true); if (!ref) return; dirty = true; pump(); }
+  function pump() {
+    if (busy || !dirty) return; busy = true; dirty = false; statusEl.textContent = 'Saving…';
+    ref.set({ picks: Object.assign({}, state.picks), note: state.note || '', approved: !!state.approved, updatedAt: new Date().toISOString() })
+      .then(function () { statusEl.textContent = state.approved ? 'Approved and saved. Tell Claude to go when you are ready.' : 'Saved to this page. Claude can read your picks.'; })
+      .catch(function () { statusEl.textContent = 'Could not save to the page. Use "Copy my decisions" and paste them into the chat.'; ref = null; })
+      .then(function () { busy = false; pump(); });
+  }
+  var noteTimer = 0;
+  noteEl.addEventListener('input', function () { state.note = noteEl.value; clearTimeout(noteTimer); noteTimer = setTimeout(save, 900); });
+  approveEl.addEventListener('click', function () { state.approved = !state.approved; paint(); save(); });
+  document.getElementById('copy-summary').addEventListener('click', function () {
+    var text = summary(); outEl.hidden = false; outEl.textContent = text;
+    var done = function () { statusEl.textContent = 'Copied. Paste it into the chat with Claude.'; }, fail = function () { var r = document.createRange(); r.selectNodeContents(outEl); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); statusEl.textContent = 'Select and copy the text below.'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fail); else fail();
+  });
+  local(false); paint();
+  var use = window.claude && window.claude.use;
+  if (!use) { statusEl.textContent = 'Picks stay in this browser. Use "Copy my decisions" to send them to Claude.'; return; }
+  var timer = setTimeout(function () { if (!synced) statusEl.textContent = 'Saved picks cannot be reached yet. "Copy my decisions" still works.'; }, 10000);
+  window.claude.use('db').then(function (db) {
+    if (!db) { clearTimeout(timer); statusEl.textContent = 'Picks stay in this browser. Use "Copy my decisions" to send them to Claude.'; return; }
+    ref = db.doc('review/decisions');
+    ref.onSnapshot(function (snap) {
+      if (snap.metadata && snap.metadata.fromCache === false) { synced = true; clearTimeout(timer); }
+      if (snap.metadata && snap.metadata.hasPendingWrites) return;
+      if (snap.exists) { var d = snap.data() || {}; if (!busy && !dirty) { state.picks = Object.assign({}, d.picks || {}); state.note = typeof d.note === 'string' ? d.note : ''; state.approved = !!d.approved; local(true); paint(); } }
+      if (synced && !busy) statusEl.textContent = state.approved ? 'Approved and saved. Tell Claude to go when you are ready.' : 'Your picks save to this page automatically. Claude can read them.';
+    }, function () { clearTimeout(timer); ref = null; statusEl.textContent = 'Picks stay in this browser. Use "Copy my decisions" to send them to Claude.'; });
+  });
+})();
+</script>

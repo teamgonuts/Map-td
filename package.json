@@ -1,0 +1,28 @@
+{
+  "name": "map-td",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "description": "Neighbor-vs-neighbor tower defense on real street maps, in the browser.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "bake-map": "NODE_USE_ENV_PROXY=1 node tools/bake-map.mjs",
+    "poc": "vite poc --port 5174"
+  },
+  "dependencies": {
+    "@mapbox/vector-tile": "^3.0.0",
+    "pbf": "^5.2.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}
