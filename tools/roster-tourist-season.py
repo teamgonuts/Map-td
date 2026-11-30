@@ -34,7 +34,7 @@ VISITORS = [
  ("On wheels", [
   ("*Rental Biker", "Fast, wobbly and unable to brake. Crashes into the first thing that stops it, stunning itself and anyone nearby."),
   ("*Beer Bike [m]", "Heavy tank. Streets only, too wide for alleys and footpaths. When it breaks, its riders get off and walk."),
-  ("Segway Tour", "A line of riders following a leader. Take out the leader and the rest spin on the spot."),
+  ("Balance-Scooter Tour", "A line of riders following a leader. Take out the leader and the rest spin on the spot."),
   ("Scooter", "One very fast rider who weaves. Too quick for slow-firing defenders."),
   ("Bike Taxi", "Carries two passengers past your first defenders and drops them halfway down the lane."),
   ("Horse Carriage", "Slow and heavy, cannot be pushed back. Bolts if something loud goes off next to it."),
@@ -101,7 +101,7 @@ LOCALS = [
 MOVES = [
  ("*Raise the Bridge", "Lift one real bridge for ten seconds. Walkers wait or reroute."),
  ("*Rain Shower", "Everyone on foot slows and ducks into the nearest cafe. Fliers are grounded."),
- ("*Tikkie", "Send your neighbour a payment request and take a slice of their tips."),
+ ("*Payment Request", "Send your neighbour a bill for the stroopwafels and take a slice of their tips."),
  ("Headwind", "Pushes cyclists and fliers back the way they came."),
  ("Call Enforcement", "Stuns and fines everything in a small area."),
  ("Free Stroopwafels Next Door", "The stragglers of your current wave turn around and head for the neighbour instead."),
@@ -130,7 +130,7 @@ PLACES = [
 # sprite file for each character: the name in snake case, except the first nine, which carry their archetype
 SPRITE = {"Selfie Tourist": "swarm_selfie_tourist", "Tour Guide": "boss_tour_guide", "Stag Party": "walker_stag_party", "Beer Bike": "tank_beer_bike",
           "Chip-Stealing Gull": "flyer_seagull", "Herring Cart": "rapid_herring_cart", "Cheese Catapult": "sniper_cheese_catapult",
-          "Stroopwafel Stand": "slow_stroopwafel_stand", "Bike Bell": "knockback_bike_bell", "King's Day Crowd": "kings_day_reveller", "Cat in the Window": "cat_in_window"}
+          "Stroopwafel Stand": "slow_stroopwafel_stand", "Bike Bell": "knockback_bike_bell", "King's Day Crowd": "kings_day_reveller", "Balance-Scooter Tour": "segway_tour", "Cat in the Window": "cat_in_window"}
 SPRITES = ROOT / 'assets/sprites/tourist'; FACES = ROOT / 'poc/cast'
 # design sheets (assets/renders/sheet_<key>.png), shown full width on the review page as poc/sheets/<key>.jpg
 SHEETS = [("tourist", "The first nine: four locals and five visitors"), ("tourist_foot_a", "Visitors on foot"), ("tourist_foot_b", "More visitors on foot, and in the air"),
