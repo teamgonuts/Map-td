@@ -855,14 +855,20 @@ def check():
             ok = False
             continue
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        blo, bhi = tp.blender_bounds(build_model(name))
+        root = build_model(name)
+        blo, bhi = tp.blender_bounds(root)
         lo, hi, tris, clean, flat, root_at_origin = tp.glb_stats(path)
         # Blender (x, y, z) -> glTF (x, z, -y): Blender's -Y front must come out as glTF +Z
         want_lo, want_hi = (blo[0], blo[2], -bhi[1]), (bhi[0], bhi[2], -blo[1])
         axes = all(abs(lo[i] - want_lo[i]) < 2e-3 and abs(hi[i] - want_hi[i]) < 2e-3 for i in range(3))
         grounded = abs(lo[1]) < 0.03
-        off = max(abs(lo[0] + hi[0]) / 2, abs(lo[2] + hi[2]) / 2)
-        centred = off < 0.01 if centre else off < 0.6
+        off = max(abs(lo[0] + hi[0]) / 2, abs(lo[2] + hi[2]) / 2)  # footprint centre to origin
+        if centre:
+            centred = off < 0.01
+        else:  # a single figure stands on the origin (like the selfie tourist); a held prop may reach out one side
+            body = [o.matrix_world @ v.co for o in root.children if o.name == "body" for v in o.data.vertices]
+            off = min(off, max(abs(min(q[i] for q in body) + max(q[i] for q in body)) / 2 for i in (0, 1)))
+            centred = off < 0.25
         good = axes and grounded and clean and flat and root_at_origin and centred and tris <= budget
         ok = ok and good
         print(f"{name:22s} {tris:5d}/{budget} tris  height(+Y) {hi[1]:.2f}  width(X) {hi[0] - lo[0]:.2f}  "

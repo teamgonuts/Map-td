@@ -29,7 +29,8 @@
       names: { rapid: 'Flamingo Sentry', slow: 'Sprinkler', knockback: 'Leaf-Blower Dad', sniper: 'Gnome Sniper', swarm: 'geese', walker: 'salesmen', tank: 'rogue vacuums', flyer: 'gulls', boss: 'the HOA inspector', boat: 'a party boat' },
       quips: { swarm: ['HONK', 'HONK!', 'hjönk'], walker: ['Got a minute?', 'Considered solar?'], tank: ['bzzzt', 'CLEANING.'], flyer: ['MINE', 'skraaa'], boss: ['Your bins are visible.', 'I am issuing a citation.'], boat: ['WOOOO'], home: ['Nice lawn. :)', 'Per my last note...', 'This is why we have an HOA.'] } },
     tourist: { name: 'Tourist Season', hp: 'Peace and quiet', cash: 'Tip jar', lose: 'is now a souvenir shop',
-      files: { rapid: 'rapid_herring_cart', slow: 'slow_stroopwafel_stand', knockback: 'knockback_bike_bell', sniper: 'sniper_cheese_catapult', swarm: 'swarm_selfie_tourist', walker: 'walker_stag_party', tank: 'tank_beer_bike', flyer: 'flyer_seagull', boss: 'boss_tour_guide' },
+      files: { rapid: 'rapid_herring_cart', slow: 'slow_stroopwafel_stand', knockback: 'knockback_bike_bell', sniper: 'sniper_cheese_catapult', swarm: 'swarm_selfie_tourist', walker: 'walker_stag_party', tank: 'tank_beer_bike', flyer: 'flyer_seagull', boss: 'boss_tour_guide', boat: 'canal_cruise' },
+      skins: { swarm: ['wheelie_case_dragger', 'map_reader', 'influencer', 'school_trip', 'souvenir_hawker'], walker: ['hen_party', 'pub_crawler', 'clog_tourist', 'backpacker', 'cheese_sampler', 'key_box_hunter', 'rental_biker'], tank: ['horse_carriage', 'bike_taxi', 'segway_tour'], flyer: ['heron', 'pigeon_flock', 'camera_drone'], boss: ['tour_bus'], boat: ['pedal_boat', 'party_boat'] }, // same role and stats, different character: the full cast is in docs/cast
       names: { rapid: 'Herring Cart', slow: 'Stroopwafel Stand', knockback: 'Bike Bell', sniper: 'Cheese Catapult', swarm: 'selfie tourists', walker: 'stag partiers', tank: 'beer bikes', flyer: 'chip-stealing gulls', boss: 'the tour guide', boat: 'a canal cruise' },
       quips: { swarm: ['One more photo!', 'So cute!'], walker: ['LADS LADS LADS', 'Where is the coffee shop?'], tank: ['WOOOO', 'Pedal!'], flyer: ['MINE'], boss: ['Follow the umbrella!'], boat: ['Wave at the locals!'], home: ['TRING TRING', 'This is a bike lane.', 'Doe normaal.'] } },
     delivery: { name: 'Return to Sender', hp: 'Porch space', cash: 'Store credit', lose: 'is buried in parcels',
@@ -135,7 +136,7 @@
   function build(Z, pad, type, free) { const def = TOWERS[type]; if (pad.tower || (!free && Z.cash < def.cost)) return null; if (!free) Z.cash -= def.cost; const t = { type, def, pad, zone: Z, cd: 0.3 + Math.random() * 0.4, range: def.range * (pad.roof ? 1.2 : 1), kick: 0, level: 1, spent: def.cost, dmgK: 1, fresh: true }; pad.tower = t; Z.towers.push(t); padsDirty = towersDirty = true; return t; }
   const upCost = t => Math.round(t.def.cost * 0.7 * t.level), sellValue = t => (t.fresh ? t.spent : Math.round(t.spent * 0.7));
   function removeTower(t) { const Z = t.zone; t.pad.tower = null; Z.towers.splice(Z.towers.indexOf(t), 1); padsDirty = towersDirty = true; }
-  function spawn(Z, type, rt, hpK, at) { const def = UNITS[type]; Z.units.push({ type, def, rt, d: at || 0, hp: def.hp * hpK, max: def.hp * hpK, lat: def.air || def.water ? 0 : (Math.random() - 0.5) * 6, slow: 0, ph: Math.random() * 6, kb: 0, hpK, x: 0, z: 0 }); if (Z === G.mine && type === 'swarm' && Math.random() < 0.3) sfx('honk'); }
+  function spawn(Z, type, rt, hpK, at) { const def = UNITS[type], sk = (THEMES[G.theme].skins || {})[type], skin = sk && Math.random() < 0.6 ? G.theme + '/' + sk[Math.floor(Math.random() * sk.length)] : null; Z.units.push({ type, def, rt, skin, d: at || 0, hp: def.hp * hpK, max: def.hp * hpK, lat: def.air || def.water ? 0 : (Math.random() - 0.5) * 6, slow: 0, ph: Math.random() * 6, kb: 0, hpK, x: 0, z: 0 }); if (Z === G.mine && type === 'swarm' && Math.random() < 0.3) sfx('honk'); }
   function hurt(Z, e, dmg, src) { if (e.dead) return; if (e.def.armor && src === 'rapid') dmg *= e.def.armor; e.hp -= dmg; if (e.hp <= 0) { e.dead = true; Z.cash += e.def.bounty; Z.fx.push({ x: e.x, z: e.z, life: 0.45, max: 0.45, c: e.def.boss ? '#F2558A' : '#FFFFFF', r: e.def.boss ? 22 : 9 }); if (Z === G.mine) { sfx('pop'); hud(); } } }
   function stepZone(Z, dt) {
     const mine = Z === G.mine, th = THEMES[G.theme];
@@ -266,7 +267,7 @@
     for (let i = 0; i <= 10; i++) map.addImage('hp' + i, cv(52, 12, x => { x.fillStyle = 'rgba(20,20,20,0.75)'; x.fillRect(0, 0, 52, 12); x.fillStyle = i > 5 ? '#57D977' : i > 2 ? '#F2B84B' : '#E5484D'; x.fillRect(2, 2, 48 * i / 10, 8); }));
   }
   const loadImg = (name, url) => new Promise(res => { if (map.hasImage(name)) { res(); return; } const im = new Image(); im.onload = () => { if (!map.hasImage(name)) map.addImage(name, im); res(); }; im.onerror = () => res(); im.src = url; });
-  const loadTheme = theme => Promise.all(Object.values(THEMES[theme].files).map(f => loadImg(theme + '/' + f, 'sprites/' + theme + '/' + f + '.png')));
+  const loadTheme = theme => Promise.all(Object.values(THEMES[theme].files).concat(...Object.values(THEMES[theme].skins || {})).map(f => loadImg(theme + '/' + f, 'sprites/' + theme + '/' + f + '.png')));
 
   // ------------------------------------------------------------------ drawing the game onto the map
   const FC = features => ({ type: 'FeatureCollection', features }), pt = (c, p) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: c }, properties: p });
@@ -285,7 +286,7 @@
   function draw(now) {
     const th = G.theme, units = [], bars = [], shots = [], tracers = [], fx = [], areas = [];
     for (const Z of [G.mine, G.theirs]) {
-      for (const e of Z.units) { const rem = e.rt.len - e.d, alt = e.def.air ? 8 + 22 * clamp(rem / 45, 0, 1) : 0, bob = e.def.water ? 0 : Math.abs(Math.sin(G.t * (e.def.boss ? 6 : 11) + e.ph)) * 3; units.push(pt(Z.ll(e.x, e.z - alt), { img: imgName(th, e.type), k: e.def.k, off: [0, -bob * 3], tc: e.def.air ? '#DDF1FF' : '#FFFFFF', rc: Z === G.mine ? '#E5484D' : '#2F7FC1' })); if (e.hp < e.max) bars.push(pt(Z.ll(e.x, e.z - alt), { icon: 'hp' + Math.max(0, Math.round(e.hp / e.max * 10)), off: [0, 26 * e.def.k] })); }
+      for (const e of Z.units) { const rem = e.rt.len - e.d, alt = e.def.air ? 8 + 22 * clamp(rem / 45, 0, 1) : 0, bob = e.def.water ? 0 : Math.abs(Math.sin(G.t * (e.def.boss ? 6 : 11) + e.ph)) * 3; units.push(pt(Z.ll(e.x, e.z - alt), { img: e.skin && e.skin.startsWith(G.theme + '/') && map.hasImage(e.skin) ? e.skin : imgName(th, e.type), k: e.def.k, off: [0, -bob * 3], tc: e.def.air ? '#DDF1FF' : '#FFFFFF', rc: Z === G.mine ? '#E5484D' : '#2F7FC1' })); if (e.hp < e.max) bars.push(pt(Z.ll(e.x, e.z - alt), { icon: 'hp' + Math.max(0, Math.round(e.hp / e.max * 10)), off: [0, 26 * e.def.k] })); }
       for (const s of Z.shots) shots.push(pt(Z.ll(s.x, s.z), {}));
       for (const l of Z.lines) tracers.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [Z.ll(l.a[0], l.a[1]), Z.ll(l.b[0], l.b[1])] }, properties: {} });
       for (const f of Z.fx) { const k = f.life / f.max; if (f.ring) areas.push(circle(Z, f.x, f.z, f.r * (1 - k * 0.7), { c: f.c, o: 0.25 * k })); else fx.push(pt(Z.ll(f.x, f.z), { c: f.c, r: f.r * (1.6 - k), o: k })); }

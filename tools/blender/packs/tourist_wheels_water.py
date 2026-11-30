@@ -21,6 +21,7 @@ import time
 sys.dont_write_bytecode = True  # this script only ever writes the assets listed above
 
 import bpy  # must come first: it registers bmesh/mathutils
+import bmesh
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -53,7 +54,8 @@ bm.MATERIALS.update({
     "glass": ("#A8E0F4", 0.2, 0.0, 0.0),
     "navy": ("#27407A", 0.5, 0.0, 0.0),
     "deck_wood": ("#DDAA6C", 0.7, 0.0, 0.0),
-    "disco": ("#F2F6FA", 0.12, 1.0, 0.0),
+    "disco": ("#E4EBF2", 0.15, 1.0, 0.0),
+    "disco_dark": ("#93A6BA", 0.2, 1.0, 0.0),
     "denim": ("#4A6FB5", 0.7, 0.0, 0.0),
     "smoke": ("#EEF1F2", 0.9, 0.0, 0.0),
 })
@@ -246,7 +248,7 @@ class Fig:
                 p.ball("white", front(c, r, sx * 0.105, -0.115, 0.03), scale=(0.15, 0.07, 0.07), rot=(0, sx * 20, 0),
                        sub=1)
         if eyes == "shades":
-            p.box("black", (0, c[1] - r * 0.90, c[2] + 0.055), (0.58, 0.12, 0.14))
+            p.box("black", (0, c[1] - r * 0.90, c[2] + 0.055), (0.55, 0.11, 0.11))
         if nose:
             p.ball(nose, front(c, r, 0, -0.03, 0.01), r=0.06, sub=1)
         if mouth == "smile":
@@ -259,7 +261,7 @@ class Fig:
         if hair and style in ("short", "long"):
             p.ball(hair, (0, 0.03, 0.86), scale=(0.385, 0.375, 0.32))
         if hair and style in ("bob", "long"):
-            p.ball(hair, (0, 0.08, 0.72), scale=(0.385, 0.35, 0.40))
+            p.ball(hair, (0, 0.08, 0.72), scale=(0.385, 0.35, 0.40), sub=2 if lod else 1)
         if hat == "sunhat":
             self.on(piv @ xf(c, (-13, 0, 0)) @ xf((0, 0, 0.19)))
             sunhat(p, lod)
@@ -284,7 +286,7 @@ class Fig:
             p.rod("black", (0, 0, 0.05), (0, 0, 0.56), 0.30, 0.33, segs=10)
             p.rod("awning_red", (0, 0, 0.05), (0, 0, 0.16), 0.315, 0.32, segs=10)
         elif hat == "bucket":
-            p.rod(hat_mat, (0, 0, 0.92), (0, 0, 0.97), 0.53, 0.44, segs=10)
+            p.rod(hat_mat, (0, 0, 0.93), (0, 0, 0.98), 0.50, 0.42, segs=10)
             p.rod(hat_mat, (0, 0, 0.95), (0, 0, 1.21), 0.39, 0.29, segs=10)
         elif hat == "party":
             self.on(piv @ xf((0.08, 0, 1.06), (0, 16, 0)))
@@ -352,7 +354,7 @@ def rental_biker(root):
     for sx in (-1, 1):  # feet off the pedals, legs stuck out for balance
         fig.leg(sx, (sx * 0.62, -0.16, 0.72), "shorts_blue", knee=(sx * 0.03, -0.04, 0.10), shoe="white")
     fig.arm(1, steer @ Vector((0.36, -0.04, 1.44)), "party_yellow", bend=(0.10, 0.0, -0.06))
-    fig.arm(-1, (-0.84, 0.22, 2.02), "party_yellow", bend=(-0.10, 0.0, -0.10))  # flailing
+    fig.arm(-1, (-0.44, 0.66, 2.10), "party_yellow", bend=(-0.16, 0.02, -0.04))  # grabbing after the hat
     fig.head(eyes="wide", mouth="o", hair="hair_brown", turn=-22, tilt=-4)
     use(rider, xf((0.10, 0.72, 2.58), (-34, 0, 12)))  # the sunhat has just left
     sunhat(rider)
@@ -479,7 +481,7 @@ def bike_taxi(root):
     driver.build(root)
 
     rider = Part("passenger", origin=(-0.20, 0.62, 0.80))
-    fig = Fig(rider, (-0.20, 0.64, 0.83), rot=(-4, 0, 0), s=0.66)
+    fig = Fig(rider, (-0.20, 0.64, 0.83), rot=(-4, 0, 0), s=0.66, lod=0)
     fig.torso("shirt_teal")
     for sx in (-1, 1):
         fig.leg(sx, (-0.20 + sx * 0.11, 0.16, 0.54), "shorts_khaki", knee=(0, -0.06, 0.12), shoe="brown")
@@ -539,7 +541,7 @@ def horse_carriage(root):
     car.build(root)
 
     man = Part("coachman", origin=(0, 0.30, 1.05))
-    fig = Fig(man, (0, 0.32, 1.09), s=0.68)
+    fig = Fig(man, (0, 0.32, 1.09), s=0.68, lod=0)
     fig.torso("livery_green", r0=0.39, r1=0.34)
     p = fig.on()
     for z in (0.10, 0.24, 0.38):
@@ -604,7 +606,7 @@ def tour_bus(root):
     ]
     figs = []
     for x, y, skin, shirt, hair, style, hat, hat_mat, eyes, mouth, turn in seats:
-        crowd.box("grey_dark", (x, y + 0.17, 1.56), (0.44, 0.06, 0.30))  # seat back
+        use(crowd).box("grey_dark", (x, y + 0.17, 1.56), (0.44, 0.06, 0.30))  # seat back
         fig = Fig(crowd, (x, y, 1.44), s=0.52, skin=skin, lod=0)
         fig.torso(shirt)
         fig.head(eyes, mouth, hair, style, hat, hat_mat, turn=turn)
@@ -657,11 +659,11 @@ def pedal_boat(root):
         fig.leg(1, (sx * 0.33 + 0.12, -0.22, 0.44), "shorts_khaki", knee=(0.02, -0.02, 0.26), shoe="brown")
         fig.leg(-1, (sx * 0.33 - 0.12, -0.16, 0.26), "shorts_khaki", knee=(-0.02, -0.04, 0.20), shoe="brown")
         if sx < 0:
-            hand = fig.arm(-1, (-0.80, -0.06, 1.02), shirt, bend=(-0.06, 0, -0.08))  # selfie
+            hand = fig.arm(-1, (-0.76, 0.04, 0.94), shirt, bend=(-0.06, 0, -0.08))  # selfie
             phone(crew, xf(hand + Vector((-0.02, -0.03, 0.12)), (0, 0, 30), 0.60))
             fig.arm(1, (-0.12, -0.06, 0.58), shirt, bend=(0.02, 0, -0.05))
         else:
-            fig.arm(1, (0.74, -0.34, 0.98), shirt, bend=(0.06, 0, 0.04))  # pointing at a houseboat
+            fig.arm(1, (0.66, -0.06, 0.90), shirt, bend=(0.05, 0, 0.03))  # pointing at a houseboat
             fig.arm(-1, (0.18, -0.08, 0.56), shirt, bend=(-0.02, 0, -0.05))
         fig.head(eyes, mouth, hair, "short", hat, hat_mat, turn=turn)
     crew.build(root)
@@ -706,7 +708,6 @@ def canal_cruise(root):
             k += 1
     cap = Fig(crowd, (0, -0.52, 0.27 + 0.20), s=0.44, lod=0)  # the skipper, standing at the wheel
     cap.torso("white")
-    cap.legs_stand("navy", shoes="black")
     for sx in (-1, 1):
         cap.arm(sx, (sx * 0.08, -0.70, 0.56), "white", bend=(sx * 0.03, 0, -0.03), sleeve=None)
     cap.head("dot", "smile", "hair_brown", "short", "captain", nose="skin_shade")
@@ -745,26 +746,31 @@ def party_boat(root):
         for i in range(count):
             q = top.lerp(end, (i + 0.7) / (count + 0.4))
             side_prism(b, flags[i % len(flags)], [(q.y - 0.075, q.z), (q.y + 0.075, q.z), (q.y, q.z - 0.19)], 0.02, 0)
-    for x, y, z, mat in ((-0.30, 0.86, 1.34, "black"), (0.34, 1.06, 1.62, "sash_pink")):  # music
-        b.ball(mat, (x, y, z), scale=(0.075, 0.075, 0.06), sub=1)
-        b.rod(mat, (x + 0.06, y, z), (x + 0.06, y, z + 0.26), 0.016, segs=4)
-        b.box(mat, (x + 0.11, y, z + 0.23), (0.12, 0.03, 0.06), rot=(0, 25, 0))
+    for x, y, z, mat in ((-0.34, 0.90, 1.36, "shirt_teal"), (0.30, 1.10, 1.70, "sash_pink")):  # music
+        b.ball(mat, (x, y, z), scale=(0.09, 0.09, 0.07), sub=1)
+        b.rod(mat, (x + 0.07, y, z), (x + 0.07, y, z + 0.30), 0.02, segs=4)
+        b.box(mat, (x + 0.13, y, z + 0.265), (0.14, 0.04, 0.07), rot=(0, 25, 0))
     b.build(root)
 
     ball = Part("disco_ball", origin=(0, 0.22, 1.94))  # spin this
-    ball.ball("disco", (0, 0.22, 1.94), r=0.26, sub=2)
+    res = bmesh.ops.create_icosphere(ball.bm, subdivisions=2, radius=0.26, matrix=Matrix.Translation((0, 0.22, 1.94)))
+    tiles = sorted({f for v in res["verts"] for f in v.link_faces}, key=lambda f: tuple(f.calc_center_median()))
+    tones = ("disco", "disco_dark", "disco", "sash_pink", "disco", "disco_dark", "disco", "shirt_teal", "disco",
+             "disco_dark", "party_yellow")  # mirror tiles catching the party lights
+    for i, tone in enumerate(dict.fromkeys(tones)):
+        ball._done(res["verts"] if i == 0 else [], tone, [f for k, f in enumerate(tiles) if tones[k * 7 % len(tones)] == tone])
     ball.rod("grey_dark", (0, 0.22, 1.70), (0, 0.22, 1.76), 0.06, segs=6)
     ball.build(root)
 
     crew = Part("dancers", origin=(0, 0, 0.12))
     hip = 0.12 + 0.80 * 0.62
-    a = Fig(crew, (0, -0.74, hip), rot=(0, 8, 12), s=0.62)
+    a = Fig(crew, (0, -0.74, hip), rot=(0, 8, 12), s=0.62, lod=0)
     a.torso("hibiscus", r0=0.37)
     a.legs_stand("shorts_blue", shoes="white", spread=0.20)
     a.arm(1, (0.60, -0.06, 1.02), "hibiscus", bend=(0.10, 0, -0.04), local=True)
     a.arm(-1, (-0.62, -0.06, 0.98), "hibiscus", bend=(-0.10, 0, -0.04), local=True)
     a.head("shut", "grin", "hair_brown", "short", "party", turn=-20)
-    c = Fig(crew, (-0.27, -0.10, hip), rot=(0, -9, -30), s=0.62, skin="skin_tan")
+    c = Fig(crew, (-0.27, -0.10, hip), rot=(0, -9, -30), s=0.62, skin="skin_tan", lod=0)
     c.torso("party_yellow", r0=0.37)
     c.legs_stand("shorts_khaki", shoes="brown", spread=0.20)
     hand = c.arm(-1, (-0.52, -0.22, 0.96), "party_yellow", bend=(-0.06, 0, -0.08), local=True)  # drink held high
@@ -773,7 +779,7 @@ def party_boat(root):
     crew.rod("white", hand + Vector((0, 0, 0.20)), hand + Vector((0, 0, 0.25)), 0.085, 0.07, segs=6)
     c.arm(1, (0.42, -0.10, -0.02), "party_yellow", bend=(0.10, 0, 0.02), local=True)
     c.head("shades", "grin", "hair_blonde", "long")
-    d = Fig(crew, (0.28, 0.50, hip), rot=(0, 9, 24), s=0.62, skin="skin_brown")
+    d = Fig(crew, (0.28, 0.50, hip), rot=(0, 9, 24), s=0.62, skin="skin_brown", lod=0)
     d.torso("shirt_teal", r0=0.37)
     d.legs_stand("white", shoes="sash_pink", spread=0.20)
     d.arm(1, (0.66, -0.02, 0.86), "shirt_teal", bend=(0.08, 0, -0.08), local=True)
@@ -796,23 +802,23 @@ def paddleboarder(root):
 
     sup = Part("tourist", origin=(0, 0.14, 0.10))
     red = "sunburn"
-    fig = Fig(sup, (0.02, 0.14, 0.90), rot=(4, 5, 0), skin=red)
+    fig = Fig(sup, (0.02, 0.16, 0.90), rot=(6, 4, 0), skin=red)
     fig.legs_stand("delft_blue", shoes=red, spread=0.22)
     fig.torso(red, r0=0.41, r1=0.33)  # lobster red: forgot the sun cream
     p = fig.on()
     p.rod("delft_blue", (0, 0, -0.08), (0, 0, 0.06), 0.415, 0.40, segs=10, flat=0.8)
     p.rod("party_yellow", (0, 0, 0.04), (0, 0, 0.09), 0.405, 0.395, segs=10, flat=0.8)
-    top, tip = Vector((-0.50, -0.20, 2.14)), Vector((-0.66, -0.50, 0.30))
-    grip = top.lerp(tip, 0.46)
-    fig.arm(-1, grip, red, bend=(-0.10, 0.04, -0.10), sleeve=None)
-    fig.arm(1, (0.90, 0.10, 1.60), red, bend=(0.06, 0, -0.12), sleeve=None)  # windmilling for balance
-    fig.head(eyes="shades", mouth="o", hat="bucket", hat_mat="white", nose="white", cheeks=False, turn=-18)
+    top, low = Vector((0.26, -0.22, 1.80)), Vector((-0.62, -0.34, 0.38))  # paddle, mid-stroke across the body
+    fig.arm(1, top, red, bend=(0.10, 0.02, -0.04), sleeve=None)
+    fig.arm(-1, top.lerp(low, 0.62), red, bend=(-0.12, 0.02, -0.02), sleeve=None)
+    fig.head(eyes="wide", mouth="o", hat="bucket", hat_mat="white", nose="white", cheeks=False, turn=-18)
     use(sup)
-    sup.rod("bike_black", top, tip, 0.03, segs=6)  # the paddle, used as a walking stick
-    sup.rod("bike_black", top + Vector((-0.10, 0, 0)), top + Vector((0.10, 0, 0)), 0.035, segs=6)
-    use(sup, xf(tip, (-9, 0, 0)))
-    sup.prism("party_yellow", [(-0.10, 0.06), (0.10, 0.06), (0.15, -0.20), (0.11, -0.40), (-0.11, -0.40), (-0.15, -0.20)],
-              0.035, rot=(90, 0, 0))
+    sup.rod("bike_black", top, low, 0.032, segs=6)
+    use(sup, xf(top, (0, 31.8, 0)))
+    sup.rod("bike_black", (0, -0.11, 0.03), (0, 0.11, 0.03), 0.04, segs=6)
+    use(sup, xf(low, (0, 31.8, 0)) @ xf(rot=(0, 0, -55)))
+    sup.prism("party_yellow", [(-0.10, 0.06), (0.10, 0.06), (0.16, -0.20), (0.12, -0.40), (-0.12, -0.40), (-0.16, -0.20)],
+              0.04, rot=(90, 0, 0))
     use(sup)
     sup.build(root)
 
@@ -846,10 +852,10 @@ def splash_bus(root):
     b.build(root)
 
     prop = Part("propeller", origin=(0, 1.60, 0.44))  # spin about its Y axis
-    prop.ball("brass", (0, 1.62, 0.44), r=0.07, sub=1)
+    prop.ball("brass", (0, 1.63, 0.44), r=0.08, sub=1)
     for k in range(3):
         a = math.radians(120 * k + 30)
-        prop.ball("brass", (0.15 * math.sin(a), 1.62, 0.44 + 0.15 * math.cos(a)), scale=(0.085, 0.035, 0.15),
+        prop.ball("brass", (0.17 * math.sin(a), 1.63, 0.44 + 0.17 * math.cos(a)), scale=(0.10, 0.04, 0.17),
                   rot=(0, 120 * k + 30, 0), sub=1)
     prop.build(root)
 
@@ -923,16 +929,16 @@ ENEMY, BOSS = tp.ENEMY, tp.BOSS
 MODELS = {
     "rental_biker": (rental_biker, 0.84, "RENTAL BIKER", "ENEMY", ENEMY, 38, False),
     # the slug names the product; shipped text may not, so the caption stays generic
-    "segway_tour": (segway_tour, 0.80, "BALANCE-SCOOTER TOUR", "ENEMY", ENEMY, 8, False),
+    "segway_tour": (segway_tour, 0.80, "BALANCE-SCOOTER TOUR", "ENEMY", ENEMY, 24, False),
     "scooter": (scooter, 0.93, "SCOOTER", "ENEMY", ENEMY, 38, False),
     "bike_taxi": (bike_taxi, 0.88, "BIKE TAXI", "ENEMY", ENEMY, 46, False),
     "horse_carriage": (horse_carriage, 0.75, "HORSE CARRIAGE", "ENEMY", ENEMY, 50, False),
-    "tour_bus": (tour_bus, 1.03, "TOUR BUS", "BOSS", BOSS, 40, False),
+    "tour_bus": (tour_bus, 1.03, "TOUR BUS", "BOSS", BOSS, 32, False),
     "pedal_boat": (pedal_boat, 1.08, "PEDAL BOAT", "ENEMY", ENEMY, 36, True),
     "canal_cruise": (canal_cruise, 1.00, "CANAL CRUISE", "ENEMY", ENEMY, 52, True),
     "party_boat": (party_boat, 1.00, "PARTY BOAT", "ENEMY", ENEMY, 48, True),
     "paddleboarder": (paddleboarder, 0.92, "PADDLEBOARDER", "ENEMY", ENEMY, 44, True),
-    "splash_bus": (splash_bus, 0.94, "SPLASH BUS", "ENEMY", ENEMY, 46, False),
+    "splash_bus": (splash_bus, 0.94, "SPLASH BUS", "ENEMY", ENEMY, 60, False),
     "cruise_ship": (cruise_ship, 1.00, "CRUISE SHIP", "BOSS", BOSS, 52, True),
 }
 

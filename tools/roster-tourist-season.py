@@ -132,6 +132,10 @@ SPRITE = {"Selfie Tourist": "swarm_selfie_tourist", "Tour Guide": "boss_tour_gui
           "Chip-Stealing Gull": "flyer_seagull", "Herring Cart": "rapid_herring_cart", "Cheese Catapult": "sniper_cheese_catapult",
           "Stroopwafel Stand": "slow_stroopwafel_stand", "Bike Bell": "knockback_bike_bell", "King's Day Crowd": "kings_day_reveller", "Cat in the Window": "cat_in_window"}
 SPRITES = ROOT / 'assets/sprites/tourist'; FACES = ROOT / 'poc/cast'
+# design sheets (assets/renders/sheet_<key>.png), shown full width on the review page as poc/sheets/<key>.jpg
+SHEETS = [("tourist", "The first nine: four locals and five visitors"), ("tourist_foot_a", "Visitors on foot"), ("tourist_foot_b", "More visitors on foot, and in the air"),
+          ("tourist_wheels_water", "Visitors on wheels and on water"), ("tourist_locals_a", "Locals: shooters and stalls"),
+          ("tourist_locals_b", "Locals: blockers and weapons built on the map"), ("tourist_locals_c", "Locals: support and money")]
 
 def slug(nm):
     return SPRITE.get(nm) or re.sub(r'[^a-z0-9]+', '_', nm.lower().replace("'", "")).strip('_')
@@ -152,6 +156,11 @@ def faces():
             for name, _ in rows:
                 nm, _, has = split(name)
                 if has: Image.open(SPRITES / (slug(nm) + '.png')).convert('RGBA').resize((120, 120), Image.LANCZOS).save(FACES / (slug(nm) + '.png'), optimize=True)
+    (ROOT / 'poc/sheets').mkdir(exist_ok=True)
+    for key, _ in SHEETS:
+        src = ROOT / f'assets/renders/sheet_{key}.png'
+        if src.exists():
+            im = Image.open(src).convert('RGB'); im.resize((1500, round(1500 * im.height / im.width)), Image.LANCZOS).save(ROOT / f'poc/sheets/{key}.jpg', quality=84)
 
 def md():
     out = ["# Tourist Season: the full cast", "", "Chosen by the owner on 2026-11-30 as the cast to build first, themed on Amsterdam.", "", PREMISE, "",
@@ -192,6 +201,9 @@ def page():
     parts.append(block("Locals: your weapons", LOCALS, "Local"))
     parts.append(f'<h3>Moves <span class="count">{len(MOVES)}</span></h3><div class="tablewrap"><table class="roster"><tbody>{rows(MOVES, False)}</tbody></table></div>')
     parts.append(f'<h3>Real places that change the rules <span class="count">{len(PLACES)}</span></h3><div class="tablewrap"><table class="roster"><tbody>' + "".join(f"<tr><td>{e(a)}</td><td>{e(b)}</td></tr>" for a, b in PLACES) + '</tbody></table></div>')
+    shots = "".join(f'<figure><img src="sheets/{key}.jpg" alt="{e(cap)}" width="1500" height="1000" loading="lazy"><figcaption>{e(cap)}</figcaption></figure>'
+                    for key, cap in SHEETS if (ROOT / f'assets/renders/sheet_{key}.png').exists())
+    parts.append(f'<h3>Design sheets</h3><div class="sheets">{shots}</div>')
     return "\n    ".join(parts)
 
 faces()
