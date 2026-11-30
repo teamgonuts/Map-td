@@ -36,6 +36,7 @@ header.top { display: flex; flex-direction: column; gap: 14px; }
 .facts b { color: var(--ink); font-weight: 600; }
 section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .note { font-size: .9rem; color: var(--muted); }
+code { font: .86em ui-monospace, Menlo, Consolas, monospace; background: var(--lawn-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
 
 /* ---- playable stage */
 #poc-stage { position: relative; height: clamp(460px, 68vh, 720px); border-radius: 16px; overflow: hidden; background: linear-gradient(var(--sky1), var(--sky2)); border: 1px solid var(--line); isolation: isolate; }
@@ -50,7 +51,7 @@ section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 #poc-stage::after { bottom: 0; -webkit-mask-image: linear-gradient(transparent, #000); mask-image: linear-gradient(transparent, #000); }
 #poc-stage.is-max::before, #poc-stage.is-max::after { display: none; }
 .poc-msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--muted); max-width: none; }
-.poc-ui { position: absolute; inset: 0; z-index: 2; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 12px; gap: 8px; font-family: var(--body); }
+.poc-ui { position: absolute; inset: 0; z-index: 2; pointer-events: none; display: flex; flex-direction: column; justify-content: flex-start; padding: 12px; gap: 8px; font-family: var(--body); }
 .poc-ui button { pointer-events: auto; font: 600 .82rem/1 var(--body); color: var(--ink); background: var(--chip); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; cursor: pointer; }
 .poc-ui button:focus-visible, .opt:focus-visible, .btn:focus-visible, .try:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .poc-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: flex-start; }
@@ -67,13 +68,13 @@ section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .poc-picks select { font: 600 .84rem/1.2 var(--body); color: var(--ink); background: transparent; border: 0; padding: 0; margin: 0; max-width: 46vw; text-transform: none; letter-spacing: 0; cursor: pointer; }
 .poc-picks select:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .poc-picks option { color: #1B2A21; background: #fff; }
-.poc-banner { align-self: center; background: var(--ink); color: var(--bg); font: 700 1.15rem/1.1 var(--display); letter-spacing: .03em; text-transform: uppercase; padding: 9px 16px; border-radius: 10px; opacity: 0; transform: translateY(-6px); transition: opacity .3s, transform .3s; text-align: center; max-width: 92%; }
+.poc-banner { align-self: center; background: var(--ink); color: var(--bg); font: 700 1rem/1.1 var(--display); letter-spacing: .03em; text-transform: uppercase; padding: 7px 14px; border-radius: 10px; opacity: 0; transform: translateY(-6px); transition: opacity .3s, transform .3s; text-align: center; max-width: 92%; }
 .poc-banner.is-on { opacity: 1; transform: none; }
 .poc-bubbles { position: absolute; inset: 0; overflow: hidden; }
 .poc-bubbles span { position: absolute; left: 0; top: 0; background: #fff; color: #1B2A21; font: 700 .78rem/1.1 var(--body); padding: 5px 8px; border-radius: 9px 9px 9px 2px; white-space: nowrap; box-shadow: 0 2px 0 rgba(0,0,0,.18); will-change: transform; }
 .poc-over { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--surface); border: 3px solid var(--sign); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; pointer-events: auto; max-width: min(360px, 86%); }
 .poc-over strong { font: 700 1.5rem/1.05 var(--display); text-transform: uppercase; color: var(--sign); }
-.poc-bottom { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.poc-bottom { display: flex; flex-direction: column; gap: 6px; align-items: center; margin-top: auto; }
 .poc-build { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .poc-build button { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; text-align: left; border-width: 2px; }
 .poc-build img { width: 44px; height: 44px; object-fit: contain; }
@@ -81,11 +82,38 @@ section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .poc-build small { display: block; font-weight: 500; font-size: .72rem; color: var(--muted); margin-top: 3px; }
 .poc-build button.is-sel { border-color: var(--accent); }
 .poc-build button.is-poor { opacity: .55; }
-.poc-hint, .poc-attr { font-size: .72rem; color: var(--ink); background: var(--chip); padding: 2px 8px; border-radius: 6px; max-width: none; text-align: center; }
-.poc-attr { color: var(--muted); }
+.poc-attr { font-size: .72rem; color: var(--muted); background: var(--chip); padding: 2px 8px; border-radius: 6px; max-width: none; text-align: center; }
+.poc-statusrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; max-width: 100%; }
+.poc-status { font: 600 1rem/1.25 var(--body); color: var(--bg); background: var(--ink); padding: 7px 14px; border-radius: 999px; max-width: none; text-align: center; }
+.poc-status.is-warn { background: var(--sign); color: #fff; }
+.poc-actions { display: flex; gap: 6px; }
+.poc-ui .poc-actions button { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-size: .86rem; padding: 9px 12px; }
+.poc-ui .poc-actions button:disabled { opacity: .5; cursor: default; }
+.poc-nav { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; }
+.poc-ui .poc-nav button { width: 42px; height: 42px; padding: 0; font-size: 1.25rem; line-height: 1; }
+.poc-start { display: none; position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); flex-direction: column; gap: 6px; align-items: center; text-align: center; width: min(280px, 78%); }
+.poc-ui .poc-start { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 16px; padding: 18px 20px; box-shadow: 0 6px 0 rgba(0,0,0,.22); }
+.poc-start b { font: 700 1.9rem/1 var(--display); letter-spacing: .03em; text-transform: uppercase; }
+.poc-start small { font: 500 .84rem/1.35 var(--body); }
+@media (pointer: coarse) { #poc-stage:not(.is-max) .poc-start { display: flex; } #poc-stage:not(.is-max) .poc-nav, #poc-stage:not(.is-max) .poc-status, #poc-stage:not(.is-max) .poc-ctl, #poc-stage:not(.is-max) .poc-banner, #poc-stage:not(.is-max) .poc-next, #poc-stage:not(.is-max) .poc-ring { display: none; } }
+.poc-ring { position: absolute; left: 0; top: 0; display: flex; gap: 6px; padding: 6px; background: var(--surface); border: 2px solid var(--ink); border-radius: 16px; box-shadow: 0 6px 0 rgba(0,0,0,.2); pointer-events: auto; will-change: transform; }
+.poc-ui .poc-ring button { width: 62px; min-height: 68px; padding: 4px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-width: 2px; border-radius: 11px; background: var(--bg); position: relative; }
+.poc-ring img { width: 40px; height: 40px; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
+.poc-ring i { font: 700 1.6rem/40px var(--display); font-style: normal; height: 40px; }
+.poc-ring small { font: 700 .82rem/1 var(--body); font-variant-numeric: tabular-nums; }
+.poc-ui .poc-ring button.is-poor { opacity: .45; }
+.poc-ui .poc-ring button.is-armed { background: var(--lawn); border-color: var(--lawn); color: #fff; }
+.poc-ring button.is-armed::after { content: "\2713"; position: absolute; right: -7px; top: -9px; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: var(--lawn); border: 2px solid var(--lawn); font: 700 .85rem/20px var(--body); text-align: center; }
+.poc-next { align-self: center; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: center; background: var(--chip); border: 1px solid var(--line); border-radius: 12px; padding: 6px 8px 6px 12px; font: 600 .84rem/1.25 var(--body); color: var(--ink); max-width: min(100%, 720px); text-align: center; pointer-events: auto; }
+.poc-ui .poc-next button { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); white-space: nowrap; }
+.poc-ghost { position: absolute; left: 0; top: 0; width: 56px; height: 56px; z-index: 5; pointer-events: none; object-fit: contain; filter: drop-shadow(0 4px 4px rgba(0,0,0,.35)); font: 700 2.4rem/56px var(--display); text-align: center; color: var(--accent); }
+.poc-build button { touch-action: none; -webkit-user-select: none; user-select: none; } .poc-build img { -webkit-user-drag: none; pointer-events: none; }
+.poc-build.is-ask button { border-color: var(--accent); animation: poc-ask .7s ease-in-out infinite alternate; }
+@keyframes poc-ask { from { transform: translateY(0); } to { transform: translateY(-4px); } }
 @media (max-width: 620px) {
   #poc-stage { height: clamp(560px, 84vh, 700px); }
-  .poc-bl, .poc-hint { display: none; }
+  .poc-status { font-size: .92rem; padding: 7px 12px; } .poc-next { font-size: .76rem; margin-right: 52px; }
+  .poc-nav { right: 8px; top: 57%; } .poc-banner { max-width: calc(100% - 8px); }
   .poc-build { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; gap: 4px; }
   .poc-build button { flex-direction: column; gap: 2px; padding: 4px 2px 6px; text-align: center; min-width: 0; }
   .poc-build img { width: 38px; height: 38px; } .poc-build b { font-size: .8rem; line-height: 1; }
@@ -93,9 +121,9 @@ section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
   .poc-ui { padding: 8px; } .poc-ui button { padding: 9px 9px; font-size: .74rem; }
   .poc-top { flex-direction: column; } .poc-ctl { width: 100%; align-items: stretch; } .poc-seg { justify-content: flex-start; }
   .poc-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .poc-picks select { max-width: 100%; width: 100%; font-size: .78rem; }
-  .poc-attr { font-size: .62rem; } .poc-banner { font-size: .92rem; padding: 7px 10px; }
+  .poc-attr { font-size: .62rem; } .poc-banner { font-size: .82rem; padding: 6px 10px; }
 }
-.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px 28px; padding: 0; margin: 0; list-style: none; font-size: .93rem; color: var(--muted); }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px 28px; padding: 0; margin: 0; list-style: none; font-size: .93rem; color: var(--muted); }
 .rules b { display: block; color: var(--ink); font: 700 1.15rem/1.1 var(--display); letter-spacing: .01em; margin-bottom: 2px; }
 
 /* ---- pitch */
@@ -155,14 +183,14 @@ td small { color: var(--muted); }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px 36px; }
 .two ul { margin: 8px 0 0; padding-left: 18px; font-size: .93rem; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
 .two li b { color: var(--ink); font-weight: 600; }
-@media (prefers-reduced-motion: reduce) { .poc-banner, .poc-bar i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .poc-banner, .poc-bar i { transition: none; } .poc-build.is-ask button { animation: none; } }
 </style>
 
 <div class="wrap">
   <header class="top">
-    <p class="eyebrow">Map TD &middot; greenlight review, round 2 &middot; 30 Nov 2026</p>
+    <p class="eyebrow">Map TD &middot; greenlight review, round 3 &middot; 30 Nov 2026</p>
     <h1>Your house. Their house. <em>Geese.</em></h1>
-    <p class="lede">A browser tower defense where any two real addresses become the battlefield. This round adds Amsterdam, strict real-map movement, phone controls, and real choices: four casts, three looks, four playstyles and four ways to attack. Try them in the sample, then pick.</p>
+    <p class="lede">A browser tower defense where any two real addresses become the battlefield. This round rebuilds how you place defenders and move around the map, using a benchmark of the market-leading tower defense games. The choices from last round are still below: four casts, three looks, four playstyles and four ways to attack.</p>
     <ul class="facts">
       <li><b>15 min</b> to review</li>
       <li><b>5</b> big choices, <b>9</b> small ones</li>
@@ -178,7 +206,8 @@ td small { color: var(--muted); }
       <li><b>Walkers obey the map</b>Anything on feet or wheels moves only along real streets and footpaths, and crosses water only on real bridges. Routes are computed on the actual road network.</li>
       <li><b>Boats use the canals</b>They sail the real waterways to the quay nearest your house, then the passengers continue on foot through the streets.</li>
       <li><b>Fliers go straight</b>Gulls and drones ignore the map and cross water and rooftops in a line. Only some defenders can hit them.</li>
-      <li><b>Made for phones</b>Tap a pad to build, drag to turn. Full screen adds pinch to zoom and two-finger pan. Use the Address, Look and Cast menus to switch.</li>
+      <li><b>Building</b>Tap a + on the map and a menu opens at that spot. Tap a defender to see its range, tap it again to build. Tap anywhere else to cancel. Nothing moves until your first build.</li>
+      <li><b>Moving around</b>The whole board fits the screen to start. Drag to move the map, pinch or scroll to zoom toward your finger, and use the buttons on the right to zoom, turn or recentre. On a phone, tap the board to play full screen.</li>
     </ul>
     <p class="note">Real here: streets, canals, bridges, buildings and street names for Amsterdam, San Francisco and London, from free OpenStreetMap tiles. Placeholder: balance, sound, and the opponent. You only defend in this sample; sending units at the other address is the heart of the real game.</p>
   </section>
@@ -191,6 +220,27 @@ td small { color: var(--muted); }
       <li><b>Send worse things back</b><span>Everything you send at their house permanently raises your income. Greed and safety pull against each other all match.</span></li>
       <li><b>Someone loses the house</b><span>First home to hit zero loses. Eight minutes in, sudden death. Rematch is one tap.</span></li>
     </ol>
+  </section>
+
+  <section aria-labelledby="h-bench">
+    <h2 id="h-bench">What the market leaders do</h2>
+    <p>A separate research session benchmarked about twenty tower defense games, from Kingdom Rush and Bloons TD 6 to Clash Royale and Arknights. These are the findings that changed the plan. The first six are already in the sample above.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Finding</th><th>Seen in</th><th>What Map TD does</th></tr></thead>
+        <tbody>
+          <tr><td>One way to build</td><td>Kingdom Rush: tap the spot, a menu opens at the spot, a second tap confirms, tapping away cancels.</td><td><small>Exactly this. The three build methods from the last round are gone.</small></td></tr>
+          <tr><td>First build by doing</td><td>Plants vs. Zombies teaches with about eight words on screen; Clash Royale uses short guided steps.</td><td><small>Time is frozen until your first defender is placed. The only text is &ldquo;Tap a + to build.&rdquo;</small></td></tr>
+          <tr><td>No camera work needed</td><td>Bloons TD 6, Clash Royale and Arknights fit the whole battlefield on one screen. The scrolling ones use plain drag and pinch.</td><td><small>The whole board fits the screen to start. Drag moves, pinch zooms, a Home button recentres. Turning is optional.</small></td></tr>
+          <tr><td>Show what is coming</td><td>Kingdom Rush puts a wave badge at each entrance: tap to preview, tap again to call it early for a bonus.</td><td><small>The next wave is listed before it arrives and can be started early for cash. Entrance badges and off-screen arrows come with the build.</small></td></tr>
+          <tr><td>Slow time while choosing</td><td>Arknights drops to half speed while a unit is selected.</td><td><small>Half speed while the build menu is open. Friend matches get a build phase before wave one.</small></td></tr>
+          <tr><td>Forgive fat fingers</td><td>Bloons TD 6 added place-then-confirm after players said their finger hid the spot.</td><td><small>Two-tap confirm, a zoom-in when two spots sit under one finger, and a full refund until the next wave starts.</small></td></tr>
+          <tr><td>Few pieces, clear counters</td><td>Kingdom Rush has four base towers; depth comes from enemies that each demand a specific answer, introduced one at a time.</td><td><small>Four defender roles. Every nuisance has one hard counter shown in the wave preview. One new nuisance per round in the first match.</small></td></tr>
+          <tr><td>Fair friend matches</td><td>The loudest complaints about competitive tower defense are pay-to-win and runaway leads.</td><td><small>Friends always get the same toolbox. Sending raises income, a leak pays the victim, the income gap is capped, and the clock forces an ending.</small></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Confidence: the research session could only read search-result excerpts, not full articles, because most sites are blocked from the build environment. The patterns above are well established, but specific figures should be treated as leads. The full benchmark with sources is in the repository at <code>docs/research/td-benchmark.md</code>.</p>
   </section>
 
   <section aria-labelledby="h-dec">
@@ -219,7 +269,7 @@ td small { color: var(--muted); }
       <table>
         <thead><tr><th>Part</th><th>Choice</th><th>Why</th></tr></thead>
         <tbody>
-          <tr><td>Game client</td><td>three.js, TypeScript, Vite. Phone first: touch controls, portrait layout and a frame-rate budget from the first milestone.</td><td><small>Runs entirely in the browser; share by link, no install.</small></td></tr>
+          <tr><td>Game client</td><td>three.js, TypeScript, Vite. Phone first: portrait layout, the build and camera scheme from the sample, and a frame-rate budget from the first milestone.</td><td><small>Runs entirely in the browser; share by link, no install.</small></td></tr>
           <tr><td>Map</td><td>OpenFreeMap vector tiles (OpenStreetMap data), turned into our own 3D geometry. No key, no fee.</td><td><small>Already working in the sample for three cities.</small></td></tr>
           <tr><td>Movement</td><td>Three networks from the real map: streets and footpaths, waterways, and open air. Routes are computed in the browser.</td><td><small>Guarantees nothing walks on water, and lets a blocked street reroute units.</small></td></tr>
           <tr><td>Address search</td><td>Photon geocoder (free, no key), with a second host as fallback.</td><td><small>Allows type-ahead; the main OpenStreetMap geocoder forbids it.</small></td></tr>
@@ -231,7 +281,7 @@ td small { color: var(--muted); }
     </div>
     <ol class="miles">
       <li><b>Any address becomes a board</b><span>Search, tiles, street and canal networks, pads, landmarks, filler houses where data is thin. Checked against 50 addresses worldwide, on phone and desktop.</span></li>
-      <li><b>Solo game is fun on its own</b><span>Full defender and nuisance set, waves, economy, Petty Moves, touch controls.</span></li>
+      <li><b>Solo game is fun on its own</b><span>Full defender and nuisance set with clear counters, guided first match, wave previews at each entrance, off-screen arrows, economy, Petty Moves.</span></li>
       <li><b>The neighbor fights back</b><span>Computer-run neighbor at any second address, sending economy, Home Field handicap tuned by bot matches.</span></li>
       <li><b>Play a friend by link</b><span>Rooms, share link, live view of their board, taunts, reconnect, rematch.</span></li>
       <li><b>Content and polish</b><span>Final models and sprites for the chosen cast, sound, share card, tutorial in the first match.</span></li>
@@ -283,7 +333,7 @@ td small { color: var(--muted); }
       { id: 'households', rec: 1, label: 'Households', note: 'Pick one of four before the match. Everyone shares the core defenders; each household adds one signature defender, one signature Petty Move and a passive. Gardener: slows and hedges that reroute. Tinkerer: traps and chain zaps. Party House: stuns and speed auras. Hoarder: junk walls and extra health.' },
       { id: 'toolbox', label: 'One toolbox', note: 'Both players have exactly the same defenders and moves. Skill is placement and timing on your particular street. Simplest and fairest, least variety.' },
       { id: 'draft', label: 'Draft each match', note: 'Before each match, players take turns picking defenders and nuisances from a shared random pool. Fresh every time, nothing to unlock, a minute of setup.' },
-      { id: 'deck', label: 'Collect and bring eight', note: 'Unlock cards over time and bring eight into a match. Deepest long-term hook, hardest to balance, risks feeling like a grind.' } ] },
+      { id: 'deck', label: 'Collect and bring eight', note: 'Unlock cards over time and bring eight into a match. Deepest long-term hook, hardest to balance. The benchmark found this is where pay-to-win complaints come from, so friend matches would still need equal power.' } ] },
     { id: 'attack', multi: 1, q: 'How do you attack the other house?', why: 'Pick any combination. The first two are the recommended base.', opts: [
       { id: 'send', rec: 1, label: 'Send menu', note: 'Buy nuisances at any moment. Each one costs cash now and raises your income for the rest of the match.' },
       { id: 'sabotage', rec: 1, label: 'Petty Moves', note: 'Abilities on their own cooldown aimed at their board: a couch that blocks a street, a noise complaint that stuns a block, an HOA call that disables one defender.' },

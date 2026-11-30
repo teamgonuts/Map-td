@@ -1,6 +1,6 @@
 # Map TD plan
 
-**Status: awaiting owner approval (round 2, 2026-11-30).** Review page with the playable sample and the decision form: https://claude.ai/artifact/1Kx5eWKeDAzAqK64LzcPAz (source in `poc/`). The owner's picks are stored in that page's database at `review/decisions` (`picks` holds only the choices that differ from the recommendation; `summary` is the readable version). Read them before starting milestone 1 and record them in the tables below.
+**Status: awaiting owner approval (round 3, 2026-11-30).** Review page with the playable sample and the decision form: https://claude.ai/artifact/1Kx5eWKeDAzAqK64LzcPAz (source in `poc/`). The owner's picks are stored in that page's database at `review/decisions` (`picks` holds only the choices that differ from the recommendation; `summary` is the readable version). Read them before starting milestone 1 and record them in the tables below.
 
 ## Owner requirements (fixed, not up for decision)
 
@@ -11,6 +11,8 @@
 - It must be fun, with absurdity built into the cast and goals.
 - The owner wants **options to choose from**, not a single proposal: casts, looks, playstyles and attack styles are presented as alternatives.
 - Sample locations: Amsterdam (owner's base), San Francisco, London.
+- **Placement and navigation must be obvious on a phone.** The owner's first play-test took five minutes to work out how to place a defender and he could not move around the map. Treat the control scheme below as a requirement, and re-test it on every milestone.
+- Design decisions should be grounded in the market benchmark (`docs/research/td-benchmark.md`); keep it updated when new evidence arrives.
 
 ## Concept
 
@@ -23,6 +25,43 @@ Two players each enter a street address. Each address becomes a 400 m diorama of
 - **Petty Moves** are active abilities on their own cooldown meter, separate from currency.
 - Match: real time, about 12 escalating rounds, hard cap at 8 minutes, then sudden death. No draws. Rematch keeps the room.
 - **Home Field rating:** each board is scored by bot matches; the easier board starts with less currency.
+
+## Controls and onboarding (from the benchmark, implemented in the prototype)
+
+**Building: one path only.**
+1. Free build spots show a floating + that keeps a constant size on screen and stays visible through buildings.
+2. Tap a +: the camera eases the spot into the clear, and a menu opens at the spot with every defender and its price. Unaffordable ones are greyed, not hidden.
+3. Tap a defender: its range ring appears and one line says what it does. The button shows a tick.
+4. Tap it again: built. Tap anywhere else: cancelled, nothing spent.
+- A built defender opens the same menu with Upgrade and Sell, each also two taps.
+- Selling refunds 100% until the next wave starts, 70% afterwards.
+- If two spots are under one finger (closer than 44 px on screen), the tap zooms in instead of guessing.
+- Game time runs at half speed while a menu is open (solo). PvP gets a build phase before wave 1 instead.
+
+**Camera.**
+- The opening view fits the whole board at any aspect ratio. Nothing requires rotating.
+- One-finger drag pans. Pinch or wheel zooms toward the fingers or cursor. Double-tap or double-click zooms in a step. Two-finger twist, right-drag and the turn buttons rotate. A Home button re-frames.
+- On a phone the embedded board is a preview; a tap opens the full-screen game so the page never fights the gestures.
+- Taps move less than 10 px (touch) or 6 px (mouse). Hit areas are at least 44 px.
+
+**First minute.**
+- Time is frozen until the first defender is built. The only instruction is "Tap a + to build." Landmark pins and other labels stay hidden until then.
+- The next wave is listed before it arrives ("Wave 2 in 8s: geese x8 via ..., gulls x2 by air") and can be started early for bonus cash.
+- To build next (not in the prototype): a badge at each entrance with the next wave's icons, off-screen threat arrows, a tappable leak alert that jumps the camera, and teaching pan, upgrade, sending and Petty Moves each at the moment they first matter. A Skip button for the guided first match.
+
+## Design rules from the benchmark
+
+Full evidence and sources: `docs/research/td-benchmark.md` (all web evidence there is from search excerpts; treat figures as leads).
+
+- **Few pieces, clear counters.** Four defender roles against five nuisance types. Each nuisance has one hard counter and one soft counter, shown as an icon in the wave preview. One new nuisance per round in the first match. Fliers are hittable by only some defenders.
+- **Something to do between placements.** Two or three Petty Moves as large thumb-zone buttons from the first minute.
+- **Readable units.** Distinct silhouettes and outlines, because a 3D diorama hides small units behind buildings.
+- **Feedback on every action.** Build bounce, hit flash, coins flying to the counter, a distinct sound per defender, damage numbers on bosses only.
+- **PvP economy.** Sending raises income; a leak pays the victim; cap the income gap; measure lead changes per match in bot runs. Start send income conservative.
+- **Short matches.** Keep the 8-minute cap but tune so most end in 5 to 6 minutes.
+- **Friend play.** Join by link that does not expire quickly, rematch in the same room, four to six canned taunts with a mute, one-tap peek at the other board, the other home's health always visible.
+- **Fairness.** Friend matches always give both players the same toolbox. Progression is sideways only (casts, looks, taunts), never power. No energy timers, no forced ads.
+- **Replay hook is the address.** "Try your friend's street", a featured address of the day and a shareable result card, rather than unlock grinds.
 
 ## Movement networks (from the real map)
 
@@ -82,7 +121,7 @@ Smaller choices:
 
 | Part | Choice | Notes |
 |---|---|---|
-| Client | three.js, TypeScript, Vite | Phone first. The prototype's touch scheme carries over: tap to build, drag to turn, pinch to zoom, two-finger pan, in-page full screen. |
+| Client | three.js, TypeScript, Vite | Phone first. The prototype's scheme carries over (see Controls and onboarding): tap a + for a menu at the spot, two-tap confirm, drag to pan, pinch to zoom, in-page full screen. |
 | Map data | OpenFreeMap z14 vector tiles (OpenMapTiles schema) | No key. Decoded with `@mapbox/vector-tile` + `pbf`. Proven in `tools/bake-map.mjs`; port to `src/board` so it runs in the browser. Fallback host: VersaTiles (different schema). Gap-fill for missing buildings: Overture PMTiles or procedural lots. |
 | Geocoding | Photon | `photon.komoot.io` verified reachable (it dropped some connections during testing, so keep a fallback); research suggests `geocode.versatiles.org` as primary with published limits (unverified from here). Nominatim only on submit, never for type-ahead. |
 | Pathfinding | Client-side on the board graphs | Dijkstra/A*; boards have a few hundred nodes. Blocking a street reroutes units. |
@@ -95,7 +134,7 @@ Smaller choices:
 ## Milestones
 
 1. **Any address becomes a board.** Geocode search, tile fetch in browser, street and waterway graphs (crossing split, chord clip, T-snap, bridge detection), lanes, pads, landmarks, thin-data fallback, attribution, touch camera. Acceptance: 50 addresses across continents bake without error and pass the connectivity and water invariants; board renders in the real client on phone and desktop sizes.
-2. **Solo game is fun.** Sim core, defenders, nuisances including fliers and boats, waves, economy, Petty Moves, HUD, touch controls. Acceptance: headless sim tests; a full solo match on phone and desktop.
+2. **Solo game is fun.** Sim core, defenders, nuisances including fliers and boats with the counter rules above, guided first match, entrance badges and off-screen arrows, economy, Petty Moves, HUD. Acceptance: headless sim tests; a scripted Playwright run at phone size places a defender in three taps and completes a solo match; a full solo match on desktop.
 3. **The neighbor fights back.** Bot opponent with send logic and personalities, sending economy, Home Field rating from bot matches. Acceptance: bot-versus-bot win rates within 45-55% across 20 board pairs after handicap.
 4. **Play a friend by link.** Room server, share link, opponent board view, taunts, reconnect, rematch. Acceptance: two browsers complete a match including a forced disconnect. Needs the owner's Cloudflare token.
 5. **Content and polish.** Final Blender models and sprites for the chosen cast, sound, share card, first-match tutorial.

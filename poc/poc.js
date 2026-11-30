@@ -207,7 +207,7 @@
       quips: { swarm: ['HONK', 'HONK!', 'hjönk'], walker: ['Got a minute?', 'Have you considered solar?', 'I was just in the area!'], tank: ['bzzzt', 'CLEANING.', 'error: knife'], flyer: ['MINE', 'skraaa'], boss: ['Your bins are visible.', 'That beige is not approved.', 'I will be issuing a citation.'], boat: ['WOOOO', 'Is this the museum?'], home: ['Nice lawn. :)', 'Per my last note...', 'We need to talk about your hedge.', 'This is why we have an HOA.'] } },
     tourist: { name: 'Tourist Season', hp: 'Peace and quiet', cash: 'Tip jar', pack: 'tourist', lose: 'is now a souvenir shop',
       files: { rapid: 'rapid_herring_cart', slow: 'slow_stroopwafel_stand', knockback: 'knockback_bike_bell', sniper: 'sniper_cheese_catapult', swarm: 'swarm_selfie_tourist', walker: 'walker_stag_party', tank: 'tank_beer_bike', flyer: 'flyer_seagull', boss: 'boss_tour_guide' },
-      names: { rapid: 'Herring Cart', slow: 'Stroopwafel Stand', knockback: 'Bike Bell', sniper: 'Cheese Catapult', swarm: 'selfie tourists', walker: 'a stag party', tank: 'beer bikes', flyer: 'chip-stealing gulls', boss: 'the tour guide', boat: 'a canal cruise' },
+      names: { rapid: 'Herring Cart', slow: 'Stroopwafel Stand', knockback: 'Bike Bell', sniper: 'Cheese Catapult', swarm: 'selfie tourists', walker: 'stag partiers', tank: 'beer bikes', flyer: 'chip-stealing gulls', boss: 'the tour guide', boat: 'a canal cruise' },
       quips: { swarm: ['Is this the red light district?', 'One more photo!', 'So cute!'], walker: ['LADS LADS LADS', 'Where is the coffee shop?'], tank: ['WOOOO', 'Pedal!'], flyer: ['MINE', 'skraaa'], boss: ['Follow the umbrella!', 'On your left, a local.'], boat: ['Is that a real house?', 'Wave at the locals!'], home: ['TRING TRING', 'This is a bike lane.', 'Doe normaal.', 'Not a museum. I live here.'] } },
     delivery: { name: 'Return to Sender', hp: 'Porch space', cash: 'Store credit', pack: 'delivery', lose: 'is buried in parcels',
       files: { rapid: 'rapid_guard_chihuahua', slow: 'slow_sticky_doormat', knockback: 'knockback_mailbox_cannon', sniper: 'sniper_doorbell_cam', swarm: 'swarm_pizza_moped', walker: 'walker_box_courier', tank: 'tank_giant_parcel', flyer: 'flyer_delivery_drone', boss: 'boss_singing_gorilla' },
@@ -235,9 +235,9 @@
   scene.add(sun); scene.add(sun.target);
   const porch = new THREE.PointLight(0xffc878, 0, 190, 1.6); porch.position.set(0, 26, 0); scene.add(porch);
 
-  const cam = { az: -0.6, pol: 0.8, dist: 700, auto: true, R: 200, zoom: 1, tx: 0, tz: 0, k: 3.05 };
-  function placeCamera() { const D = cam.dist, sp = Math.sin(cam.pol); camera.position.set(cam.tx + D * sp * Math.sin(cam.az), D * Math.cos(cam.pol), cam.tz + D * sp * Math.cos(cam.az)); camera.lookAt(cam.tx, -D * 0.066, cam.tz); }
-  function resize() { const w = canvasWrap.clientWidth || 600, h = canvasWrap.clientHeight || 400; renderer.setSize(w, h, false); camera.aspect = w / h; cam.k = w / h < 0.9 ? 4.3 : w / h < 1.35 ? 3.7 : 3.05; camera.updateProjectionMatrix(); }
+  const cam = { az: -0.6, pol: 0.8, dist: 700, auto: true, R: 200, zoom: 1, tx: 0, tz: 0, gx: 0, gz: 0, spin: 0, k: 3.05 };
+  function placeCamera() { const D = cam.dist, sp = Math.sin(cam.pol); camera.position.set(cam.tx + D * sp * Math.sin(cam.az), D * Math.cos(cam.pol), cam.tz + D * sp * Math.cos(cam.az)); camera.lookAt(cam.tx, -D * (cam.portrait ? 0.012 : 0.066), cam.tz); }
+  function resize() { const w = canvasWrap.clientWidth || 600, h = canvasWrap.clientHeight || 400; renderer.setSize(w, h, false); camera.aspect = w / h; cam.k = Math.max(3.05, 3.4 / (w / h)); cam.portrait = w / h < 0.9; cam.plus = w < 520 ? 38 : 46; camera.updateProjectionMatrix(); }
   if (window.ResizeObserver) new ResizeObserver(resize).observe(canvasWrap); else window.addEventListener('resize', resize);
 
   // ------------------------------------------------------------------ labels (canvas sprites)
@@ -251,7 +251,7 @@
   }
 
   // ------------------------------------------------------------------ models: procedural by default, Blender GLBs per theme pack
-  const G = { boards: {}, board: null, enemies: [], towers: [], shots: [], fx: [], cash: 0, hp: 100, wave: 0, queue: [], waveGap: 2, speed: 1, over: false, selected: 'rapid', t: 0, theme: 'hoa', look: 'toy', slug: '', glb: {} };
+  const G = { boards: {}, board: null, enemies: [], towers: [], shots: [], fx: [], cash: 0, hp: 100, wave: 0, queue: [], waveGap: 2, speed: 1, over: false, menu: null, next: null, gap: 0, frozen: true, t: 0, theme: 'hoa', look: 'toy', slug: '', glb: {} };
   function makeModel(arch) {
     const th = THEMES[G.theme], pack = th.pack && G.glb[th.pack], src = pack && th.files[arch] && pack[th.files[arch]];
     if (src) { const g = new THREE.Group(), inner = src.clone(true); inner.scale.setScalar(GLB_SCALE[arch] || 7); g.add(inner); g.userData.glb = true; g.userData.kind = arch; return g; }
@@ -350,9 +350,13 @@
     }
     cands.sort((a, b) => a.key - b.key);
     for (const c of cands) { if (B.pads.length >= 30) break; if (B.pads.every(p => Math.hypot(p.x - c.x, p.z - c.z) > 22)) B.pads.push(c); }
-    const padGeo = new THREE.CylinderGeometry(6.2, 6.8, 1.2, 20), ringGeo = new THREE.TorusGeometry(6.6, 0.55, 6, 28);
+    const padGeo = new THREE.CylinderGeometry(7.2, 7.8, 1.2, 24), ringGeo = new THREE.TorusGeometry(7.6, 0.7, 6, 32);
     for (const p of B.pads) { const m = new THREE.Mesh(padGeo, new THREE.MeshStandardMaterial({ color: new THREE.Color(p.roof ? L.padRoof : L.padLawn).convertSRGBToLinear(), roughness: 0.9 })); m.position.set(p.x, p.y + 0.6, p.z); m.receiveShadow = true;
       const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffffff })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.7; m.add(ring); m.userData.pad = p; p.mesh = m; p.ring = ring; B.group.add(m); }
+    const pc = document.createElement('canvas'); pc.width = pc.height = 128; const px = pc.getContext('2d'); px.fillStyle = '#FFFFFF'; px.beginPath(); px.arc(64, 64, 56, 0, 7); px.fill(); px.lineWidth = 10; px.strokeStyle = '#E23D77'; px.stroke(); px.lineCap = 'round'; px.lineWidth = 15; px.beginPath(); px.moveTo(64, 34); px.lineTo(64, 94); px.moveTo(34, 64); px.lineTo(94, 64); px.stroke();
+    const plusTex = new THREE.CanvasTexture(pc); plusTex.encoding = THREE.sRGBEncoding;
+    for (const p of B.pads) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: plusTex, depthTest: false, transparent: true })); sp.position.set(p.x, p.y + 10, p.z); sp.renderOrder = 8; p.plus = sp; B.group.add(sp); }
+    B.coach = labelSprite('TAP A + TO BUILD', { bg: '#E23D77', size: 12 }); B.coach.visible = false; B.group.add(B.coach);
 
     // ground texture: the real map, painted
     const S = 2048, k = S / (2 * R), cv = document.createElement('canvas'); cv.width = cv.height = S; const cx = cv.getContext('2d');
@@ -409,12 +413,12 @@
     const tag = (text, n, o) => { const l = Math.hypot(n.x, n.z) || 1, s = labelSprite(text, o); s.position.set(n.x / l * (R - 14), 13, n.z / l * (R - 14)); B.group.add(s); };
     for (const e of B.entrances) tag((e.kind === 'path' ? 'ON FOOT VIA ' : 'VIA ') + e.name.toUpperCase(), e.node, { bg: e.kind === 'path' ? '#FFFFFF' : '#F2558A', fg: e.kind === 'path' ? '#1F2A24' : '#fff', size: 7.5 });
     for (const e of B.boatEnt) tag('BY BOAT', e.node, { bg: '#2F7FC1', size: 7.5 });
-    const seen = new Set(); let pins = 0;
+    const seen = new Set(); let pins = 0; B.pins = new THREE.Group(); B.group.add(B.pins);
     const byRoute = data.pois.map(p => { let d = 1e9; for (const rt of B.entrances) for (let i = 0; i < rt.pts.length - 1; i++) d = Math.min(d, segDist(p.x, -p.y, rt.pts[i].x, rt.pts[i].z, rt.pts[i + 1].x, rt.pts[i + 1].z)); return { p, d }; }).sort((a, b) => a.d - b.d);
     for (const { p, d } of byRoute) { const rule = POI_RULES[p.t]; if (!rule || seen.has(rule[1]) || d > 60 || pins >= 3 || Math.hypot(p.x, p.y) < 45) continue; seen.add(rule[1]); pins++;
       const b = bldAt(p.x, -p.y), y = (b ? b.h : 0); const pin = new THREE.Group(); pin.position.set(p.x, y, -p.y);
       cyl(rule[2], 0.5, 11, 0, 5.5, 0, pin).castShadow = false; sph(rule[2], 3, 3, 3, 0, 12.5, 0, pin);
-      const s = labelSprite(rule[0] + ': ' + rule[1], { bg: rule[2], size: 6.4 }); s.position.y = 19; pin.add(s); B.group.add(pin); }
+      const s = labelSprite(rule[0] + ': ' + rule[1], { bg: rule[2], size: 6.4 }); s.position.y = 19; pin.add(s); B.pins.add(pin); }
     return B;
   }
   const sharedGeo = new Set(Object.values(geo));
@@ -442,16 +446,16 @@
     G.enemies = []; G.towers = []; G.shots = []; G.fx = []; G.queue = [];
   }
   function reset(board) {
-    clearDyn(); G.cash = 190; G.hp = 100; G.wave = 0; G.waveGap = 1.2; G.over = false; G.t = 0;
+    clearDyn(); G.menu = null; ringEl.hidden = true; G.cash = 300; G.hp = 100; G.wave = 0; G.over = false; G.t = 0; G.frozen = !coachDone;
     if (G.board && G.board !== board) G.board.group.visible = false; G.board = board; cam.R = board.R; board.group.visible = true; if (!board.group.parent) scene.add(board.group);
     board.house.userData.P.sale.visible = false; overEl.hidden = true; lastHud = '';
-    const starters = ['rapid', 'slow', 'sniper', 'rapid']; let si = 0; for (const p of board.pads) { if (si >= starters.length) break; if (si === 2 && !p.roof && board.pads.some(q => q.roof && !q.tower)) continue; build(p, starters[si++], true); }
-    hud(); banner('Defend ' + board.label);
+    coachPad = board.pads.filter(p => !p.tower).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0] || null;
+    G.next = planWave(1); G.gap = 4; lastNext = ''; refreshSel(); banner('Defend ' + board.label);
   }
   function build(pad, type, free) {
     const def = TOWERS[type]; if (pad.tower || (!free && G.cash < def.cost)) return false; if (!free) G.cash -= def.cost;
     const mesh = makeModel(type); mesh.position.set(pad.x, pad.y + 1.2, pad.z); dyn.add(mesh);
-    const t = { type, def, pad, mesh, cd: 0.3 + Math.random() * 0.4, range: def.range * (pad.roof ? 1.2 : 1), kick: 0 }; pad.tower = t; G.towers.push(t);
+    const t = { type, def, pad, mesh, cd: 0.3 + Math.random() * 0.4, range: def.range * (pad.roof ? 1.2 : 1), kick: 0, level: 1, spent: def.cost, dmgK: 1, fresh: true }; pad.tower = t; G.towers.push(t);
     if (type === 'slow') { t.ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 48), ringMat); t.ring.rotation.x = -Math.PI / 2; t.ring.position.set(pad.x, pad.y + 1.4, pad.z); dyn.add(t.ring); }
     pad.ring.visible = false; if (!free) { puff(pad.x, pad.y + 6, pad.z, '#FFFFFF', 7); sfx('build'); } hud(); return true;
   }
@@ -463,27 +467,29 @@
   }
   // fliers ignore the map: a straight line from the rim to the house
   function airRoute() { const a = Math.random() * Math.PI * 2, R = G.board.R + 12; return mkRoute([{ x: Math.cos(a) * R, z: Math.sin(a) * R }, { x: 0, z: 0 }]); }
-  function nextWave() {
-    G.wave++; const w = G.wave, B = G.board, q = [], th = THEMES[G.theme]; const hpK = 1 + (w - 1) * 0.2; let t = 0;
+  function planWave(w) {
+    const B = G.board, q = [], th = THEMES[G.theme], hpK = 1 + (w - 1) * 0.2, count = { swarm: 4 + w * 2, walker: w, tank: Math.max(0, w - 2), flyer: 1 + Math.floor(w / 2) }; let t = 0;
     const road = () => B.roadEnt[Math.floor(Math.random() * Math.min(B.roadEnt.length, 1 + Math.ceil(w / 2)))], path = B.pathEnt[w % B.pathEnt.length];
-    for (let i = 0; i < 6 + w * 2; i++) q.push({ at: t += 0.35 + Math.random() * 0.25, type: 'swarm', rt: path });
-    for (let i = 0; i < 1 + w; i++) q.push({ at: 1.5 + i * 1.6, type: 'walker', rt: road() });
-    for (let i = 0; i < Math.max(0, w - 2); i++) q.push({ at: 4 + i * 2.6, type: 'tank', rt: road() });
-    for (let i = 0; i < 2 + Math.floor(w / 2); i++) q.push({ at: 3 + i * 1.1, type: 'flyer', rt: airRoute() });
-    if (B.boatEnt.length) q.push({ at: 2, type: 'boat', rt: B.boatEnt[w % B.boatEnt.length] });
-    if (w % 4 === 0) q.push({ at: 6, type: 'boss', rt: B.roadEnt[0] });
-    q.sort((a, b) => a.at - b.at); G.queue = q.map(e => Object.assign(e, { hpK })); G.waveT = 0; G.cash += 20 + w * 4;
-    const extra = B.boatEnt.length ? ', ' + th.names.boat + ' on the canal' : '';
-    banner('Wave ' + w + ': ' + (w % 4 === 0 ? th.names.boss + ' is coming down ' + B.roadEnt[0].name : th.names.swarm + ' via ' + path.name + ', ' + th.names.flyer + ' overhead' + extra)); hud();
+    for (let i = 0; i < count.swarm; i++) q.push({ at: t += 0.35 + Math.random() * 0.25, type: 'swarm', rt: path });
+    for (let i = 0; i < count.walker; i++) q.push({ at: 1.5 + i * 1.6, type: 'walker', rt: road() });
+    for (let i = 0; i < count.tank; i++) q.push({ at: 4 + i * 2.6, type: 'tank', rt: road() });
+    for (let i = 0; i < count.flyer; i++) q.push({ at: 3 + i * 1.1, type: 'flyer', rt: airRoute() });
+    const boat = B.boatEnt.length && w >= 2, boss = w % 4 === 0;
+    if (boat) q.push({ at: 2, type: 'boat', rt: B.boatEnt[w % B.boatEnt.length] });
+    if (boss) q.push({ at: 6, type: 'boss', rt: B.roadEnt[0] });
+    q.sort((a, b) => a.at - b.at); for (const e of q) e.hpK = hpK;
+    const parts = [th.names.swarm + ' \u00D7' + count.swarm + ' via ' + path.name]; if (count.walker) parts.push(th.names.walker + ' \u00D7' + count.walker); if (count.tank) parts.push(th.names.tank + ' \u00D7' + count.tank); parts.push(th.names.flyer + ' \u00D7' + count.flyer + ' by air'); if (boat) parts.push(th.names.boat + ' by canal'); if (boss) parts.push(th.names.boss);
+    return { w, q, text: parts.join(', ') };
   }
+  function startWave(early) { const n = G.next; if (!n || G.over) return; if (early) G.cash += Math.round(Math.max(0, G.gap) * 2); G.wave = n.w; G.queue = n.q; G.waveT = 0; G.cash += 20 + n.w * 4; G.next = null; for (const t of G.towers) t.fresh = false; banner('Wave ' + n.w + ': ' + n.text); lastHud = ''; hud(); if (G.menu) { paintRing(); refreshSel(); } }
   const FX = { swarm: '#FFFFFF', tank: '#FFD54A', flyer: '#FFFFFF', boat: '#8FD8F7' };
   function hurt(e, dmg, src) { if (e.dead) return; if (e.def.armor && src === 'rapid') dmg *= e.def.armor; e.hp -= dmg; if (e.hp <= 0) { e.dead = true; G.cash += e.def.bounty; puff(e.mesh.position.x, e.mesh.position.y + 7, e.mesh.position.z, FX[e.type] || '#F2558A', e.def.boss ? 22 : 7); sfx('pop'); hud(); } }
   function puff(x, y, z, color, n) { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geo.ico, new THREE.MeshBasicMaterial({ color: new THREE.Color(color), transparent: true })); m.scale.setScalar(1 + Math.random() * 1.4); m.position.set(x, y, z); dyn.add(m); G.fx.push({ mesh: m, vx: (Math.random() - 0.5) * 40, vy: 18 + Math.random() * 26, vz: (Math.random() - 0.5) * 40, life: 0.7, max: 0.7 }); } }
   const v3 = new THREE.Vector3(), v3b = new THREE.Vector3();
   function step(dt) {
     const B = G.board, th = THEMES[G.theme]; G.t += dt;
-    if (!G.over) {
-      if (!G.queue.length && !G.enemies.length) { G.waveGap -= dt; if (G.waveGap <= 0) { nextWave(); G.waveGap = 3; } }
+    if (!G.over && !G.frozen) {
+      if (!G.queue.length && !G.enemies.length) { if (!G.next) { G.next = planWave(G.wave + 1); G.gap = 10; } G.gap -= dt; if (G.gap <= 0) startWave(false); }
       else { G.waveT += dt; while (G.queue.length && G.queue[0].at <= G.waveT) { const s = G.queue.shift(); spawn(s.type, s.rt, s.hpK); } }
     }
     for (const e of G.enemies) {
@@ -506,16 +512,16 @@
       const P = t.mesh.userData.P, tp = t.mesh.position, glb = t.mesh.userData.glb; t.cd -= dt; t.kick = Math.max(0, t.kick - dt * 4);
       let target = null, best = 1e9; const inRange = [];
       for (const e of G.enemies) { if (e.def.air && !t.def.air) continue; const d = Math.hypot(e.mesh.position.x - tp.x, e.mesh.position.z - tp.z); if (d <= t.range) { inRange.push(e); const rem = e.rt.len - e.d; if (rem < best) { best = rem; target = e; } } }
-      if (t.type === 'slow') { if (P && P.arm) P.arm.rotation.y += dt * (inRange.length ? 9 : 2.5); else t.mesh.children[0].rotation.y += dt * (inRange.length ? 1.6 : 0.4); const ph = (G.t * 0.8) % 1; t.ring.scale.setScalar(t.range * (0.25 + ph * 0.75)); for (const e of inRange) { e.slow = 0.25; hurt(e, t.def.dmg * dt, 'slow'); } continue; }
+      if (t.type === 'slow') { if (P && P.arm) P.arm.rotation.y += dt * (inRange.length ? 9 : 2.5); else t.mesh.children[0].rotation.y += dt * (inRange.length ? 1.6 : 0.4); const ph = (G.t * 0.8) % 1; t.ring.scale.setScalar(t.range * (0.25 + ph * 0.75)); for (const e of inRange) { e.slow = 0.25; hurt(e, t.def.dmg * t.dmgK * dt, 'slow'); } continue; }
       if (target) { const a = Math.atan2(target.mesh.position.x - tp.x, target.mesh.position.z - tp.z); let da = a - t.mesh.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); t.mesh.rotation.y += da * Math.min(1, dt * 12); }
       if (glb) { const s = 1 + t.kick * 0.14; t.mesh.children[0].scale.setScalar((GLB_SCALE[t.type] || 7) * s); }
       else if (t.type === 'rapid') { P.neck.rotation.x = t.kick * 0.9; P.body.position.y = 1.3 + Math.sin(G.t * 2 + tp.x) * 0.04; }
       else if (t.type === 'sniper') P.body.rotation.x = -t.kick * 0.35;
       else if (t.type === 'knockback') P.blower.rotation.x = 1.2 + Math.sin(G.t * 30) * 0.03 * (target ? 1 : 0);
       if (!target || t.cd > 0) continue; t.cd = t.def.rate; t.kick = 1;
-      if (t.type === 'rapid') { const m = new THREE.Mesh(shotGeo, mat(C.pink, { emissive: new THREE.Color(C.pink), emissiveIntensity: 0.6 })); m.position.set(tp.x, tp.y + 17, tp.z); dyn.add(m); G.shots.push({ mesh: m, target, dmg: t.def.dmg, speed: 210 }); sfx('pew'); }
-      else if (t.type === 'sniper') { v3.set(tp.x, tp.y + 6, tp.z); v3b.copy(target.mesh.position); v3b.y += 6; const g = new THREE.BufferGeometry().setFromPoints([v3.clone(), v3b.clone()]); const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xfff2a8, transparent: true })); dyn.add(l); G.fx.push({ mesh: l, vx: 0, vy: 0, vz: 0, life: 0.14, max: 0.14, own: true }); hurt(target, t.def.dmg, 'sniper'); puff(v3b.x, v3b.y, v3b.z, '#FFF2A8', 3); sfx('thunk'); }
-      else if (t.type === 'knockback') { for (const e of inRange) { if (!e.def.water) e.kb = e.def.boss ? 12 : 34; hurt(e, t.def.dmg, 'knockback'); } for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(geo.ico, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true })); m.scale.setScalar(2 + i * 0.5); m.position.set(tp.x, tp.y + 6, tp.z); const a = t.mesh.rotation.y + (Math.random() - 0.5) * 0.7; dyn.add(m); G.fx.push({ mesh: m, vx: Math.sin(a) * (60 + i * 14), vy: 3, vz: Math.cos(a) * (60 + i * 14), life: 0.45, max: 0.45, grav: 0 }); } sfx('whoosh'); }
+      if (t.type === 'rapid') { const m = new THREE.Mesh(shotGeo, mat(C.pink, { emissive: new THREE.Color(C.pink), emissiveIntensity: 0.6 })); m.position.set(tp.x, tp.y + 17, tp.z); dyn.add(m); G.shots.push({ mesh: m, target, dmg: t.def.dmg * t.dmgK, speed: 210 }); sfx('pew'); }
+      else if (t.type === 'sniper') { v3.set(tp.x, tp.y + 6, tp.z); v3b.copy(target.mesh.position); v3b.y += 6; const g = new THREE.BufferGeometry().setFromPoints([v3.clone(), v3b.clone()]); const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xfff2a8, transparent: true })); dyn.add(l); G.fx.push({ mesh: l, vx: 0, vy: 0, vz: 0, life: 0.14, max: 0.14, own: true }); hurt(target, t.def.dmg * t.dmgK, 'sniper'); puff(v3b.x, v3b.y, v3b.z, '#FFF2A8', 3); sfx('thunk'); }
+      else if (t.type === 'knockback') { for (const e of inRange) { if (!e.def.water) e.kb = e.def.boss ? 12 : 34; hurt(e, t.def.dmg * t.dmgK, 'knockback'); } for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(geo.ico, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true })); m.scale.setScalar(2 + i * 0.5); m.position.set(tp.x, tp.y + 6, tp.z); const a = t.mesh.rotation.y + (Math.random() - 0.5) * 0.7; dyn.add(m); G.fx.push({ mesh: m, vx: Math.sin(a) * (60 + i * 14), vy: 3, vz: Math.cos(a) * (60 + i * 14), life: 0.45, max: 0.45, grav: 0 }); } sfx('whoosh'); }
     }
     for (const s of G.shots) { const e = s.target; if (e.dead) { s.dead = true; continue; } v3.copy(e.mesh.position); v3.y += 6; v3.sub(s.mesh.position); const d = v3.length(), mv = s.speed * dt; if (d <= mv + 2) { hurt(e, s.dmg, 'rapid'); s.dead = true; } else s.mesh.position.addScaledVector(v3, mv / d); }
     G.shots = G.shots.filter(s => { if (s.dead) dyn.remove(s.mesh); return !s.dead; });
@@ -532,22 +538,74 @@
     else if (kind === 'boat') { inner.rotation.z = Math.sin(t * 2) * 0.05; P.flag.rotation.y = Math.sin(t * 5) * 0.5; }
     else if (P.legL) { const s = Math.sin(t * (kind === 'inspector' ? 6 : 9)); P.legL.rotation.x = s * 0.7; P.legR.rotation.x = -s * 0.7; if (kind === 'salesman') P.armR.rotation.x = -s * 0.5; P.head.rotation.z = s * 0.05; inner.position.y = Math.abs(s) * 0.5; }
   }
-  function gameOver() { G.over = true; G.board.house.userData.P.sale.visible = true; overEl.hidden = false; overEl.querySelector('strong').textContent = THEMES[G.theme].hp + ': 0%. ' + G.board.label + ' ' + THEMES[G.theme].lose + '.'; sfx('lose'); }
+  function gameOver() { G.over = true; G.menu = null; ringEl.hidden = true; refreshSel(); G.board.house.userData.P.sale.visible = true; overEl.hidden = false; overEl.querySelector('strong').textContent = THEMES[G.theme].hp + ': 0%. ' + G.board.label + ' ' + THEMES[G.theme].lose + '.'; sfx('lose'); }
 
   // ------------------------------------------------------------------ UI
   const ui = document.createElement('div'); ui.className = 'poc-ui';
   ui.innerHTML = '<div class="poc-top"><div class="poc-hud"><div class="poc-stat"><span id="poc-hpl">Curb appeal</span><b id="poc-hp">100%</b><i class="poc-bar"><i id="poc-hpbar"></i></i></div><div class="poc-stat"><span id="poc-cashl">Petty cash</span><b id="poc-cash">$0</b></div><div class="poc-stat"><span>Wave</span><b id="poc-wave">1</b></div></div>'
     + '<div class="poc-ctl"><div class="poc-seg poc-picks"><label>Address<select id="poc-board"></select></label><label>Look<select id="poc-look"></select></label><label>Cast<select id="poc-theme"></select></label></div>'
-    + '<div class="poc-seg"><button type="button" id="poc-zin" aria-label="Zoom in">+</button><button type="button" id="poc-zout" aria-label="Zoom out">&minus;</button><button type="button" id="poc-speed">1&times;</button><button type="button" id="poc-pause">Pause</button><button type="button" id="poc-snd" aria-pressed="false">Sound off</button><button type="button" id="poc-max" aria-pressed="false">Full screen</button></div></div></div>'
-    + '<div class="poc-banner" id="poc-banner" aria-live="polite"></div><div class="poc-bubbles" id="poc-bubbles"></div>'
+    + '<div class="poc-seg"><button type="button" id="poc-speed">1&times;</button><button type="button" id="poc-pause">Pause</button><button type="button" id="poc-snd" aria-pressed="false">Sound off</button><button type="button" id="poc-max" aria-pressed="false">Full screen</button></div></div></div>'
+    + '<div class="poc-nav" role="group" aria-label="Map view"><button type="button" id="poc-zin" aria-label="Zoom in">+</button><button type="button" id="poc-zout" aria-label="Zoom out">&minus;</button><button type="button" id="poc-rl" aria-label="Turn left">&#8634;</button><button type="button" id="poc-rr" aria-label="Turn right">&#8635;</button><button type="button" id="poc-home" aria-label="Recentre on home">&#8962;</button></div>'
+    + '<div class="poc-banner" id="poc-banner" aria-live="polite"></div><div class="poc-next" id="poc-next" hidden><span id="poc-nexttext"></span><button type="button" id="poc-nextgo"></button></div><div class="poc-bubbles" id="poc-bubbles"></div><div class="poc-ring" id="poc-ring" role="group" aria-label="Build menu" hidden></div>'
+    + '<button type="button" class="poc-start" id="poc-start"><b>Tap to play</b><small>Opens full screen. Tap a + to build. Drag to move, pinch to zoom.</small></button>'
     + '<div class="poc-over" id="poc-over" hidden><strong></strong><button type="button" id="poc-again">Rebuild and retry</button></div>'
-    + '<div class="poc-bottom"><div class="poc-build" id="poc-build" role="group" aria-label="Build"></div><p class="poc-hint">Pick a defender, then tap a white-ringed pad. Drag to turn. Walkers keep to real streets and bridges, boats to canals, fliers go straight.</p><p class="poc-attr">Map data &copy; OpenStreetMap contributors &middot; OpenFreeMap &copy; OpenMapTiles</p></div>';
+    + '<div class="poc-bottom"><p class="poc-status" id="poc-status" role="status"></p><p class="poc-attr">Map data &copy; OpenStreetMap contributors &middot; OpenFreeMap &copy; OpenMapTiles</p></div>';
   stage.appendChild(ui);
   const $ = id => document.getElementById(id), overEl = $('poc-over'), bannerEl = $('poc-banner'), bubblesEl = $('poc-bubbles');
   let lastHud = '';
-  function hud() { const s = G.hp + '|' + G.cash + '|' + G.wave + '|' + G.selected + '|' + G.theme; if (s === lastHud) return; lastHud = s; $('poc-hp').textContent = Math.round(G.hp) + '%'; $('poc-hpbar').style.width = G.hp + '%'; $('poc-cash').textContent = '$' + Math.floor(G.cash); $('poc-wave').textContent = Math.max(1, G.wave);
-    $('poc-hpl').textContent = THEMES[G.theme].hp; $('poc-cashl').textContent = THEMES[G.theme].cash;
-    for (const b of $('poc-build').children) { const d = TOWERS[b.dataset.t]; b.classList.toggle('is-sel', b.dataset.t === G.selected); b.classList.toggle('is-poor', G.cash < d.cost); b.setAttribute('aria-pressed', b.dataset.t === G.selected); } }
+  function hud() { const s = G.hp + '|' + Math.floor(G.cash) + '|' + G.wave + '|' + G.theme; if (s === lastHud) return; lastHud = s; $('poc-hp').textContent = Math.round(G.hp) + '%'; $('poc-hpbar').style.width = G.hp + '%'; $('poc-cash').textContent = '$' + Math.floor(G.cash); $('poc-wave').textContent = Math.max(1, G.wave);
+    $('poc-hpl').textContent = THEMES[G.theme].hp; $('poc-cashl').textContent = THEMES[G.theme].cash; paintRing(); }
+
+  // ---- building: one path. Tap a +, a menu opens at the spot, tap a defender to see its range, tap it again to build. Tap away cancels.
+  let coachDone = false, coachPad = null, hoverPad = null, statusFlash = 0, lastNext = '';
+  const statusEl = $('poc-status'), ringEl = $('poc-ring'), nextEl = $('poc-next');
+  const upCost = t => Math.round(t.def.cost * 0.7 * t.level), sellValue = t => (t.fresh ? t.spent : Math.round(t.spent * 0.7)); // full refund until the next wave starts
+  const iconFor = t => { const th = THEMES[G.theme]; return th.pack ? 'sprites/' + th.pack + '/' + th.files[t] + '.png' : icons[FALLBACK[t]]; };
+  const menuCost = key => (G.menu.pad ? TOWERS[key].cost : key === 'up' ? upCost(G.menu.tower) : 0);
+  function openMenu(m) {
+    G.menu = m; ringEl.textContent = ''; ringEl.hidden = false;
+    const add = (key, glyph, label, img) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = key;
+      if (img) { const im = document.createElement('img'); im.alt = ''; im.draggable = false; im.src = img; im.onerror = () => { const f = icons[FALLBACK[key]]; if (f && im.src !== f) im.src = f; }; b.appendChild(im); } else { const g = document.createElement('i'); g.textContent = glyph; b.appendChild(g); }
+      const sm = document.createElement('small'); sm.textContent = label; b.appendChild(sm); b.addEventListener('click', () => menuTap(key)); ringEl.appendChild(b); };
+    if (m.pad) for (const t of Object.keys(TOWERS)) add(t, '', '$' + TOWERS[t].cost, iconFor(t));
+    else { if (m.tower.level < 3) add('up', '\u25B2', '$' + upCost(m.tower)); add('sell', '$', '+$' + sellValue(m.tower)); }
+    reveal(m.pad || m.tower.pad); paintRing(); placeRing(); refreshSel();
+  }
+  function closeMenu() { if (!G.menu) return; G.menu = null; ringEl.hidden = true; refreshSel(); }
+  function paintRing() { const m = G.menu; if (!m) return; const th = THEMES[G.theme]; for (const b of ringEl.children) { const k = b.dataset.k; b.classList.toggle('is-poor', G.cash < menuCost(k)); b.classList.toggle('is-armed', m.armed === k); b.setAttribute('aria-label', (m.pad ? th.names[k] : k === 'up' ? 'Upgrade' : 'Sell') + (m.armed === k ? ', tap again to confirm' : '')); if (k === 'sell') b.lastChild.textContent = '+$' + sellValue(m.tower); } }
+  function placeRing() { const m = G.menu; if (!m) return; const p = m.pad || m.tower.pad, r = canvasWrap.getBoundingClientRect(), a = scr(p.x, p.y + 6, p.z, r), x = a[0] - r.left, y = a[1] - r.top, w = ringEl.offsetWidth, h = ringEl.offsetHeight, top = ui.firstChild.offsetHeight + 20, above = y - h - 38 > top; ringEl.style.transform = 'translate(' + clamp(x - w / 2, 8, Math.max(8, r.width - w - 8)).toFixed(1) + 'px,' + (above ? y - h - 38 : y + 38).toFixed(1) + 'px)'; }
+  function menuTap(key) {
+    const m = G.menu, th = THEMES[G.theme]; if (!m || G.over) return;
+    if (G.cash < menuCost(key)) { m.armed = null; paintRing(); refreshSel('Not enough ' + th.cash.toLowerCase() + '. That costs $' + menuCost(key) + '.'); return; }
+    if (m.armed !== key) { m.armed = key; sfx('pew'); paintRing(); refreshSel(); return; } // first tap previews, second tap confirms
+    G.menu = null; ringEl.hidden = true;
+    if (m.pad) { build(m.pad, key); coachDone = true; if (G.frozen) { G.frozen = false; G.gap = 5; } refreshSel(); }
+    else if (key === 'up') { upgrade(m.tower); if (m.tower.level < 3) openMenu({ tower: m.tower }); else refreshSel(); }
+    else { sell(m.tower); refreshSel(); }
+  }
+  function refreshSel(flash) {
+    const th = THEMES[G.theme], m = G.menu; let ring = null;
+    if (m && m.pad) { if (m.armed) { ring = [m.pad, TOWERS[m.armed].range * (m.pad.roof ? 1.2 : 1)]; statusEl.textContent = th.names[m.armed] + ': ' + TOWERS[m.armed].blurb.toLowerCase() + '. Tap again to build.'; } else statusEl.textContent = 'Pick a defender.'; }
+    else if (m) { const t = m.tower; ring = [t.pad, t.range]; statusEl.textContent = m.armed === 'up' ? 'Tap again to upgrade.' : m.armed === 'sell' ? 'Tap again to sell for $' + sellValue(t) + '.' : th.names[t.type] + ', level ' + t.level + '.'; }
+    else statusEl.textContent = G.over ? 'Game over.' : !coachDone ? 'Tap a + to build.' : 'Tap a + to build. Tap a defender to upgrade.';
+    if (flash) { statusEl.textContent = flash; statusEl.classList.add('is-warn'); statusFlash = 2.4; } else { statusEl.classList.remove('is-warn'); statusFlash = 0; }
+    if (ring) { rangeRing.visible = true; rangeRing.scale.setScalar(ring[1]); rangeRing.position.set(ring[0].x, ring[0].y + 1.5, ring[0].z); } else rangeRing.visible = false;
+    lastHud = ''; hud();
+  }
+  function scr(x, y, z, r) { v3.set(x, y, z).project(camera); return [(v3.x + 1) / 2 * r.width + r.left, (1 - v3.y) / 2 * r.height + r.top, v3.z]; }
+  // bring a selected spot into the clear part of the screen (not under the menus)
+  function reveal(p) { const r = renderer.domElement.getBoundingClientRect(), a = scr(p.x, p.y + 6, p.z, r), x = (a[0] - r.left) / r.width, y = (a[1] - r.top) / r.height; if (x < 0.14 || x > 0.86 || y < 0.36 || y > 0.74) { cam.gx = p.x; cam.gz = p.z; cam.auto = false; } }
+  function tapPad(p) { if (G.over) return; if (G.menu && G.menu.pad === p) { closeMenu(); return; } sfx('pew'); openMenu({ pad: p }); }
+  function tapTower(t) { if (G.over) return; if (G.menu && G.menu.tower === t) { closeMenu(); return; } openMenu({ tower: t }); }
+  function upgrade(t) { const c = upCost(t); G.cash -= c; t.spent += c; t.level++; t.dmgK = 1 + 0.5 * (t.level - 1); t.range *= 1.08; t.mesh.scale.setScalar(1 + 0.13 * (t.level - 1)); puff(t.pad.x, t.pad.y + 10, t.pad.z, '#FFE08A', 8); sfx('build'); }
+  function sell(t) { G.cash += sellValue(t); dyn.remove(t.mesh); if (t.ring) dyn.remove(t.ring); t.pad.tower = null; t.pad.ring.visible = true; G.towers.splice(G.towers.indexOf(t), 1); sfx('pop'); }
+  // pads near a screen point, nearest first
+  function padsNear(cx, cy, slop) { if (!G.board) return []; const r = renderer.domElement.getBoundingClientRect(), out = []; for (const p of G.board.pads) { if (p.tower) continue; const a = scr(p.x, p.y + 6, p.z, r); if (a[2] > 1) continue; const d = Math.hypot(a[0] - cx, a[1] - cy); if (d < slop) out.push({ p, d, x: a[0], y: a[1] }); } return out.sort((a, b) => a.d - b.d); }
+  const padNear = (cx, cy, slop) => { const c = padsNear(cx, cy, slop); return c.length ? c[0].p : null; };
+  function towerNear(cx, cy, slop) { const r = renderer.domElement.getBoundingClientRect(); let best = null, bd = slop; for (const t of G.towers) { const a = scr(t.pad.x, t.pad.y + 8, t.pad.z, r), d = Math.hypot(a[0] - cx, a[1] - cy); if (d < bd) { bd = d; best = t; } } return best; }
+  // what is coming next, and a way to call it early
+  function paintNext() { const show = !!G.next && !G.frozen && !G.over; if (nextEl.hidden === show) nextEl.hidden = !show; if (!show) return; const sec = Math.max(0, Math.ceil(G.gap)), key = G.next.w + '|' + sec + '|' + G.theme; if (key === lastNext) return; lastNext = key; $('poc-nexttext').textContent = 'Wave ' + G.next.w + ' in ' + sec + 's: ' + G.next.text; $('poc-nextgo').textContent = 'Start now +$' + Math.round(Math.max(0, G.gap) * 2); }
+  $('poc-nextgo').addEventListener('click', () => startWave(true));
   let bannerT = 0; function banner(text) { bannerEl.textContent = text.charAt(0).toUpperCase() + text.slice(1); bannerEl.classList.add('is-on'); bannerT = 4.5; }
   const bubbles = []; function say(obj, lines, h, force) { if (!lines || bubbles.length >= (force ? 4 : 3)) return; if (bubbles.some(b => b.obj === obj)) return; const el = document.createElement('span'); el.textContent = lines[Math.floor(Math.random() * lines.length)]; bubblesEl.appendChild(el); bubbles.push({ obj, el, h, life: 2.2 }); }
   function updateBubbles(dt) { const w = canvasWrap.clientWidth, h = canvasWrap.clientHeight; for (const b of bubbles) { b.life -= dt; v3.copy(b.obj.position); if (b.obj.parent && b.obj.parent !== dyn) b.obj.parent.localToWorld(v3); v3.y += b.h; v3.project(camera); b.el.style.transform = 'translate(-50%,-100%) translate(' + ((v3.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - v3.y) / 2 * h).toFixed(1) + 'px)'; b.el.style.opacity = clamp(b.life * 2, 0, 1); } for (let i = bubbles.length - 1; i >= 0; i--) if (bubbles[i].life <= 0 || (bubbles[i].obj.parent === null)) { bubbles[i].el.remove(); bubbles.splice(i, 1); } }
@@ -562,14 +620,6 @@
     r2.dispose(); if (r2.forceContextLoss) r2.forceContextLoss(); return out;
   }
   const icons = renderIcons();
-  function buildPalette() {
-    const th = THEMES[G.theme], host = $('poc-build'); host.textContent = '';
-    for (const t of Object.keys(TOWERS)) { const d = TOWERS[t], b = document.createElement('button'), src = th.pack ? 'sprites/' + th.pack + '/' + th.files[t] + '.png' : icons[FALLBACK[t]]; b.type = 'button'; b.dataset.t = t;
-      if (src) { const im = document.createElement('img'); im.alt = ''; im.src = src; im.onerror = () => { if (icons[FALLBACK[t]] && im.src !== icons[FALLBACK[t]]) im.src = icons[FALLBACK[t]]; }; b.appendChild(im); }
-      const sp = document.createElement('span'), nm = document.createElement('b'), sm = document.createElement('small'), bl = document.createElement('span'); nm.textContent = th.names[t]; sm.textContent = '$' + d.cost; bl.className = 'poc-bl'; bl.textContent = ' · ' + d.blurb; sm.appendChild(bl); sp.appendChild(nm); sp.appendChild(sm); b.appendChild(sp);
-      b.addEventListener('click', () => { G.selected = t; hud(); }); host.appendChild(b); }
-    lastHud = ''; hud();
-  }
 
   // sound: tiny synth, off until asked
   let actx = null, sndOn = false; const lastS = {};
@@ -581,34 +631,51 @@
   $('poc-pause').textContent = paused ? 'Play' : 'Pause';
   $('poc-pause').addEventListener('click', e => { paused = !paused; e.currentTarget.textContent = paused ? 'Play' : 'Pause'; });
   $('poc-speed').addEventListener('click', e => { G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 3 : 1; e.currentTarget.innerHTML = G.speed + '&times;'; });
-  const zoomBy = f => { cam.zoom = clamp(cam.zoom * f, 0.3, 1.3); cam.auto = false; };
-  $('poc-zin').addEventListener('click', () => zoomBy(0.8)); $('poc-zout').addEventListener('click', () => zoomBy(1.25));
   $('poc-again').addEventListener('click', () => reset(G.board));
-  // "full screen" is a fixed overlay inside the page, so it also works on phones and in embedded views
-  $('poc-max').addEventListener('click', e => { const on = !stage.classList.contains('is-max'); stage.classList.toggle('is-max', on); document.documentElement.style.overflow = on ? 'hidden' : ''; e.currentTarget.textContent = on ? 'Exit full screen' : 'Full screen'; e.currentTarget.setAttribute('aria-pressed', on); renderer.domElement.style.touchAction = on ? 'none' : 'pan-y'; resize(); });
 
-  // pointer: one finger or mouse drag turns the board, two fingers pinch-zoom and pan, tap builds
+  // ---- map view: drag moves the map, pinch or wheel zooms toward the pointer, twist or right-drag turns it
   const el = renderer.domElement; el.style.touchAction = 'pan-y';
-  const ptrs = new Map(); let drag = null, pinch = null, hoverPad = null;
-  function padAt(ev, slop) { const r = el.getBoundingClientRect(), px = ev.clientX - r.left, py = ev.clientY - r.top; let best = null, bd = slop; for (const p of G.board.pads) { if (p.tower) continue; v3.set(p.x, p.y + 1, p.z).project(camera); const d = Math.hypot((v3.x + 1) / 2 * r.width - px, (1 - v3.y) / 2 * r.height - py); if (d < bd) { bd = d; best = p; } } return best; }
-  function pan(dx, dy) { const s = cam.dist * 0.536 / (el.clientHeight || 400), ca = Math.cos(cam.az), sa = Math.sin(cam.az), f = 1 / Math.max(0.35, Math.cos(cam.pol)); cam.tx -= (dx * ca + dy * f * sa) * s; cam.tz -= (-dx * sa + dy * f * ca) * s; const m = cam.R * 0.9, l = Math.hypot(cam.tx, cam.tz); if (l > m) { cam.tx *= m / l; cam.tz *= m / l; } cam.auto = false; }
-  el.addEventListener('pointerdown', ev => { ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); try { el.setPointerCapture(ev.pointerId); } catch (e) { /* not capturable */ }
-    if (ptrs.size === 1) drag = { x: ev.clientX, y: ev.clientY, az: cam.az, pol: cam.pol, moved: false, pan: ev.button === 2 || ev.shiftKey, lx: ev.clientX, ly: ev.clientY };
-    else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom: cam.zoom, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; if (drag) drag.moved = true; } });
-  el.addEventListener('pointermove', ev => {
-    if (ptrs.has(ev.pointerId)) ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-    if (pinch && ptrs.size >= 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; cam.zoom = clamp(pinch.zoom * pinch.d / (d || 1), 0.3, 1.3); pan(mx - pinch.mx, my - pinch.my); pinch.mx = mx; pinch.my = my; cam.auto = false; return; }
-    if (drag) { const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 7) { drag.moved = true; cam.auto = false; }
-      if (drag.moved) { if (drag.pan) pan(ev.clientX - drag.lx, ev.clientY - drag.ly); else { cam.az = drag.az - dx * 0.006; if (ev.pointerType !== 'touch' || stage.classList.contains('is-max')) cam.pol = clamp(drag.pol - dy * 0.004, 0.3, 1.25); } } drag.lx = ev.clientX; drag.ly = ev.clientY; return; }
-    if (!G.board || ev.pointerType === 'touch') return; const p = padAt(ev, 24); hoverPad = p; el.style.cursor = hoverPad ? 'pointer' : 'grab';
-    if (hoverPad) { const rg = TOWERS[G.selected].range * (hoverPad.roof ? 1.2 : 1); rangeRing.visible = true; rangeRing.scale.setScalar(rg); rangeRing.position.set(hoverPad.x, hoverPad.y + 1.5, hoverPad.z); } else rangeRing.visible = false;
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ptrs = new Map(); let drag = null, pinch = null, active = false;
+  const isMax = () => stage.classList.contains('is-max');
+  function clampTarget() { const m = cam.R * 0.95, l = Math.hypot(cam.gx, cam.gz); if (l > m) { cam.gx *= m / l; cam.gz *= m / l; } }
+  function pan(dx, dy) { const s = cam.dist * 0.536 / (el.clientHeight || 400), ca = Math.cos(cam.az), sa = Math.sin(cam.az), f = 1 / Math.max(0.35, Math.cos(cam.pol)); cam.gx -= (dx * ca + dy * f * sa) * s; cam.gz -= (-dx * sa + dy * f * ca) * s; clampTarget(); cam.tx = cam.gx; cam.tz = cam.gz; cam.auto = false; }
+  function groundAt(cx, cy) { const r = el.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const o = ray.ray.origin, d = ray.ray.direction; if (d.y > -1e-3) return null; const t = -o.y / d.y; return { x: o.x + d.x * t, z: o.z + d.z * t }; }
+  function zoomAt(cx, cy, f) { const z0 = cam.zoom, z1 = clamp(z0 * f, 0.16, 1.35), k = z1 / z0; if (k === 1) return; const P = groundAt(cx, cy); cam.zoom = z1; if (P && Math.hypot(P.x, P.z) < cam.R * 1.2) { cam.gx = P.x + (cam.gx - P.x) * k; cam.gz = P.z + (cam.gz - P.z) * k; clampTarget(); } cam.auto = false; }
+  const centre = () => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.45]; };
+  // "full screen" is a fixed overlay inside the page, so it also works on phones and in embedded views
+  function setMax(on) { stage.classList.toggle('is-max', on); document.documentElement.style.overflow = on ? 'hidden' : ''; const b = $('poc-max'); b.textContent = on ? 'Exit' : 'Full screen'; b.setAttribute('aria-pressed', on); el.style.touchAction = on ? 'none' : 'pan-y'; if (on) cam.auto = false; resize(); }
+  $('poc-max').addEventListener('click', () => setMax(!isMax())); $('poc-start').addEventListener('click', () => setMax(true));
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && isMax()) setMax(false); });
+  $('poc-zin').addEventListener('click', () => zoomAt(...centre(), 0.72)); $('poc-zout').addEventListener('click', () => zoomAt(...centre(), 1.39));
+  $('poc-rl').addEventListener('click', () => { cam.spin += 0.5; cam.auto = false; }); $('poc-rr').addEventListener('click', () => { cam.spin -= 0.5; cam.auto = false; });
+  $('poc-home').addEventListener('click', () => { cam.gx = cam.gz = 0; cam.zoom = 1; cam.pol = LOOKS[G.look].pol; cam.auto = false; });
+  el.addEventListener('pointerdown', ev => {
+    // on a phone the embedded board is a preview: the page keeps its scroll, and a tap opens the full-screen game
+    if (ev.pointerType === 'touch' && !isMax()) { ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, tapOnly: true }); return; }
+    active = true; ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); try { el.setPointerCapture(ev.pointerId); } catch (e) { /* not capturable */ }
+    if (ptrs.size === 1) drag = { x: ev.clientX, y: ev.clientY, lx: ev.clientX, ly: ev.clientY, moved: false, turn: ev.button === 2 || ev.shiftKey || ev.altKey };
+    else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, ang: Math.atan2(b.y - a.y, b.x - a.x), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; if (drag) drag.moved = true; }
   });
-  const end = ev => { const had = ptrs.delete(ev.pointerId); if (ptrs.size < 2) pinch = null;
-    if (had && drag && !drag.moved && ptrs.size === 0 && G.board && !G.over) { const p = padAt(ev, ev.pointerType === 'touch' ? 34 : 24); if (p) { if (!build(p, G.selected)) banner('Not enough ' + THEMES[G.theme].cash.toLowerCase() + ' for that'); } }
-    if (ptrs.size === 0) drag = null; };
-  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', ev => { ptrs.delete(ev.pointerId); pinch = null; drag = null; }); el.addEventListener('pointerleave', () => { rangeRing.visible = false; hoverPad = null; });
+  el.addEventListener('pointermove', ev => {
+    const P = ptrs.get(ev.pointerId); if (P && P.tapOnly) return; if (P) { P.x = ev.clientX; P.y = ev.clientY; }
+    if (pinch && ptrs.size >= 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y) || 1, ang = Math.atan2(b.y - a.y, b.x - a.x), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; let da = ang - pinch.ang; da = Math.atan2(Math.sin(da), Math.cos(da));
+      zoomAt(mx, my, pinch.d / d); if (Math.abs(da) < 0.5) cam.az += da; pan(mx - pinch.mx, my - pinch.my); pinch.d = d; pinch.ang = ang; pinch.mx = mx; pinch.my = my; return; }
+    if (drag && P) { const dx = ev.clientX - drag.lx, dy = ev.clientY - drag.ly; if (!drag.moved && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > (ev.pointerType === 'touch' ? 10 : 6)) { drag.moved = true; cam.auto = false; el.style.cursor = 'grabbing'; }
+      if (drag.moved) { if (drag.turn) { cam.az -= dx * 0.006; cam.pol = clamp(cam.pol - dy * 0.004, 0.25, 1.25); } else pan(dx, dy); } drag.lx = ev.clientX; drag.ly = ev.clientY; return; }
+    if (!G.board || ev.pointerType === 'touch') return; const p = padNear(ev.clientX, ev.clientY, 28), t = p ? null : towerNear(ev.clientX, ev.clientY, 26); hoverPad = p; el.style.cursor = p || t ? 'pointer' : 'grab';
+  });
+  const end = ev => { const P = ptrs.get(ev.pointerId); ptrs.delete(ev.pointerId); if (ptrs.size < 2) pinch = null; el.style.cursor = 'grab';
+    if (P && P.tapOnly) { if (Math.hypot(ev.clientX - P.x, ev.clientY - P.y) < 12) setMax(true); return; }
+    if (P && drag && !drag.moved && ptrs.size === 0 && G.board) { const touch = ev.pointerType === 'touch', c = padsNear(ev.clientX, ev.clientY, touch ? 38 : 28), t = c.length ? null : towerNear(ev.clientX, ev.clientY, touch ? 34 : 26);
+      if (c.length > 1 && Math.hypot(c[0].x - c[1].x, c[0].y - c[1].y) < 44) { closeMenu(); zoomAt(ev.clientX, ev.clientY, 0.55); refreshSel('Zoomed in. Tap the + you want.'); } // two spots under one finger: zoom rather than guess
+      else if (c.length) tapPad(c[0].p); else if (t) tapTower(t); else closeMenu(); }
+    if (ptrs.size === 0) drag = null; else if (ptrs.size === 1) { const [a] = [...ptrs.values()]; drag = { x: a.x, y: a.y, lx: a.x, ly: a.y, moved: true, turn: false }; } };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', ev => { ptrs.delete(ev.pointerId); pinch = null; if (ptrs.size === 0) drag = null; });
+  stage.addEventListener('pointerleave', () => { active = false; hoverPad = null; });
   el.addEventListener('contextmenu', ev => ev.preventDefault());
-  el.addEventListener('wheel', ev => { if (!stage.classList.contains('is-max') && !ev.ctrlKey) return; ev.preventDefault(); zoomBy(ev.deltaY > 0 ? 1.1 : 0.9); }, { passive: false });
+  el.addEventListener('dblclick', ev => zoomAt(ev.clientX, ev.clientY, 0.6));
+  let wheelHint = 0;
+  el.addEventListener('wheel', ev => { if (!isMax() && !active) { if (performance.now() - wheelHint > 4000) { wheelHint = performance.now(); refreshSel('Click the map first, then scroll to zoom.'); } return; } ev.preventDefault(); zoomAt(ev.clientX, ev.clientY, Math.exp(clamp(ev.deltaY, -120, 120) * 0.0022)); }, { passive: false });
 
   // ------------------------------------------------------------------ boot + loop
   const BOARDS = [['amsterdam', 'Brouwersgracht, Amsterdam'], ['painted-ladies', 'Painted Ladies, San Francisco'], ['baker-street', '221B Baker St, London']];
@@ -621,11 +688,11 @@
       const key = slug + '|' + look; let B = G.boards[key]; clearDyn();
       for (const k of Object.keys(G.boards)) if (k !== key) { if (G.board === G.boards[k]) G.board = null; disposeBoard(G.boards[k]); delete G.boards[k]; }
       const lookChanged = look !== G.look || !G.board; G.slug = slug; G.look = look; $('poc-board').value = slug; $('poc-look').value = look; applyLook(); if (!B) B = G.boards[key] = buildBoard(d, look);
-      if (lookChanged) cam.pol = LOOKS[look].pol; cam.tx = cam.tz = 0; reset(B);
+      if (lookChanged) cam.pol = LOOKS[look].pol; cam.tx = cam.tz = cam.gx = cam.gz = 0; cam.zoom = 1; reset(B);
     }).catch(() => banner('Could not load that map.'));
     return showing;
   }
-  function setTheme(id) { G.theme = id; $('poc-theme').value = id; banner('Loading ' + THEMES[id].name); return loadPack(THEMES[id].pack).then(() => { buildPalette(); if (G.board) reset(G.board); document.dispatchEvent(new CustomEvent('maptd-theme', { detail: id })); }); }
+  function setTheme(id) { G.theme = id; $('poc-theme').value = id; banner('Loading ' + THEMES[id].name); return loadPack(THEMES[id].pack).then(() => { if (G.board) reset(G.board); else refreshSel(); document.dispatchEvent(new CustomEvent('maptd-theme', { detail: id })); }); }
   const fill = (sel, items, cur) => { for (const [v, t] of items) { const o = document.createElement('option'); o.value = v; o.textContent = t; if (v === cur) o.selected = true; sel.appendChild(o); } };
   fill($('poc-board'), BOARDS, BOARDS[0][0]); fill($('poc-look'), Object.keys(LOOKS).map(k => [k, LOOKS[k].name]), G.look); fill($('poc-theme'), Object.keys(THEMES).map(k => [k, THEMES[k].name]), G.theme);
   $('poc-board').addEventListener('change', e => { cam.auto = false; show(e.target.value, G.look); });
@@ -635,14 +702,17 @@
   let last = performance.now();
   function frame(now) {
     requestAnimationFrame(frame); const raw = Math.min(0.05, (now - last) / 1000); last = now; if (!visible || document.hidden || !G.board) return;
-    if (!paused) { for (let i = 0; i < G.speed; i++) step(raw); if (cam.auto) cam.az += raw * 0.035; if (bannerT > 0) { bannerT -= raw; if (bannerT <= 0) bannerEl.classList.remove('is-on'); } }
-    cam.dist = lerp(cam.dist, cam.R * cam.k * cam.zoom, 0.12); placeCamera();
+    if (!paused) { const k = G.menu ? 0.5 : 1; for (let i = 0; i < G.speed; i++) step(raw * k); /* half speed while a build menu is open */ if (cam.auto) cam.az += raw * 0.035; if (bannerT > 0) { bannerT -= raw; if (bannerT <= 0) bannerEl.classList.remove('is-on'); } }
+    cam.dist = lerp(cam.dist, cam.R * cam.k * cam.zoom, 0.16); cam.tx = lerp(cam.tx, cam.gx, 0.25); cam.tz = lerp(cam.tz, cam.gz, 0.25); if (cam.spin) { const st = Math.abs(cam.spin) < 0.002 ? cam.spin : cam.spin * 0.18; cam.az += st; cam.spin -= st; } placeCamera();
+    if (statusFlash > 0) { statusFlash -= raw; if (statusFlash <= 0) refreshSel(); }
     G.board.homeTag.position.y = 36 + Math.sin(now / 420) * 1.5;
-    for (const p of G.board.pads) if (!p.tower) { const s = 1 + Math.sin(now / 300 + p.x) * 0.06 + (p === hoverPad ? 0.25 : 0); p.ring.scale.setScalar(s); }
-    updateBubbles(raw); renderer.render(scene, camera);
+    const arming = !coachDone, plusSize = (cam.plus || 46) * 0.536 * cam.dist / (canvasWrap.clientHeight || 600); // + markers keep a constant size on screen at any zoom
+    for (const p of G.board.pads) { const free = !p.tower; p.plus.visible = free && !G.over; if (!free) continue; const hot = p === (G.menu && G.menu.pad) || p === hoverPad, pulse = 1 + Math.sin(now / (arming ? 140 : 300) + p.x) * (arming ? 0.16 : 0.07); p.ring.scale.setScalar(pulse + (hot ? 0.3 : 0)); p.plus.scale.setScalar(plusSize * (hot ? 1.4 : pulse)); p.plus.position.y = p.y + 10 + Math.sin(now / 350 + p.z) * 0.8; }
+    G.board.pins.visible = coachDone; const co = G.board.coach; co.visible = !coachDone && !G.menu && !!coachPad && !coachPad.tower && !G.over; if (co.visible) co.position.set(coachPad.x, coachPad.y + 26 + Math.sin(now / 260) * 2, coachPad.z);
+    placeRing(); paintNext(); updateBubbles(raw); renderer.render(scene, camera);
   }
-  buildPalette(); resize(); placeCamera();
+  resize(); placeCamera();
   (document.fonts && document.fonts.load ? document.fonts.load('700 34px "Barlow Condensed"').catch(() => {}) : Promise.resolve()).then(() => show(BOARDS[0][0], G.look)).then(() => { stage.classList.add('is-ready'); requestAnimationFrame(frame); });
-  window.MapTD = { G, cam, show, setTheme, THEMES, LOOKS,
+  window.MapTD = { G, cam, camera, show, setTheme, THEMES, LOOKS,
     select(kind, id) { const sel = $(kind === 'look' ? 'poc-look' : kind === 'theme' ? 'poc-theme' : 'poc-board'); sel.value = id; sel.dispatchEvent(new Event('change')); stage.scrollIntoView({ behavior: 'smooth', block: 'center' }); } };
 })();
