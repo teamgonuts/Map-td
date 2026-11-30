@@ -1,6 +1,6 @@
 # Map TD plan
 
-**Status: awaiting owner approval (round 4, 2026-11-30).** Review page with the playable sample and the decision form: https://claude.ai/artifact/1Kx5eWKeDAzAqK64LzcPAz (source in `poc/`). The owner's picks are stored in that page's database at `review/decisions` (`picks` holds only the choices that differ from the recommendation; `summary` is the readable version). Read them before starting milestone 1 and record them in the tables below.
+**Status: awaiting owner approval (round 5, 2026-11-30).** Review page with the playable sample and the decision form: https://claude.ai/artifact/1Kx5eWKeDAzAqK64LzcPAz (source in `poc/`). The owner's picks are stored in that page's database at `review/decisions` (`picks` holds only the choices that differ from the recommendation; `summary` is the readable version). Read them before starting milestone 1 and record them in the tables below.
 
 ## Owner requirements (fixed, not up for decision)
 
@@ -98,6 +98,12 @@ Full evidence and sources: `docs/research/td-benchmark.md` (all web evidence the
 
 Invariant, enforced by `tests/board.test.ts`: no street edge is over water unless it is a bridge. Defender pads and trees are never placed on water.
 
+## The cast to build first: Tourist Season
+
+The owner chose the Amsterdam tourist-invasion cast. The full roster (36 visitors, 31 locals, 10 moves, 13 map-place rules, with a starred launch set of 6 locals, 9 visitors and 3 moves) is in `docs/cast/tourist-season.md`, generated from `tools/roster-tourist-season.py`. Health is Peace and Quiet, money is Tips, and losing turns your house into a souvenir shop. Tone rules: visitors are types of tourist, never nationalities; nothing set in the red-light district.
+
+The roster goes beyond the nine archetypes below: several entries need new mechanics (drain-while-present, pack bonus, lure to a real pub or cheese shop, leader-and-followers, blocking a build spot, stealing money, defenders built on real bridges, canals and tram tracks). Scope them per the launch set first.
+
 ## Casts (same archetypes, different skins)
 
 Archetypes: defenders `rapid`, `slow`, `knockback`, `sniper`; nuisances `swarm`, `walker`, `tank`, `flyer`, `boss`, plus `boat` where a board has waterways. A cast is nine or ten models plus names, quips and labels, so adding one costs art time only. Blender sources: `tools/blender/build_models.py` (HOA) and `tools/blender/packs/*.py`.
@@ -121,7 +127,7 @@ Big choices:
 
 | # | Question | Options | Recommendation | Owner pick |
 |---|---|---|---|---|
-| 1 | Which cast ships first | HOA Feud, Tourist Season, Return to Sender, Critter Uprising | HOA Feud | pending |
+| 1 | Which cast ships first | HOA Feud, Tourist Season, Return to Sender, Critter Uprising | Tourist Season | **Tourist Season, Amsterdam-themed (owner, 2026-11-30, said in chat)** |
 | 2 | Map colours | Local colours, Night, Paper map | Local colours | pending |
 | 3 | How players differ | Households (shared core + signature defender, move and passive each), One toolbox, Draft each match, Collect and bring eight | Households | pending |
 | 4 | How you attack (multi) | Send menu, Petty Moves, Wave designer, Steerable mascot | Send menu + Petty Moves | pending |
@@ -139,7 +145,7 @@ Smaller choices:
 | 11 | Connection | Cloudflare Worker + Durable Object room (needs owner's account and API token) | pending |
 | 12 | Address privacy | Player chooses per match: exact or snapped to nearest corner; share cards always snapped; nothing stored | pending |
 | 13 | Scope | Tight: one cast, 6 defenders, 8 nuisances, 3 Petty Moves | pending |
-| 14 | Name | Lawn Enforcement (only if HOA Feud ships first) | pending |
+| 14 | Name | Tourist Season (alternatives: Doe Normaal, Gracht Expectations, keep Map TD) | pending |
 
 ## Technical plan
 

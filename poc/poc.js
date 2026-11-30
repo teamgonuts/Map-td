@@ -107,7 +107,7 @@
   }
 
   // ------------------------------------------------------------------ game state
-  const G = { mine: null, theirs: null, wave: 0, next: null, gap: 0, frozen: true, over: false, speed: 1, theme: 'hoa', look: 'local', sel: 'rapid', view: 'top', menu: null, hover: null, undo: null, sends: 0, t: 0 };
+  const G = { mine: null, theirs: null, wave: 0, next: null, gap: 0, frozen: true, over: false, speed: 1, theme: 'tourist', look: 'local', sel: 'rapid', view: 'top', menu: null, hover: null, undo: null, sends: 0, t: 0 };
   let padsDirty = true, towersDirty = true, coachDone = false;
   const airRoute = Z => { const a = Math.random() * Math.PI * 2, R = Z.R + 12; return mkRoute([{ x: Math.cos(a) * R, z: Math.sin(a) * R }, { x: 0, z: 0 }]); };
   function waveFor(Z, w) {
