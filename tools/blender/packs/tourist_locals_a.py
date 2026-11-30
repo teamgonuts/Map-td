@@ -53,7 +53,6 @@ bm.MATERIALS.update({
     "bucket_teal": ("#17A99C", 0.45, 0.0, 0.0),
     "paper": ("#FFFDF6", 0.7, 0.0, 0.0),
     "mayo": ("#FFF1C4", 0.3, 0.0, 0.0),
-    "chip_dark": ("#EDBB3C", 0.6, 0.0, 0.0),
     "drop_red": ("#E2332B", 0.4, 0.0, 0.0),
     "drop_shine": ("#3B3F47", 0.3, 0.0, 0.0),
     "leaf_green": ("#46AE5C", 0.6, 0.0, 0.0),
