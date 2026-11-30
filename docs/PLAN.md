@@ -1,6 +1,6 @@
 # Map TD plan
 
-**Status: awaiting owner approval (round 3, 2026-11-30).** Review page with the playable sample and the decision form: https://claude.ai/artifact/1Kx5eWKeDAzAqK64LzcPAz (source in `poc/`). The owner's picks are stored in that page's database at `review/decisions` (`picks` holds only the choices that differ from the recommendation; `summary` is the readable version). Read them before starting milestone 1 and record them in the tables below.
+**Status: awaiting owner approval (round 4, 2026-11-30).** Review page with the playable sample and the decision form: https://claude.ai/artifact/1Kx5eWKeDAzAqK64LzcPAz (source in `poc/`). The owner's picks are stored in that page's database at `review/decisions` (`picks` holds only the choices that differ from the recommendation; `summary` is the readable version). Read them before starting milestone 1 and record them in the tables below.
 
 ## Owner requirements (fixed, not up for decision)
 
@@ -13,6 +13,10 @@
 - Sample locations: Amsterdam (owner's base), San Francisco, London.
 - **Placement and navigation must be obvious on a phone.** The owner's first play-test took five minutes to work out how to place a defender and he could not move around the map. Treat the control scheme below as a requirement, and re-test it on every milestone.
 - Design decisions should be grounded in the market benchmark (`docs/research/td-benchmark.md`); keep it updated when new evidence arrives.
+- **It must be an actual map** (owner, round 4): a continuous, zoomable, pannable map of the city, not an isolated disc. Both houses are on the same map and the player can see either or both. The rest of the city loads as you move.
+- **Top-down by default**, so buildings never hide units. A tilted 3D view is optional.
+- **Building must be snappy:** one tap to place. The owner rejected tap-menu-confirm as too many clicks.
+- **It must look like the place.** Amsterdam should read as Amsterdam: brick and slate roofs, green canals, tree-lined quays, narrow canal-house lots. Palettes and building character are chosen per city.
 
 ## Concept
 
@@ -26,7 +30,27 @@ Two players each enter a street address. Each address becomes a 400 m diorama of
 - Match: real time, about 12 escalating rounds, hard cap at 8 minutes, then sudden death. No draws. Rematch keeps the room.
 - **Home Field rating:** each board is scored by bot matches; the easier board starts with less currency.
 
-## Controls and onboarding (from the benchmark, implemented in the prototype)
+## Map and rendering (round 4, implemented in the prototype)
+
+- **Engine:** MapLibre GL JS draws the map from OpenFreeMap vector tiles with our own style. The game is drawn on top through GeoJSON sources (units, defenders, build spots, lanes, ranges). three.js is reserved for 3D characters and effects in the tilted view via a MapLibre custom layer; top-down uses sprites rendered from the Blender models.
+- **Live versus baked tiles:** the real game streams tiles live. The published review page cannot make requests, so `tools/bake-tiles.mjs` bakes a slice (base64 PBF in `.txt`, plus label fonts) that the prototype reads through a MapLibre custom protocol. `poc/plan.html?live=1` on a local server streams live instead.
+- **Two sources:** a coarse "city" source (lowest zoom, wide area) for context when zoomed out, and a detail source around the houses. The detail tiles are re-encoded with a per-building variation index (`v`) for roof colours and a generated `tree` layer along the waterside.
+- **Per-city palette:** `LOOKS.local` in `poc/poc.js` is the Amsterdam palette. Build one per region (or derive it from the country and settlement type) rather than one global style.
+- **Zones:** each house has a 200 m radius defense zone baked by `tools/bake-map.mjs` (street graph, waterways, build spots). The map between zones is scenery unless the "walk the real route" option is chosen.
+- **Readability:** every unit and defender sits on a round token (white, coloured ring) so it reads on any palette from straight above; health bars sit under the token.
+- **To do for canal houses in 3D view:** MapLibre extrusions are plain boxes. Replace them near the houses with a three.js layer that gives narrow lots gabled fronts (step, neck and bell gables), brick walls with white trim, and dark roofs.
+
+## Controls and onboarding (round 4 supersedes the two-tap scheme below where they differ)
+
+**Round 4 scheme, as implemented:**
+- A defender is always selected in the bottom tray. Tapping a + builds it immediately. An Undo button gives a full refund; selling is also a full refund until the next wave starts, 70% after.
+- Tapping a placed defender opens a small menu at it with Upgrade and Sell, one tap each.
+- If two spots are under one finger, the tap zooms in instead of guessing.
+- Time is frozen until the first build.
+- Camera is a normal map: drag pans, pinch or wheel zooms, two fingers rotate; buttons jump to My house, Neighbor, or Both; N resets north; 3D view tilts. On a phone the embedded map is a preview and a tap opens the in-page full screen.
+- A blue Send button sends a swarm at the neighbor and raises income per wave.
+
+**Earlier scheme (round 3, kept for reference):**
 
 **Building: one path only.**
 1. Free build spots show a floating + that keeps a constant size on screen and stays visible through buildings.
@@ -89,7 +113,7 @@ Planned extras for version one regardless of cast: two more defenders and three 
 
 ## Looks
 
-Three art directions on the same data, all implemented in the prototype (`LOOKS` in `poc/poc.js`): **Toy diorama** (recommended), **Night shift**, **Paper map**.
+Three palettes for the same real map, all implemented in the prototype (`LOOKS` in `poc/poc.js`): **Local colours** (recommended; follows the city), **Night**, **Paper map**. Top-down is the default view; a 3D tilt is optional. The earlier toy-diorama disc was rejected by the owner as a pseudo map.
 
 ## Decisions (pending)
 
@@ -98,7 +122,7 @@ Big choices:
 | # | Question | Options | Recommendation | Owner pick |
 |---|---|---|---|---|
 | 1 | Which cast ships first | HOA Feud, Tourist Season, Return to Sender, Critter Uprising | HOA Feud | pending |
-| 2 | Look | Toy diorama, Night shift, Paper map | Toy diorama | pending |
+| 2 | Map colours | Local colours, Night, Paper map | Local colours | pending |
 | 3 | How players differ | Households (shared core + signature defender, move and passive each), One toolbox, Draft each match, Collect and bring eight | Households | pending |
 | 4 | How you attack (multi) | Send menu, Petty Moves, Wave designer, Steerable mascot | Send menu + Petty Moves | pending |
 | 5 | Waterways | Boats on real waterways, or streets and sky only | Boats | pending |
@@ -107,7 +131,7 @@ Smaller choices:
 
 | # | Question | Recommendation | Owner pick |
 |---|---|---|---|
-| 6 | Battlefield | Two home boards (shared-route mode later, only for nearby addresses) | pending |
+| 6 | Battlefield | One real map with a defense zone at each house (option: sent units also walk the real route between nearby houses; rejected: two separate boards) | pending |
 | 7 | Match format | Real time, 8-minute cap, sudden death | pending |
 | 8 | Uneven maps | Home Field handicap from bot matches | pending |
 | 9 | Placement | Generated lawn and rooftop pads, never on water | pending |
@@ -121,8 +145,8 @@ Smaller choices:
 
 | Part | Choice | Notes |
 |---|---|---|
-| Client | three.js, TypeScript, Vite | Phone first. The prototype's scheme carries over (see Controls and onboarding): tap a + for a menu at the spot, two-tap confirm, drag to pan, pinch to zoom, in-page full screen. |
-| Map data | OpenFreeMap z14 vector tiles (OpenMapTiles schema) | No key. Decoded with `@mapbox/vector-tile` + `pbf`. Proven in `tools/bake-map.mjs`; port to `src/board` so it runs in the browser. Fallback host: VersaTiles (different schema). Gap-fill for missing buildings: Overture PMTiles or procedural lots. |
+| Client | TypeScript, Vite, MapLibre GL JS for the map, three.js for 3D characters in the tilted view | Phone first. The prototype's round 4 scheme carries over (see Map and rendering, Controls and onboarding). |
+| Map data | OpenFreeMap vector tiles (OpenMapTiles schema), streamed live by MapLibre | No key. The zone graph (streets, waterways, build spots) is decoded from the z14 tiles with `@mapbox/vector-tile` + `pbf`. Proven in `tools/bake-map.mjs`; port to `src/board` so it runs in the browser. Fallback host: VersaTiles (different schema). Gap-fill for missing buildings: Overture PMTiles or procedural lots. |
 | Geocoding | Photon | `photon.komoot.io` verified reachable (it dropped some connections during testing, so keep a fallback); research suggests `geocode.versatiles.org` as primary with published limits (unverified from here). Nominatim only on submit, never for type-ahead. |
 | Pathfinding | Client-side on the board graphs | Dijkstra/A*; boards have a few hundred nodes. Blocking a street reroutes units. |
 | Simulation | Deterministic fixed-step sim in `src/sim`, no rendering imports | Enables headless tests and bot-versus-bot balance runs. |
