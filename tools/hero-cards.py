@@ -78,14 +78,16 @@ def locators():
 
 
 def story_cast():
-    """Greet, Henk and the girl: portraits cut out of the last storyboard frame."""
-    src = ROOT / 'poc/story/sb_herring.jpg'
-    if not src.exists():
-        print('story cast: missing', src); return
-    im = Image.open(src).convert('RGB')
-    for name, box in (('cast_greet', (675, 400, 935, 660)), ('cast_henk', (275, 350, 535, 610)), ('cast_girl', (905, 425, 1165, 685))):
-        im.crop(box).resize((320, 320), Image.LANCZOS).save(ROOT / f'poc/story/{name}.jpg', quality=88)
-        print('wrote', name)
+    """Portraits for the story's people, cut from the cast sheet that tools/blender/cutscene/story_cast.py renders."""
+    for src, crops in (('poc/story/cast_sheet.jpg', (('cast_greet', (75, 135, 345, 405)), ('cast_henk', (705, 955, 995, 1245)), ('cast_koos', (290, 1425, 565, 1700)),
+                                                     ('cast_girl', (640, 1860, 920, 2140)), ('cast_preacher', (1125, 1785, 1405, 2065)))),):
+        path = ROOT / src
+        if not path.exists():
+            print('story cast: missing', src); continue
+        im = Image.open(path).convert('RGB')
+        for name, box in crops:
+            im.crop(box).resize((320, 320), Image.LANCZOS).save(ROOT / f'poc/story/{name}.jpg', quality=88)
+            print('wrote', name)
 
 
 if __name__ == '__main__':

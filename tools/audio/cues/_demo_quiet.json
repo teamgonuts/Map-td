@@ -1,0 +1,16 @@
+{
+  "note": "Saturday for tools/audio/story_sfx.py, 35 s, mastered quiet (target_lufs -30): dust settling, the empty square, the flag rope, one coin, the heron walking, a photograph. The film has no music; the single organ note at 31.5 s is here only so that organ level 0 can be heard.",
+  "duration": 35.0,
+  "target_lufs": -30.0,
+  "cues": [
+    {"t": 0.0, "cue": "amb_quiet", "dur": 35.0, "fade_in": 2.5},
+    {"t": 0.0, "cue": "dust_settle", "dur": 6.0},
+    {"t": 6.0, "cue": "flag_rope", "count": 2, "pan": 0.35},
+    {"t": 9.4, "cue": "flag_rope", "pan": 0.35},
+    {"t": 13.2, "cue": "coin", "gain": 0.5, "pan": -0.2},
+    {"t": 21.4, "cue": "heron_croak", "gain": 0.4, "pan": -0.4},
+    {"t": 22.4, "cue": "footsteps", "dur": 5.0, "rate": 0.9, "gain": 0.3, "pan": [-0.5, 0.4]},
+    {"t": 29.4, "cue": "paper_rustle", "gain": 0.8},
+    {"t": 31.5, "cue": "organ", "dur": 3.0, "level": 0, "gain": 0.3, "far": 0.3}
+  ]
+}

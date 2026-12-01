@@ -1,0 +1,21 @@
+{
+  "note": "The five voices of tools/audio/story_sfx.py, 44 s: Greet, Henk, Koos, the Girl and the Preacher each say three phrases (2.2, 1.6 and 2.6 s), the first plain, the other two in a mood.",
+  "duration": 44.0,
+  "cues": [
+    {"t": 0.3, "cue": "babble", "who": "greet", "dur": 2.2},
+    {"t": 3.2, "cue": "babble", "who": "greet", "dur": 1.6, "mood": "grumpy"},
+    {"t": 6.1, "cue": "babble", "who": "greet", "dur": 2.6, "mood": "shout"},
+    {"t": 9.0, "cue": "babble", "who": "henk", "dur": 2.2},
+    {"t": 11.9, "cue": "babble", "who": "henk", "dur": 1.6, "mood": "cheerful"},
+    {"t": 14.8, "cue": "babble", "who": "henk", "dur": 2.6, "mood": "soft"},
+    {"t": 17.7, "cue": "babble", "who": "koos", "dur": 2.2},
+    {"t": 20.6, "cue": "babble", "who": "koos", "dur": 1.6, "mood": "grumpy"},
+    {"t": 23.5, "cue": "babble", "who": "koos", "dur": 2.6, "mood": "soft"},
+    {"t": 26.4, "cue": "babble", "who": "girl", "dur": 2.2},
+    {"t": 29.3, "cue": "babble", "who": "girl", "dur": 1.6, "mood": "cheerful"},
+    {"t": 32.2, "cue": "babble", "who": "girl", "dur": 2.6, "mood": "soft"},
+    {"t": 35.1, "cue": "babble", "who": "preacher", "dur": 2.2},
+    {"t": 38.0, "cue": "babble", "who": "preacher", "dur": 1.6, "mood": "cheerful"},
+    {"t": 40.9, "cue": "babble", "who": "preacher", "dur": 2.6, "mood": "shout"}
+  ]
+}
