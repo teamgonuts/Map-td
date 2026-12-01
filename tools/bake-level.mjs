@@ -35,10 +35,10 @@ let boat = null;
 if (spec.boat) { const a = nearest(wg, M(spec.boat.from), walkable, 200), b = nearest(wg, M(spec.boat.to), walkable, 120), r = a >= 0 && b >= 0 ? route(wg, a, b, e => e.len) : null; if (r) boat = { len: Math.round(r.len), pts: simplify(r.pts, 0.8).map(p => toLL(p[0], p[1])) }; }
 
 // build spots: beside each lane, on open ground or a rooftop, never on water or in a street
-const pads = [], sample = (path, d) => { let acc = 0; for (let i = 1; i < path.length; i++) { const L = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); if (acc + L >= d) { const t = (d - acc) / (L || 1); return { x: path[i - 1][0] + (path[i][0] - path[i - 1][0]) * t, y: path[i - 1][1] + (path[i][1] - path[i - 1][1]) * t, dx: (path[i][0] - path[i - 1][0]) / (L || 1), dy: (path[i][1] - path[i - 1][1]) / (L || 1) }; } acc += L; } return null; };
-lanes.forEach((ln, li) => { const L = length(ln.path); for (let d = 60; d < L - 20; d += 34) { const s = sample(ln.path, d); if (!s) continue;
+const PAD = Object.assign({ first: 60, step: 34, spacing: 44, max: Infinity }, spec.pads), pads = [], sample = (path, d) => { let acc = 0; for (let i = 1; i < path.length; i++) { const L = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); if (acc + L >= d) { const t = (d - acc) / (L || 1); return { x: path[i - 1][0] + (path[i][0] - path[i - 1][0]) * t, y: path[i - 1][1] + (path[i][1] - path[i - 1][1]) * t, dx: (path[i][0] - path[i - 1][0]) / (L || 1), dy: (path[i][1] - path[i - 1][1]) / (L || 1) }; } acc += L; } return null; };
+lanes.forEach((ln, li) => { const L = length(ln.path); for (let d = PAD.first; d < L - 20; d += PAD.step) { const s = sample(ln.path, d); if (!s) continue;
   for (const side of [1, -1]) for (const off of [11, 14, 18, 23, 29, 36]) { const x = s.x - s.dy * side * off, y = s.y + s.dx * side * off; if (!clear(x, y, 3.5)) continue; if ([[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]].some(([ax, ay]) => inWater(x + ax, y + ay))) continue;
-    if (pads.every(p => Math.hypot(p.x - x, p.y - y) > 44)) pads.push({ x, y, roof: inBld(x, y) ? 1 : 0, lane: li, d: Math.round(d) }); break; } } });
+    if (pads.every(p => Math.hypot(p.x - x, p.y - y) > PAD.spacing)) pads.push({ x, y, roof: inBld(x, y) ? 1 : 0, lane: li, d: Math.round(d) }); break; } } });
 // and a few on the quays, so boats on the ring can be reached
 if (boat) { const path = boat.pts.map(M), L = length(path); for (let d = 120; d < L - 30; d += 70) { const s = sample(path, d); if (!s) continue;
   for (const side of [1, -1]) for (const off of [14, 18, 22, 27, 33]) { const x = s.x - s.dy * side * off, y = s.y + s.dx * side * off; if (!clear(x, y, 3.5) || [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]].some(([ax, ay]) => inWater(x + ax, y + ay))) continue;
@@ -66,7 +66,9 @@ if (piece.length) { const P = piece.flatMap(b => b.rings.flat()); let best = nul
         if (outside.length > 15) continue; hide.add(b.id); for (const p of outside) if (once(p[0])) keep.push({ h: b.h || 10, rings: p.map(ll) }); }
       return { hide: [...hide].sort((p, q) => p - q), keep, cover }; })() }; }
 
-const out = { slug, label: spec.label, ring: spec.ring, center: [+lat0.toFixed(6), +lon0.toFixed(6)], tiles: tiles.version, attribution: 'OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors',
+// an intro level wants only a handful of spots: thin them evenly along the routes
+if (pads.length > PAD.max) { const keep = new Set(); for (let i = 0; i < PAD.max; i++) keep.add(Math.round(i * (pads.length - 1) / (PAD.max - 1))); for (let i = pads.length - 1; i >= 0; i--) if (!keep.has(i)) pads.splice(i, 1); }
+const out = { slug, label: spec.label, hold: spec.hold || '', center: [+lat0.toFixed(6), +lon0.toFixed(6)], tiles: tiles.version, attribution: 'OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors',
   start: { name: spec.start.name, ll: toLL(g.nodes[startNode].x, g.nodes[startNode].y) }, landmark,
   lanes: lanes.map(l => ({ id: l.id, goal: l.goal, name: l.name, kind: l.kind, len: Math.round(length(l.path)), pts: simplify(l.path, 0.6).map(p => toLL(p[0], p[1])) })), boat,
   pads: pads.map(p => [...toLL(p.x, p.y), p.roof, p.lane, p.d]) };

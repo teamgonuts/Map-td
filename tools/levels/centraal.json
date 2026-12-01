@@ -1,13 +1,45 @@
 {
   "slug": "centraal",
   "label": "Centraal Station",
-  "ring": "the Singel",
-  "start": { "name": "Centraal Station", "ll": [4.90005, 52.37795] },
-  "landmark": { "name": "Amsterdam Centraal", "ll": [4.9003, 52.3791] },
+  "hold": "the station square",
+  "start": {
+    "name": "Centraal Station",
+    "ll": [
+      4.90005,
+      52.37795
+    ]
+  },
+  "landmark": {
+    "name": "Amsterdam Centraal",
+    "ll": [
+      4.9003,
+      52.3791
+    ]
+  },
   "lanes": [
-    { "id": "torensluis", "goal": "Torensluis", "ll": [4.8894, 52.37455], "cost": "foot" },
-    { "id": "haarlemmersluis", "goal": "Haarlemmersluis", "ll": [4.89444, 52.37909], "cost": "street" },
-    { "id": "raadhuisstraat", "goal": "Raadhuisstraat", "ll": [4.88885, 52.37327], "via": [[4.8932, 52.3731]], "cost": "main" }
+    {
+      "id": "damrak",
+      "goal": "Damrak",
+      "ll": [
+        4.8968,
+        52.3757
+      ],
+      "cost": "main"
+    },
+    {
+      "id": "zeedijk",
+      "goal": "Zeedijk",
+      "ll": [
+        4.9004,
+        52.376
+      ],
+      "cost": "foot"
+    }
   ],
-  "boat": { "from": [4.8975, 52.3787], "to": [4.88885, 52.37327] }
+  "pads": {
+    "first": 45,
+    "step": 30,
+    "spacing": 58,
+    "max": 7
+  }
 }

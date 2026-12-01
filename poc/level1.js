@@ -1,5 +1,6 @@
 /* Tourist Season, Level 1: Centraal Station. Press Play, watch the visitors arrive (a 15 second
- * Blender film), then hold the first canal ring. The map is the real one, drawn tilted in 3D by
+ * Blender film), then hold the station square: a short intro level with a handful of build spots.
+ * Tap a spot, then pick a defender from the menu that opens. The map is the real one, drawn tilted in 3D by
  * MapLibre GL from OpenFreeMap tiles; routes and build spots are baked by tools/bake-level.mjs.
  * Prototype code. Local coordinates are metres around the level centre: +x east, +z south. */
 (function () {
@@ -16,25 +17,30 @@
     rapid: { name: 'Herring Cart', img: 'rapid_herring_cart', cost: 50, range: 52, rate: 0.34, dmg: 9, air: true, blurb: 'Fast. Hits gulls.' },
     slow: { name: 'Stroopwafel Stand', img: 'slow_stroopwafel_stand', cost: 70, range: 42, rate: 0, dmg: 3, air: false, blurb: 'Slows the street.' },
     knockback: { name: 'Bike Bell', img: 'knockback_bike_bell', cost: 90, range: 42, rate: 3.4, dmg: 6, air: true, blurb: 'Rings them back.' },
-    sniper: { name: 'Cheese Catapult', img: 'sniper_cheese_catapult', cost: 110, range: 105, rate: 2.1, dmg: 70, air: true, blurb: 'Long range.' },
+    sniper: { name: 'Cheese Catapult', img: 'sniper_cheese_catapult', cost: 110, range: 105, rate: 2.1, dmg: 70, air: true, blurb: 'Long range.', lock: 'Level 2' },
   };
   const UNITS = {
-    swarm: { name: 'selfie tourists', hp: 26, speed: 21, hit: 3, bounty: 5, k: 0.8, skins: ['swarm_selfie_tourist', 'wheelie_case_dragger', 'map_reader', 'influencer', 'school_trip', 'souvenir_hawker'], quips: ['One more photo!', 'So cute!', 'Is this the Red Light?', 'Where is the I amsterdam sign?'] },
+    swarm: { name: 'selfie tourists', hp: 26, speed: 21, hit: 3, bounty: 5, k: 0.8, skins: ['swarm_selfie_tourist', 'wheelie_case_dragger', 'map_reader', 'influencer', 'school_trip', 'souvenir_hawker'], quips: ['One more photo!', 'So cute!', 'Is this the Red Light?', 'Where are the big letters?'] },
     walker: { name: 'stag partiers', hp: 85, speed: 13.5, hit: 6, bounty: 12, k: 1, skins: ['walker_stag_party', 'hen_party', 'pub_crawler', 'clog_tourist', 'backpacker', 'cheese_sampler', 'key_box_hunter'], quips: ['LADS LADS LADS', 'Where is the coffee shop?', 'WOOO'] },
     tank: { name: 'beer bikes', hp: 300, speed: 9, hit: 10, bounty: 28, armor: 0.5, k: 1.1, skins: ['tank_beer_bike', 'horse_carriage', 'bike_taxi'], quips: ['Pedal!', 'WOOOO'] },
     flyer: { name: 'chip-stealing gulls', hp: 42, speed: 27, hit: 5, bounty: 9, air: true, k: 0.85, skins: ['flyer_seagull', 'heron', 'pigeon_flock'], quips: ['MINE'] },
     boat: { name: 'canal cruises', hp: 240, speed: 13, hit: 12, bounty: 24, water: true, k: 1.35, skins: ['canal_cruise', 'pedal_boat', 'party_boat'], quips: ['Wave at the locals!'] },
     boss: { name: 'the tour guide', hp: 1500, speed: 7.5, hit: 35, bounty: 140, boss: true, k: 1.7, skins: ['boss_tour_guide'], quips: ['Follow the umbrella!', 'On your left, a real local!'] },
   };
-  // per wave: how many of each, per route [Torensluis, Haarlemmersluis, Raadhuisstraat]
+  // per wave: how many of each, per route [Damrak, Zeedijk]
   const WAVES = [
-    { swarm: [8, 0, 0] },
-    { swarm: [8, 0, 0], walker: [0, 4, 0], note: 'A second route opens: Prins Hendrikkade.' },
-    { swarm: [10, 0, 0], walker: [0, 5, 0], flyer: 3, note: 'Gulls fly straight over the roofs.' },
-    { swarm: [8, 6, 0], walker: [3, 3, 0], tank: [0, 0, 2], boat: 1, note: 'Beer bikes take the Damrak. A cruise boat is on the Singel.' },
-    { swarm: [10, 8, 0], walker: [4, 4, 2], tank: [0, 0, 3], flyer: 5, boat: 2 },
-    { swarm: [12, 8, 6], walker: [4, 4, 4], tank: [0, 0, 2], flyer: 4, boat: 1, boss: 1, note: 'The tour guide is leading the last group down the Damrak.' },
+    { swarm: [6, 0] },
+    { swarm: [6, 0], walker: [3, 0], note: 'Stag parties are slower and tougher.' },
+    { swarm: [5, 5], walker: [2, 2], flyer: 2, note: 'A second route opens: the Zeedijk. Gulls fly straight over the roofs.' },
+    { swarm: [6, 6], walker: [3, 3], tank: [1, 0], boss: 0.3, note: 'The tour guide is leading the last group down the Damrak.' },
   ];
+  // Who you are is still an open choice on the review page, so the level can be narrated by any of the candidates.
+  const HEROES = {
+    watch: { name: 'Captain of the Day Watch', img: 'cast/hero_day_watch.png', intro: 'The Night Watch kept this city safe for four hundred years. Then the visitors started coming by day. Captain: the square is yours.', first: 'Herring. The oldest weapon we have.', w2: 'A stag party. Syrup slows them: try a Stroopwafel Stand.', w3: 'They found the Zeedijk! That street leads straight into De Wallen.', w4: 'Umbrella up: that is their guide. Everything on the Damrak!', leak: 'One got through. Hold the line!', win: 'The square holds. But I hear singing from the Zeedijk.', lose: 'They are buying magnets on the Dam. Regroup, Day Watch.' },
+    oma: { name: 'Oma Truus', img: 'cast/balcony_oma.png', intro: 'Sixty years I have lived here, schat. I know that sound. Wheelie cases. Quick, before they find the Damrak.', first: 'Good. Henk and his herring never let me down.', w2: 'Stag party. Give them something sticky: a Stroopwafel Stand.', w3: 'They found the Zeedijk. My nephew lives there. He has not slept since 2009.', w4: 'That umbrella is a tour guide. Do not let her near my street.', leak: 'Ach! One got past. Doe normaal!', win: 'Lovely. Coffee? No time: I hear singing from the Zeedijk.', lose: 'Now they are photographing my laundry. Again, schat.' },
+    henk: { name: 'Kapitein Henk', img: 'cast/houseboat_grump.png', intro: 'A pedal boat came through my living room this morning. So I untied the houseboat. Nobody gets off this square.', first: 'Herring cart. Fine. It will do.', w2: 'Stag party. Slow them down with a Stroopwafel Stand.', w3: 'They found the Zeedijk. I moor near there. Not today.', w4: 'A tour guide. With an umbrella. On my square.', leak: 'One got through. I am not angry. I am disappointed.', win: 'Quiet. Finally. Hm. Is that singing from the Zeedijk?', lose: 'They are waving at my boat again. Cast off, we go again.' },
+    heron: { name: 'The Heron', img: 'cast/heron.png', intro: 'The heron has stood on this quay since 1275. It has seen sieges, floods and a tulip crash. It has never seen this many wheelie cases.', first: 'The heron approves of herring. Naturally.', w2: 'A stag party. The heron suggests syrup: a Stroopwafel Stand.', w3: 'They found the Zeedijk. The heron narrows one eye.', w4: 'An umbrella. The heron has waited 750 years for a worthy opponent.', leak: 'One got through. The heron pretends not to have noticed.', win: 'The square holds. The heron turns its head toward the Zeedijk. Singing.', lose: 'The heron has been fed a chip. It will never recover its dignity. Again.' },
+  };
   const HOME_QUIPS = ['TRING TRING', 'This is a bike lane.', 'Doe normaal.'];
   const P = { land: '#DCE6CC', park: '#A8D98A', wood: '#8FCB7C', water: '#7CC8EA', waterEdge: '#A9E0F5', path: '#EFE3BF', case: '#F4F1E6', minor: '#5E6877', major: '#4C5564', bridge: '#E9D6A8', dash: '#F6D56B',
     b: ['#B4553D', '#9A4435', '#C8704A', '#7A4A3A', '#D9A074'], roadText: '#FFFFFF', roadHalo: '#4C5564', waterText: '#FFFFFF', waterHalo: '#4A9CC4', tree: ['#4FAE5B', '#6CC06A', '#3F9B57'] };
@@ -43,20 +49,20 @@
   stage.innerHTML = '';
   const mapEl = el('div', 'l1-map'), ui = el('div', 'l1-ui'), film = el('div', 'l1-film'), poster = el('div', 'l1-poster');
   poster.innerHTML = '<img src="media/centraal_poster.jpg" alt="Amsterdam Centraal Station in the late afternoon, a crowd of toy tourists pouring out of the entrance">'
-    + '<div class="l1-ptext"><p class="l1-eyebrow">Tourist Season &middot; Level 1</p><h3>Centraal Station</h3><p class="l1-sub">The 09:14 just pulled in. Hold the first canal ring.</p>'
+    + '<div class="l1-ptext"><p class="l1-eyebrow">Tourist Season &middot; Level 1</p><h3>Centraal Station</h3><p class="l1-sub">The 09:14 just pulled in. Hold the station square.</p>'
     + '<button type="button" class="l1-play" id="l1-play"><b>Play</b><small>15 second arrival, then you are in. Sound on.</small></button><p class="l1-msg" id="l1-msg" hidden></p></div>';
   film.hidden = true;
   film.innerHTML = '<video id="l1-video" playsinline preload="auto" poster="media/centraal_poster.jpg"></video><div class="l1-stills" id="l1-stills" hidden></div>'
-    + '<p class="l1-cap" id="l1-cap" aria-live="polite"></p><div class="l1-title" id="l1-title" hidden><p class="l1-eyebrow">Level 1</p><h3>Centraal Station</h3><p>Hold the first canal ring.</p></div>'
+    + '<p class="l1-cap" id="l1-cap" aria-live="polite"></p><div class="l1-title" id="l1-title" hidden><p class="l1-eyebrow">Level 1</p><h3>Centraal Station</h3><p>Hold the station square.</p></div>'
     + '<button type="button" class="l1-skip" id="l1-skip">Skip</button>';
   ui.hidden = true;
-  ui.innerHTML = '<div class="l1-head"><div class="l1-top"><div class="l1-hud"><div class="l1-stat l1-hp"><span>Peace <em>and quiet</em></span><b id="l1-hp">100%</b><i><i id="l1-hpbar"></i></i></div><div class="l1-stat"><span>Tips</span><b id="l1-cash">$0</b></div><div class="l1-stat"><span>Wave</span><b id="l1-wave">1/6</b></div></div>'
-    + '<div class="l1-ctl"><button type="button" id="l1-speed" aria-label="Game speed">1&times;</button><button type="button" id="l1-snd" aria-pressed="true">Sound</button><button type="button" id="l1-exit" aria-label="Exit the level">&times;</button></div></div>'
+  ui.innerHTML = '<div class="l1-head"><div class="l1-top"><div class="l1-hud"><div class="l1-stat l1-hp"><span>Peace <em>and quiet</em></span><b id="l1-hp">100%</b><i><i id="l1-hpbar"></i></i></div><div class="l1-stat"><span>Tips</span><b id="l1-cash">$0</b></div><div class="l1-stat"><span>Wave</span><b id="l1-wave">1/4</b></div></div>'
+    + '<div class="l1-ctl"><button type="button" id="l1-speed" aria-label="Game speed">1&times;</button><button type="button" id="l1-snd" aria-pressed="true" aria-label="Sound"><i aria-hidden="true">&#9834;</i><span>Sound</span></button><button type="button" id="l1-exit" aria-label="Exit the level">&times;</button></div></div>'
     + '<div class="l1-next" id="l1-next" hidden><span id="l1-nexttext"></span><button type="button" id="l1-nextgo"></button></div></div>'
     + '<div class="l1-banner" id="l1-banner" aria-live="polite"></div><div class="l1-bubbles" id="l1-bubbles"></div>'
-    + '<div class="l1-menu" id="l1-menu" role="group" aria-label="Defender" hidden><button type="button" id="l1-up"></button><button type="button" id="l1-sell"></button></div>'
-    + '<div class="l1-over" id="l1-over" hidden><p class="l1-stars" id="l1-stars"></p><strong id="l1-overtitle"></strong><p id="l1-overtext"></p><div><button type="button" id="l1-again">Play again</button><button type="button" id="l1-rewatch">Watch the arrival again</button></div></div>'
-    + '<div class="l1-bottom"><div class="l1-statusrow"><p class="l1-status" id="l1-status" role="status"></p><button type="button" class="l1-undo" id="l1-undo" hidden>Undo</button></div><div class="l1-tray" id="l1-tray" role="radiogroup" aria-label="Defender to place"></div>'
+    + '<div class="l1-menu" id="l1-menu" role="group" aria-label="Defender" hidden></div>'
+    + '<div class="l1-over" id="l1-over" hidden><p class="l1-stars" id="l1-stars"></p><strong id="l1-overtitle"></strong><p class="l1-quote" id="l1-overquote"></p><p id="l1-overtext"></p><p class="l1-nextlevel" id="l1-overnext" hidden></p><div><button type="button" id="l1-again">Play again</button><button type="button" id="l1-rewatch">Watch the arrival again</button></div></div>'
+    + '<div class="l1-bottom"><div class="l1-hero" id="l1-hero" aria-live="polite" hidden><img id="l1-heroimg" alt="" draggable="false"><p><b id="l1-heroname"></b><span id="l1-heroline"></span></p></div><div class="l1-statusrow"><p class="l1-status" id="l1-status" role="status"></p><button type="button" class="l1-undo" id="l1-undo" hidden>Undo</button></div>'
     + '<p class="l1-attr">&copy; OpenStreetMap contributors &middot; OpenFreeMap &copy; OpenMapTiles</p></div>';
   stage.append(mapEl, ui, film, poster);
   const video = $('#l1-video'), capEl = $('#l1-cap'), titleEl = $('#l1-title'), bannerEl = $('#l1-banner'), statusEl = $('#l1-status'), menuEl = $('#l1-menu'), nextEl = $('#l1-next'), overEl = $('#l1-over'), bubblesEl = $('#l1-bubbles'), msgEl = $('#l1-msg');
@@ -64,7 +70,7 @@
   if (!ML) { msgEl.hidden = false; msgEl.textContent = 'The map library did not load, so the level cannot run here.'; $('#l1-play').disabled = true; return; }
 
   // ------------------------------------------------------------------ state
-  const G = { phase: 'poster', L: null, wave: 0, next: null, gap: 0, frozen: true, over: false, speed: 1, sel: 'rapid', menu: null, hover: null, undo: null, t: 0, hold: 0, kills: 0 };
+  const G = { phase: 'poster', L: null, wave: 0, next: null, gap: 0, frozen: true, over: false, speed: 1, hero: 'watch', menu: null, hover: null, undo: null, t: 0, hold: 0, kills: 0 };
   let map = null, mapReady = false, wantStart = false, padsDirty = true, towersDirty = true, sndOn = true, actx = null;
   const portrait = () => stage.clientHeight > stage.clientWidth * 1.1;
   const setMax = on => { stage.classList.toggle('is-max', on); document.documentElement.style.overflow = on ? 'hidden' : ''; window.MapTDHold = on; if (map) map.resize(); }; // MapTDHold pauses the other sample on the page while this one fills the screen
@@ -102,21 +108,21 @@
     const L = { data, label: data.label, ll: (x, z) => [lon0 + x / mLon, lat0 - z / mLat], xz: ([lon, lat]) => ({ x: (lon - lon0) * mLon, z: -(lat - lat0) * mLat }) };
     L.start = L.xz(data.start.ll); L.front = data.landmark ? L.xz(data.landmark.front) : L.start;
     L.lanes = data.lanes.map((l, i) => Object.assign(mkRoute(l.pts.map(L.xz)), { i, id: l.id, goal: l.goal, kind: 'road' }));
-    L.boat = data.boat ? Object.assign(mkRoute(data.boat.pts.map(L.xz)), { kind: 'water', goal: 'the Singel' }) : null;
+    L.boat = data.boat ? Object.assign(mkRoute(data.boat.pts.map(L.xz)), { kind: 'water', goal: data.hold }) : null;
     L.air = Object.assign(mkRoute([L.front, L.lanes[0].pts[L.lanes[0].pts.length - 1]]), { kind: 'air', goal: L.lanes[0].goal });
     L.pads = data.pads.map(([lon, lat, roof, lane], id) => Object.assign(L.xz([lon, lat]), { id, roof: !!roof, lane, tower: null }));
     return Object.assign(L, { towers: [], units: [], shots: [], fx: [], lines: [], queue: [], cash: 0, hp: 100, waveT: 0 });
   }
-  function planWave(w) { const L = G.L, W = WAVES[w - 1], q = [], n = {}, perLane = [0, 0, 0], hpK = 1 + (w - 1) * 0.18; let t = 0;
-    const add = (type, rt, at) => { q.push({ at, type, rt, hpK }); n[type] = (n[type] || 0) + 1; if (rt.kind === 'road') perLane[rt.i]++; };
+  function planWave(w) { const L = G.L, W = WAVES[w - 1], q = [], n = {}, perLane = L.lanes.map(() => 0), hpK = 1 + (w - 1) * 0.18; let t = 0;
+    const add = (type, rt, at, k) => { q.push({ at, type, rt, hpK: hpK * (k || 1) }); n[type] = (n[type] || 0) + 1; if (rt.kind === 'road') perLane[rt.i]++; };
     for (const type of ['swarm', 'walker', 'tank']) (W[type] || []).forEach((c, li) => { for (let i = 0; i < c; i++) add(type, L.lanes[li], type === 'swarm' ? (t += 0.3 + Math.random() * 0.25) : type === 'walker' ? 1.5 + i * 1.5 + li : 4 + i * 2.8); });
     for (let i = 0; i < (W.flyer || 0); i++) add('flyer', L.air, 3 + i * 1.1);
     if (L.boat) for (let i = 0; i < (W.boat || 0); i++) add('boat', L.boat, 2 + i * 7);
-    if (W.boss) add('boss', L.lanes[2], 7);
+    if (W.boss) add('boss', L.lanes[0], 7, W.boss);
     q.sort((a, b) => a.at - b.at); return { w, q, n, perLane, note: W.note || '' }; }
   function startWave(early) { const L = G.L, n = G.next; if (!n || G.over) return; if (early) { const bonus = Math.round(Math.max(0, G.gap) * 2); L.cash += bonus; if (bonus) floater(L.front, '+$' + bonus); }
     G.wave = n.w; L.queue = L.queue.concat(n.q).sort((a, b) => a.at - b.at); L.waveT = 0; for (const t of L.towers) t.fresh = false; G.next = null; G.undo = null;
-    banner(n.w === WAVES.length ? 'Final wave' : 'Wave ' + n.w + ' is leaving the station'); if (n.note) status(n.note, 4.5); sfx('horn'); drawStatic(); hud(); }
+    banner(n.w === WAVES.length ? 'Final wave' : 'Wave ' + n.w + ' is leaving the station'); if (!heroSay('w' + n.w, 6) && n.note) status(n.note, 4.5); sfx('horn'); drawStatic(); hud(); }
 
   // ------------------------------------------------------------------ rules
   function build(pad, type) { const L = G.L, def = TOWERS[type]; if (pad.tower || L.cash < def.cost) return null; L.cash -= def.cost; const t = { type, def, pad, cd: 0.3 + Math.random() * 0.4, range: def.range * (pad.roof ? 1.15 : 1), level: 1, spent: def.cost, dmgK: 1, fresh: true }; pad.tower = t; L.towers.push(t); padsDirty = towersDirty = true; return t; }
@@ -125,7 +131,8 @@
   function spawn(type, rt, hpK) { const def = UNITS[type]; G.L.units.push({ type, def, rt, img: 'u/' + def.skins[type === 'swarm' || Math.random() < 0.55 ? rnd(def.skins.length) : 0], d: 0, hp: def.hp * hpK, max: def.hp * hpK, lat: def.air || def.water ? 0 : (Math.random() - 0.5) * 6, slow: 0, ph: Math.random() * 6, kb: 0, x: 0, z: 0 }); }
   function hurt(e, dmg, src) { const L = G.L; if (e.dead) return; if (e.def.armor && src === 'rapid') dmg *= e.def.armor; e.hp -= dmg; e.flash = 0.12;
     if (e.hp <= 0) { e.dead = true; L.cash += e.def.bounty; G.kills++; L.fx.push({ x: e.x, z: e.z, life: 0.45, max: 0.45, c: e.def.boss ? '#F2558A' : '#FFFFFF', r: e.def.boss ? 24 : 10 }); floater(e, '+$' + e.def.bounty); sfx(e.def.boss ? 'win' : 'pop'); hud(); } }
-  function leak(e) { const L = G.L; L.hp = Math.max(0, L.hp - e.def.hit); L.fx.push({ x: e.x, z: e.z, life: 0.6, max: 0.6, c: '#C62828', r: 20 }); sfx('hit'); say(e, HOME_QUIPS, true); stage.classList.remove('is-shake'); void stage.offsetWidth; stage.classList.add('is-shake'); status('A visitor crossed at ' + e.rt.goal + '. Peace and quiet −' + e.def.hit + '%.', 2.2, true); hud(); if (L.hp <= 0 && !G.over) finish(false); }
+  let leakSaid = -99;
+  function leak(e) { const L = G.L; L.hp = Math.max(0, L.hp - e.def.hit); L.fx.push({ x: e.x, z: e.z, life: 0.6, max: 0.6, c: '#C62828', r: 20 }); sfx('hit'); say(e, HOME_QUIPS, true); stage.classList.remove('is-shake'); void stage.offsetWidth; stage.classList.add('is-shake'); status('A visitor reached ' + (e.rt.kind === 'road' ? 'the ' : '') + e.rt.goal + '. Peace and quiet −' + e.def.hit + '%.', 2.2, true); if (G.t - leakSaid > 9) { leakSaid = G.t; heroSay('leak', 3.5); } hud(); if (L.hp <= 0 && !G.over) finish(false); }
   function step(dt) {
     const L = G.L; G.t += dt; if (G.over || G.frozen) { if (G.frozen && !G.over && G.phase === 'play') { G.hold += dt; if (G.hold > 20) unfreeze(); } return; }
     if (!L.queue.length && !L.units.length) { if (!G.next) { if (G.wave >= WAVES.length) { finish(true); return; } G.next = planWave(G.wave + 1); G.gap = G.wave ? 9 : 3; if (G.wave) { L.cash += 20 + G.wave * 5; floater(L.front, 'Wave cleared +$' + (20 + G.wave * 5)); sfx('coin'); } drawStatic(); hud(); } G.gap -= dt; if (G.gap <= 0) startWave(false); }
@@ -147,12 +154,15 @@
     L.shots = L.shots.filter(s => !s.dead); for (const f of L.fx) f.life -= dt; L.fx = L.fx.filter(f => f.life > 0); for (const l of L.lines) l.life -= dt; L.lines = L.lines.filter(l => l.life > 0);
   }
   function unfreeze() { if (!G.frozen) return; G.frozen = false; G.gap = 2.5; }
-  function finish(won) { const L = G.L; G.over = true; closeMenu(); nextEl.hidden = true; const stars = won ? (L.hp >= 90 ? 3 : L.hp >= 50 ? 2 : 1) : 0;
-    $('#l1-stars').textContent = won ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : ''; $('#l1-overtitle').textContent = won ? 'The Singel holds.' : 'The canal ring is now a souvenir shop.';
-    $('#l1-overtext').textContent = won ? 'Peace and quiet: ' + Math.round(L.hp) + '%. ' + G.kills + ' visitors sent home. Level 2, Dam Square, comes with the full game.' : 'They got through on wave ' + G.wave + ' of ' + WAVES.length + '. Put a Stroopwafel Stand where two routes meet and try again.';
+  // the score is the three crosses of the city arms, not stars
+  function finish(won) { const L = G.L, H = HEROES[G.hero]; G.over = true; closeMenu(); nextEl.hidden = true; heroEl.hidden = true; const stars = won ? (L.hp >= 90 ? 3 : L.hp >= 50 ? 2 : 1) : 0;
+    $('#l1-stars').innerHTML = won ? '<b>' + '✕'.repeat(stars) + '</b>' + '✕'.repeat(3 - stars) : ''; $('#l1-stars').setAttribute('aria-label', won ? stars + ' of 3 crosses' : ''); $('#l1-overtitle').textContent = won ? 'The square holds.' : 'The Damrak is now a souvenir shop.';
+    $('#l1-overquote').textContent = '“' + (won ? H.win : H.lose) + '” ' + H.name;
+    $('#l1-overtext').textContent = won ? 'Peace and quiet: ' + Math.round(L.hp) + '%. ' + G.kills + ' visitors sent home.' : 'They got through on wave ' + G.wave + ' of ' + WAVES.length + '. Put a Stroopwafel Stand where the two routes split and try again.';
+    const nx = $('#l1-overnext'); nx.hidden = !won; nx.innerHTML = '<b>Next: Level 2, De Wallen</b> They slipped down the Zeedijk. Not playable yet.';
     $('#l1-again').textContent = won ? 'Play again' : 'Try again'; overEl.hidden = false; sfx(won ? 'win' : 'lose'); status(); }
-  function reset() { const L = G.L; for (const p of L.pads) p.tower = null; Object.assign(L, { towers: [], units: [], shots: [], fx: [], lines: [], queue: [], cash: 220, hp: 100, waveT: 0 });
-    Object.assign(G, { wave: 0, over: false, frozen: true, undo: null, menu: null, hover: null, t: 0, hold: 0, kills: 0, next: planWave(1), gap: 3 }); padsDirty = towersDirty = true; overEl.hidden = true; menuEl.hidden = true; for (const b of bubbles.splice(0)) b.el.remove(); drawStatic(); hud(); status(); }
+  function reset() { const L = G.L; for (const p of L.pads) p.tower = null; Object.assign(L, { towers: [], units: [], shots: [], fx: [], lines: [], queue: [], cash: 150, hp: 100, waveT: 0 });
+    leakSaid = -99; heroEl.hidden = true; Object.assign(G, { wave: 0, over: false, frozen: true, undo: null, menu: null, hover: null, t: 0, hold: 0, kills: 0, next: planWave(1), gap: 3 }); padsDirty = towersDirty = true; overEl.hidden = true; menuEl.hidden = true; for (const b of bubbles.splice(0)) b.el.remove(); drawStatic(); hud(); status(); }
 
   // ------------------------------------------------------------------ the map: real Amsterdam, toy colours, tilted
   let tileIndex = null;
@@ -242,13 +252,13 @@
       map.touchZoomRotate.enable(); map.keyboard.enable();
       map.on('load', () => { genImages(); const names = new Set(Object.values(TOWERS).map(t => t.img)); for (const u of Object.values(UNITS)) for (const s of u.skins) names.add(s);
         Promise.all([loadImg('place/centraal', 'sprites/places/centraal_station.png').then(ok => { hasStation = ok; if (!ok) map.setFilter('bld-3d', null); }), ...[...names].map(n => loadImg('u/' + n, SPR + n + '.png'))]).then(() => {
-          map.on('click', onTap); map.on('mousemove', onMove); map.on('move', placeMenu); buildTray(); reset(); mapReady = true; requestAnimationFrame(frame); if (wantStart) startLevel(); }); });
+          map.on('click', onTap); map.on('mousemove', onMove); map.on('move', placeMenu); reset(); mapReady = true; requestAnimationFrame(frame); if (wantStart) startLevel(); }); });
       map.on('error', () => { /* a missing tile is not fatal */ });
     }).catch(() => { msgEl.hidden = false; msgEl.textContent = 'The map could not be loaded.'; G.phase = 'poster'; film.hidden = true; poster.hidden = false; setMax(false); });
   }
   // The camera looks at the station front from the city side. Within a few degrees of that, it picks the turn
   // that makes the station and every route fill the space the controls leave free (phones turn further, so the routes run down the screen).
-  function insets() { const top = $('.l1-top').offsetHeight + 64, bottom = $('.l1-bottom').offsetHeight + 12; return { top, bottom, left: 14, right: 14 }; }
+  function insets() { const top = $('.l1-top').offsetHeight + 64, bottom = $('.l1-statusrow').offsetHeight + 96; return { top, bottom, left: 14, right: 14 }; }
   function gameCamera() { const L = G.L, lm = L.data.landmark, face = lm ? (lm.faces + 180) % 360 : 30, tall = portrait(), pitch = tall ? 50 : 56, pad = insets(), cp = Math.cos(pitch * Math.PI / 180), lat = L.data.center[0];
     const aw = Math.max(160, stage.clientWidth - pad.left - pad.right), ah = Math.max(160, stage.clientHeight - pad.top - pad.bottom); let best = null;
     for (let turn = tall ? -10 : -14; turn <= (tall ? 60 : 14); turn += 2) { const b = (face + turn) * Math.PI / 180, cb = Math.cos(b), sb = Math.sin(b); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
@@ -257,13 +267,13 @@
     return { center: L.ll(best.x, -best.n), zoom: clamp(Math.log2(78271.517 * Math.cos(lat * Math.PI / 180) / best.mpp), 13.6, 17.2), bearing: best.bearing, pitch }; }
   function startLevel() { wantStart = false; G.phase = 'play'; film.hidden = true; poster.hidden = true; ui.hidden = false; setMax(true); map.resize(); reset();
     const L = G.L, cam = gameCamera(); map.jumpTo({ center: L.ll(L.front.x, L.front.z), zoom: 16.5, pitch: 64, bearing: cam.bearing }); map.easeTo(Object.assign(cam, { duration: 3200, easing: t => t * t * (3 - 2 * t) }));
-    banner('Hold ' + L.data.ring); setTimeout(() => { if (G.phase === 'play' && G.frozen) status(); }, 3300); }
+    banner('Hold ' + L.data.hold); setTimeout(() => { if (G.phase === 'play' && G.frozen) { status(); heroSay('intro', 9); } }, 2600); }
 
   // ------------------------------------------------------------------ drawing
   const FC = features => ({ type: 'FeatureCollection', features }), pt = (c, p) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: c }, properties: p });
   const lineOf = (L, pts, p) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: pts.map(q => L.ll(q.x, q.z)) }, properties: p });
   const circle = (L, x, z, r, p) => { const ring = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2; ring.push(L.ll(x + Math.cos(a) * r, z + Math.sin(a) * r)); } return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: p }; };
-  function drawStatic() { const L = G.L; if (!map || !L) return; const per = G.next ? G.next.perLane : null, live = [0, 0, 0]; for (const s of L.queue) if (s.rt.kind === 'road') live[s.rt.i]++; for (const e of L.units) if (e.rt.kind === 'road') live[e.rt.i]++;
+  function drawStatic() { const L = G.L; if (!map || !L) return; const per = G.next ? G.next.perLane : null, live = L.lanes.map(() => 0); for (const s of L.queue) if (s.rt.kind === 'road') live[s.rt.i]++; for (const e of L.units) if (e.rt.kind === 'road') live[e.rt.i]++;
     const lanes = L.lanes.map(rt => lineOf(L, rt.pts, { c: '#E23D77', o: (per && per[rt.i]) || live[rt.i] ? 1 : 0.45, icon: 'chev' })); if (L.boat) lanes.push(lineOf(L, L.boat.pts, { c: '#2C8FCB', o: (G.next && G.next.n.boat) || L.units.some(e => e.def.water) ? 1 : 0.4, icon: 'chev-b' }));
     const goals = L.lanes.map(rt => { const g = rt.pts[rt.pts.length - 1], n = per ? per[rt.i] : 0; return pt(L.ll(g.x, g.z), { icon: n ? 'goal-hot' : 'goal', label: rt.goal.toUpperCase() + (n ? '\n' + n + ' COMING' : ''), c: n ? '#C62828' : '#25824A' }); });
     if (!hasStation) goals.push(pt(L.ll(L.front.x, L.front.z), { icon: 'station', label: 'CENTRAAL STATION', c: '#B32A5A' }));
@@ -281,57 +291,64 @@
     for (const l of L.lines) tracers.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [L.ll(l.a[0], l.a[1]), L.ll(l.b[0], l.b[1])] }, properties: {} });
     for (const f of L.fx) { const k = f.life / f.max; if (f.ring) areas.push(circle(L, f.x, f.z, f.r * (1 - k * 0.7), { c: f.c, o: 0.28 * k })); else fx.push(pt(L.ll(f.x, f.z), { c: f.c, r: f.r * (1.7 - k), o: k })); }
     for (const t of L.towers) if (t.type === 'slow') areas.push(circle(L, t.pad.x, t.pad.z, t.range * (0.35 + ((G.t * 0.8 + t.pad.x) % 1) * 0.65), { c: '#8FD8F7', o: t.busy ? 0.2 : 0.08 }));
-    const m = G.menu; if (m) areas.push(circle(L, m.pad.x, m.pad.z, m.tower.range, { c: '#FFFFFF', o: 0.2 })); else if (G.hover && !G.hover.tower) areas.push(circle(L, G.hover.x, G.hover.z, TOWERS[G.sel].range * (G.hover.roof ? 1.15 : 1), { c: '#FFFFFF', o: 0.18 }));
+    const m = G.menu; if (m && m.tower) areas.push(circle(L, m.pad.x, m.pad.z, m.tower.range, { c: '#FFFFFF', o: 0.2 })); else if (m && m.preview) areas.push(circle(L, m.pad.x, m.pad.z, TOWERS[m.preview].range * (m.pad.roof ? 1.15 : 1), { c: '#FFFFFF', o: 0.2 }));
     const set = (id, list) => map.getSource(id).setData(FC(list)); set('units', units); set('bars', bars); set('shots', shots); set('tracers', tracers); set('fx', fx); set('areas', areas);
-    if (padsDirty || G.hover !== draw.lastHover || now - (draw.padT || 0) > 120) { draw.lastHover = G.hover; draw.padT = now; padsDirty = false; const pulse = G.frozen ? 1 + Math.sin(now / 150) * 0.16 : 1 + Math.sin(now / 320) * 0.05, poor = L.cash < TOWERS[G.sel].cost, list = [];
-      if (!G.over) for (const p of L.pads) if (!p.tower) list.push(pt(L.ll(p.x, p.z), { icon: p === G.hover ? 'plus-hot' : poor ? 'plus-dim' : 'plus', k: p === G.hover ? 1.25 : pulse })); set('pads', list); }
+    const open = m && !m.tower ? m.pad : null; if (padsDirty || G.hover !== draw.lastHover || open !== draw.lastOpen || now - (draw.padT || 0) > 120) { draw.lastHover = G.hover; draw.lastOpen = open; draw.padT = now; padsDirty = false; const pulse = G.frozen ? 1 + Math.sin(now / 150) * 0.16 : 1 + Math.sin(now / 320) * 0.05, poor = L.cash < CHEAPEST, list = [];
+      if (!G.over) for (const p of L.pads) if (!p.tower) list.push(pt(L.ll(p.x, p.z), { icon: p === G.hover || p === open ? 'plus-hot' : poor ? 'plus-dim' : 'plus', k: p === open ? 1.35 : p === G.hover ? 1.25 : pulse })); set('pads', list); }
     if (towersDirty) { towersDirty = false; set('towers', L.towers.map(t => pt(L.ll(t.pad.x, t.pad.z), { img: 'u/' + t.def.img, k: 1 + 0.16 * (t.level - 1), off: [0, (foot['u/' + t.def.img] || 9) - 4] }))); }
   }
 
   // ------------------------------------------------------------------ HUD, tray, messages
   let lastHud = '', flash = null, flashT = 0, flashWarn = false, bannerT = 0, lastNext = '';
-  function hud() { const L = G.L; if (!L) return; const s = L.hp + '|' + Math.floor(L.cash) + '|' + G.wave + '|' + G.sel; if (s === lastHud) return; lastHud = s;
+  function hud() { const L = G.L; if (!L) return; const s = L.hp + '|' + Math.floor(L.cash) + '|' + G.wave; if (s === lastHud) return; lastHud = s;
     $('#l1-hp').textContent = Math.round(L.hp) + '%'; $('#l1-hpbar').style.width = L.hp + '%'; $('.l1-hp').classList.toggle('is-low', L.hp < 40); $('#l1-cash').textContent = '$' + Math.floor(L.cash); $('#l1-wave').textContent = Math.max(1, G.wave) + '/' + WAVES.length;
-    for (const b of $('#l1-tray').children) { const t = b.dataset.t; b.classList.toggle('is-sel', t === G.sel); b.classList.toggle('is-poor', L.cash < TOWERS[t].cost); b.setAttribute('aria-checked', t === G.sel); } padsDirty = true; if (G.menu) paintMenu(); }
+    padsDirty = true; if (G.menu) paintMenu(); }
   function status(msg, secs, warn) { if (msg) { flash = msg; flashT = secs || 2.4; flashWarn = !!warn; } const u = G.undo, live = flashT > 0 && flash;
-    statusEl.textContent = live ? flash : G.over ? '' : G.frozen ? 'Tap a + beside a route to place your ' + TOWERS[G.sel].name + '.' : u ? TOWERS[u.type].name + ' placed.' : TOWERS[G.sel].name + ' selected. Tap a + to place it.';
+    const m = G.menu; statusEl.textContent = live ? flash : G.over ? '' : m && !m.tower ? 'Pick a defender for this spot.' : G.frozen ? 'Tap a + to choose what to build there.' : u ? TOWERS[u.type].name + ' placed.' : '';
     statusEl.hidden = !statusEl.textContent; statusEl.classList.toggle('is-warn', !!live && flashWarn); $('#l1-undo').hidden = !u || !!live || G.over; }
   function banner(text) { bannerEl.textContent = text; bannerEl.classList.add('is-on'); bannerT = 3.2; }
   const bubbles = [];
   function say(e, lines, loud) { if (!lines || bubbles.length >= (loud ? 5 : 3)) return; const b = el('span', loud ? 'is-loud' : ''); b.textContent = lines[rnd(lines.length)]; bubblesEl.appendChild(b); bubbles.push({ e, el: b, life: 2, x: e.x, z: e.z, rise: 0 }); }
   function floater(e, text) { if (bubbles.length >= 9) return; const b = el('span', 'is-coin'); b.textContent = text; bubblesEl.appendChild(b); bubbles.push({ e: null, el: b, life: 0.9, x: e.x, z: e.z, rise: 1 }); }
   function updateBubbles(dt) { for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.life -= dt; if (b.life <= 0 || (b.e && b.e.dead)) { b.el.remove(); bubbles.splice(i, 1); continue; } if (b.e) { b.x = b.e.x; b.z = b.e.z; } const p = map.project(G.L.ll(b.x, b.z)), up = b.rise ? 34 + (0.9 - b.life) * 46 : 58; b.el.style.transform = 'translate(-50%,-100%) translate(' + p.x.toFixed(1) + 'px,' + (p.y - up).toFixed(1) + 'px)'; b.el.style.opacity = clamp(b.life * 2.2, 0, 1); } }
-  function buildTray() { const host = $('#l1-tray'); host.textContent = '';
-    for (const t of Object.keys(TOWERS)) { const d = TOWERS[t], b = el('button'); b.type = 'button'; b.dataset.t = t; b.setAttribute('role', 'radio'); b.innerHTML = '<img alt="" draggable="false" src="' + SPR + d.img + '.png"><b>' + d.name + '</b><small>$' + d.cost + '<span> &middot; ' + d.blurb + '</span></small>';
-      b.addEventListener('click', () => { G.sel = t; closeMenu(); lastHud = ''; hud(); flashT = 0; status(); }); host.appendChild(b); } }
+  const heroEl = $('#l1-hero'); let heroT = 0;
+  function heroSay(key, secs) { const H = HEROES[G.hero], line = H && H[key]; if (!line || G.over) return false; const im = $('#l1-heroimg'); if (im.dataset.k !== G.hero) { im.dataset.k = G.hero; im.hidden = false; im.onerror = () => { im.hidden = true; }; im.src = H.img; }
+    $('#l1-heroname').textContent = H.name; $('#l1-heroline').textContent = line; heroEl.hidden = false; heroEl.classList.remove('is-in'); void heroEl.offsetWidth; heroEl.classList.add('is-in'); heroT = secs || 5; return true; }
   function paintNext() { const show = !!G.next && !G.frozen && !G.over; if (nextEl.hidden === show) nextEl.hidden = !show; if (!show) return; const sec = Math.max(0, Math.ceil(G.gap)), key = G.next.w + '|' + sec; if (key === lastNext) return; lastNext = key;
     const tx = $('#l1-nexttext'); tx.textContent = ''; const lead = el('b'); lead.textContent = (G.next.w === WAVES.length ? 'Final wave' : 'Wave ' + G.next.w) + ' in ' + sec + 's'; tx.appendChild(lead);
     for (const k of Object.keys(G.next.n)) { const im = el('img'); im.alt = UNITS[k].name; im.draggable = false; im.src = SPR + UNITS[k].skins[0] + '.png'; tx.append(im, '×' + G.next.n[k]); } $('#l1-nextgo').textContent = 'Start +$' + Math.round(Math.max(0, G.gap) * 2); }
 
-  // one tap builds; tap a defender to upgrade or sell
-  function place(pad) { const L = G.L, def = TOWERS[G.sel]; if (G.over) return; closeMenu(); const t = build(pad, G.sel);
-    if (!t) { status('Not enough tips. ' + def.name + ' costs $' + def.cost + '.', 2.2, true); return; }
-    sfx('build'); L.fx.push({ x: pad.x, z: pad.z, life: 0.4, max: 0.4, c: '#FFFFFF', r: 18 }); if (G.frozen) unfreeze(); G.undo = t; flashT = 0; lastHud = ''; hud(); status(); }
-  function openMenu(t) { G.menu = { tower: t, pad: t.pad }; menuEl.hidden = false; paintMenu(); placeMenu(); }
-  function closeMenu() { if (!G.menu) return; G.menu = null; menuEl.hidden = true; }
-  function paintMenu() { const t = G.menu.tower, up = $('#l1-up'); up.hidden = t.level >= 3; up.innerHTML = '<b>Upgrade</b><small>$' + upCost(t) + '</small>'; up.classList.toggle('is-poor', G.L.cash < upCost(t)); $('#l1-sell').innerHTML = '<b>Sell</b><small>+$' + sellValue(t) + '</small>'; }
-  function placeMenu() { const m = G.menu; if (!m) return; const p = map.project(G.L.ll(m.pad.x, m.pad.z)), w = menuEl.offsetWidth, h = menuEl.offsetHeight, r = mapEl.getBoundingClientRect(), top = $('.l1-top').offsetHeight + 12, above = p.y - h - 70 > top; menuEl.style.transform = 'translate(' + clamp(p.x - w / 2, 8, Math.max(8, r.width - w - 8)).toFixed(1) + 'px,' + (above ? p.y - h - 70 : p.y + 18).toFixed(1) + 'px)'; }
+  // tap a spot, then pick from the menu that opens there; tap a defender to upgrade or sell
+  const CHEAPEST = Math.min(...Object.values(TOWERS).map(d => d.cost));
+  function place(pad, type) { const L = G.L, def = TOWERS[type]; if (G.over || def.lock) return; const t = build(pad, type);
+    if (!t) { status('Not enough tips. ' + def.name + ' costs $' + def.cost + '.', 2.2, true); return; } closeMenu();
+    sfx('build'); L.fx.push({ x: pad.x, z: pad.z, life: 0.4, max: 0.4, c: '#FFFFFF', r: 18 }); if (G.frozen) { unfreeze(); heroSay('first', 4); } G.undo = t; flashT = 0; lastHud = ''; hud(); status(); }
+  function openMenu(pad) { G.menu = { pad, tower: pad.tower || null, preview: null }; menuEl.textContent = ''; menuEl.classList.toggle('is-build', !pad.tower); menuEl.setAttribute('aria-label', pad.tower ? pad.tower.def.name : 'Choose a defender');
+    if (pad.tower) { const up = el('button'), sell = el('button'); up.type = sell.type = 'button'; up.id = 'l1-up'; sell.id = 'l1-sell'; up.addEventListener('click', upgrade); sell.addEventListener('click', sellTower); menuEl.append(up, sell); }
+    else for (const k of Object.keys(TOWERS)) { const d = TOWERS[k], b = el('button'); b.type = 'button'; b.dataset.t = k; b.disabled = !!d.lock;
+      b.innerHTML = '<img alt="" draggable="false" src="' + SPR + d.img + '.png"><b>' + d.name + '</b><small>' + (d.lock ? 'Unlocks in ' + d.lock : d.blurb) + '</small><em>' + (d.lock ? '&#128274;' : '$' + d.cost) + '</em>';
+      b.addEventListener('click', () => place(pad, k)); const pre = on => () => { if (G.menu && G.menu.pad === pad) G.menu.preview = on && !d.lock ? k : null; }; b.addEventListener('pointerenter', pre(true)); b.addEventListener('pointerleave', pre(false)); b.addEventListener('focus', pre(true)); menuEl.appendChild(b); }
+    menuEl.hidden = false; paintMenu(); placeMenu(); flashT = 0; status(); }
+  function closeMenu() { if (!G.menu) return; G.menu = null; menuEl.hidden = true; status(); }
+  function paintMenu() { const m = G.menu, cash = G.L.cash; if (!m.tower) { for (const b of menuEl.children) b.classList.toggle('is-poor', !b.disabled && cash < TOWERS[b.dataset.t].cost); return; }
+    const t = m.tower, up = $('#l1-up'); up.hidden = t.level >= 3; up.innerHTML = '<b>Upgrade</b><small>$' + upCost(t) + '</small>'; up.classList.toggle('is-poor', cash < upCost(t)); $('#l1-sell').innerHTML = '<b>Sell</b><small>+$' + sellValue(t) + '</small>'; }
+  function upgrade() { const m = G.menu; if (!m || !m.tower) return; const t = m.tower, c = upCost(t); if (G.L.cash < c) { status('Not enough tips to upgrade.', 2, true); return; } G.L.cash -= c; t.spent += c; t.level++; t.dmgK = 1 + 0.5 * (t.level - 1); t.range *= 1.08; towersDirty = true; sfx('build'); lastHud = ''; hud(); }
+  function sellTower() { const m = G.menu; if (!m || !m.tower) return; G.L.cash += sellValue(m.tower); if (G.undo === m.tower) G.undo = null; removeTower(m.tower); closeMenu(); sfx('coin'); lastHud = ''; hud(); status(); }
+  function placeMenu() { const m = G.menu; if (!m) return; const p = map.project(G.L.ll(m.pad.x, m.pad.z)), w = menuEl.offsetWidth, h = menuEl.offsetHeight, r = mapEl.getBoundingClientRect(), top = $('.l1-top').offsetHeight + 12, lift = m.tower ? 70 : 30, above = p.y - h - lift > top; menuEl.style.transform = 'translate(' + clamp(p.x - w / 2, 8, Math.max(8, r.width - w - 8)).toFixed(1) + 'px,' + (above ? p.y - h - lift : p.y + 26).toFixed(1) + 'px)'; }
   const near = (list, pos, point, slop) => { const out = []; for (const o of list) { const p = map.project(pos(o)), d = Math.hypot(p.x - point.x, p.y - point.y); if (d < slop) out.push({ o, d }); } return out.sort((a, b) => a.d - b.d); };
   const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   function onTap(e) { const L = G.L; if (G.phase !== 'play' || G.over) return; audio(); const slop = coarse ? 36 : 28;
     const c = near(L.pads.filter(p => !p.tower), p => L.ll(p.x, p.z), e.point, slop), t = near(L.towers, t => L.ll(t.pad.x, t.pad.z), { x: e.point.x, y: e.point.y + 18 }, slop + 8);
-    if (t.length && (!c.length || t[0].d <= c[0].d)) { if (G.menu && G.menu.tower === t[0].o) closeMenu(); else openMenu(t[0].o); return; }
+    if (t.length && (!c.length || t[0].d <= c[0].d)) { if (G.menu && G.menu.tower === t[0].o) closeMenu(); else openMenu(t[0].o.pad); return; }
     if (c.length > 1 && c[1].d - c[0].d < 10) { map.easeTo({ center: e.lngLat, zoom: map.getZoom() + 1, duration: 350 }); status('Zoomed in. Tap the + you want.'); return; }
-    if (c.length) { place(c[0].o); return; } closeMenu(); }
+    if (c.length) { if (G.menu && G.menu.pad === c[0].o) closeMenu(); else { openMenu(c[0].o); sfx('pop'); } return; } closeMenu(); }
   function onMove(e) { if (coarse || G.phase !== 'play') return; const L = G.L, c = near(L.pads.filter(p => !p.tower), p => L.ll(p.x, p.z), e.point, 26); const h = c.length ? c[0].o : null; if (h !== G.hover) { G.hover = h; mapEl.style.cursor = h ? 'pointer' : ''; } }
   $('#l1-undo').addEventListener('click', () => { const t = G.undo; if (!t || !t.pad.tower) return; G.L.cash += t.spent; removeTower(t); G.undo = null; lastHud = ''; hud(); status(); });
-  $('#l1-up').addEventListener('click', () => { const m = G.menu; if (!m) return; const t = m.tower, c = upCost(t); if (G.L.cash < c) { status('Not enough tips to upgrade.', 2, true); return; } G.L.cash -= c; t.spent += c; t.level++; t.dmgK = 1 + 0.5 * (t.level - 1); t.range *= 1.08; towersDirty = true; sfx('build'); lastHud = ''; hud(); });
-  $('#l1-sell').addEventListener('click', () => { const m = G.menu; if (!m) return; G.L.cash += sellValue(m.tower); if (G.undo === m.tower) G.undo = null; removeTower(m.tower); closeMenu(); sfx('coin'); lastHud = ''; hud(); status(); });
   $('#l1-nextgo').addEventListener('click', () => startWave(true));
   $('#l1-again').addEventListener('click', () => { reset(); map.easeTo(Object.assign(gameCamera(), { duration: 700 })); });
   $('#l1-rewatch').addEventListener('click', playFilm);
   $('#l1-speed').addEventListener('click', e => { G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 3 : 1; e.currentTarget.innerHTML = G.speed + '&times;'; });
-  $('#l1-snd').addEventListener('click', e => { sndOn = !sndOn; if (sndOn) audio(); video.muted = !sndOn; e.currentTarget.textContent = sndOn ? 'Sound' : 'Muted'; e.currentTarget.setAttribute('aria-pressed', sndOn); });
+  $('#l1-snd').addEventListener('click', e => { sndOn = !sndOn; if (sndOn) audio(); video.muted = !sndOn; e.currentTarget.lastChild.textContent = sndOn ? 'Sound' : 'Muted'; e.currentTarget.setAttribute('aria-pressed', sndOn); e.currentTarget.setAttribute('aria-label', sndOn ? 'Sound on' : 'Sound off'); });
   $('#l1-exit').addEventListener('click', () => { G.phase = 'poster'; ui.hidden = true; film.hidden = true; poster.hidden = false; setMax(false); });
   window.addEventListener('resize', () => { if (map && G.phase === 'play') { map.resize(); } });
 
@@ -340,7 +357,7 @@
   function frame(now) { requestAnimationFrame(frame); if (!map || G.phase !== 'play') { last = now; return; } const raw = Math.min(0.3, (now - last) / 1000 || 0); last = now; const dt = raw * G.speed; // a slow phone drops frames, not game speed
     for (let i = 0, n = Math.max(1, Math.ceil(dt / 0.04)); i < n; i++) step(dt / n);
     draw(now); updateBubbles(raw); paintNext(); hud(); if (G.menu) placeMenu();
-    if (flashT > 0) { flashT -= raw; if (flashT <= 0) status(); } if (bannerT > 0) { bannerT -= raw; if (bannerT <= 0) bannerEl.classList.remove('is-on'); }
+    if (flashT > 0) { flashT -= raw; if (flashT <= 0) status(); } if (bannerT > 0) { bannerT -= raw; if (bannerT <= 0) bannerEl.classList.remove('is-on'); } if (heroT > 0) { heroT -= raw; if (heroT <= 0) heroEl.hidden = true; }
     statT += raw; if (statT > 0.5) { statT = 0; drawStatic(); } }
-  window.TouristSeason = { G, play: playFilm, skip: endFilm, get map() { return map; }, TOWERS, UNITS, WAVES };
+  window.TouristSeason = { G, play: playFilm, skip: endFilm, get map() { return map; }, TOWERS, UNITS, WAVES, HEROES, setHero(k) { if (HEROES[k]) { G.hero = k; if (G.phase === 'play' && !G.over) heroSay(G.frozen ? 'intro' : 'first', 6); const sub = stage.querySelector('.l1-sub'); if (sub) sub.textContent = 'The 09:14 just pulled in. Hold the station square. Narrated by ' + HEROES[k].name + '.'; } } };
 })();

@@ -1,0 +1,60 @@
+{
+  "slug": "singel",
+  "label": "The Singel",
+  "start": {
+    "name": "Centraal Station",
+    "ll": [4.90005,
+      52.37795
+    ]
+  },
+  "landmark": {
+    "name": "Amsterdam Centraal",
+    "ll": [4.9003,
+      52.3791
+    ]
+  },
+  "lanes": [
+    {
+      "id": "torensluis",
+      "goal": "Torensluis",
+      "ll": [
+        4.8894,
+        52.37455
+      ],
+      "cost": "foot"
+    },
+    {
+      "id": "haarlemmersluis",
+      "goal": "Haarlemmersluis",
+      "ll": [
+        4.89444,
+        52.37909
+      ],
+      "cost": "street"
+    },
+    {
+      "id": "raadhuisstraat",
+      "goal": "Raadhuisstraat",
+      "ll": [
+        4.88885,
+        52.37327
+      ],
+      "via": [
+        [
+          4.8932,
+          52.3731
+        ]
+      ],
+      "cost": "main"
+    }
+  ],
+  "boat": {
+    "from": [4.8975,
+      52.3787
+    ],
+    "to": [4.88885,
+      52.37327
+    ]
+  },
+  "hold": "the Singel"
+}

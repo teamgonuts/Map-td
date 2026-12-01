@@ -15,10 +15,11 @@
 - Design decisions should be grounded in the market benchmark (`docs/research/td-benchmark.md`); keep it updated when new evidence arrives.
 - **It must be an actual map** (owner, round 4): a continuous, zoomable, pannable map of the city, not an isolated disc. Both houses are on the same map and the player can see either or both. The rest of the city loads as you move.
 - **Top-down by default**, so buildings never hide units. A tilted 3D view is optional.
-- **Building must be snappy:** one tap to place. The owner rejected tap-menu-confirm as too many clicks.
+- **Building: tap the spot, then choose** (owner, round 8, replaces the round 4 one-tap rule): tapping a build spot opens a menu at that spot with what can be built there; tapping a choice builds it. No tray, no confirm step. The round 6 house-to-house sample still has the older always-selected tray.
 - **It must look like the place, in the toy style** (owner, round 6): the owner disliked the realistic "Amsterdam colours" palette and asked for the toy colours of the first sample back, seen top-down, with the houses in the colours of the city (Amsterdam brick). Building character is chosen per city; the ground, water and street colours stay toy.
 - **Instantly playable** (owner, round 7): the game must be playable in a few taps and hook at once. It opens on a campaign level, not an address form: Level 1 is Amsterdam Centraal Station, introduced by a 15 second Blender-animated film of the cast arriving (realistic set, synthesised sound, the station front as it is today), and the job is to defend the first canal ring. Entering an address is optional and comes later. Campaign levels use the tilted 3D view.
 - **Units march from one house to the other** (owner, round 6): everything that attacks a house sets off from the opponent's house and travels the real route between them. Nothing appears at the edge of a zone.
+- **Story-driven and specific to Amsterdam** (owner, round 8): the player is a named character defending the city, the campaign moves through real places with their real culture and history, the crowd breaks out further each level and the map pulls back with it. Level 1 is a short intro on the station square with only a few build spots. The owner suggested De Wallen as Level 2. Who the character is and the shape of the campaign are pending decisions 0a and 0b.
 
 ## Concept
 
@@ -42,7 +43,12 @@ Two players each enter a street address. Each address becomes a 400 m diorama of
 - **Readability:** every unit and defender sits on a round token (white, coloured ring) so it reads on any palette from straight above; health bars sit under the token.
 - **To do for canal houses in 3D view:** MapLibre extrusions are plain boxes. Replace them near the houses with a three.js layer that gives narrow lots gabled fronts (step, neck and bell gables), brick walls with white trim, and dark roofs.
 
-## Campaign levels (round 7, implemented as Level 1 in the prototype)
+## Campaign levels (round 7; Level 1 reshaped and the story added in round 8)
+
+- **Level 1 is now the station square** (`tools/levels/centraal.json`): two real streets off the square, the Damrak and the Zeedijk, five build spots (`pads.max` in the spec thins them), four waves, about two minutes. Herring Cart, Stroopwafel Stand and Bike Bell are available; the Cheese Catapult is shown locked. The Zeedijk is the way into De Wallen, so the level ends pointing at Level 2. The round 7 level described below (three bridges over the Singel, boats, six waves) is kept as `tools/levels/singel.json` / `poc/maps/level-singel.json` for later in the campaign.
+- **Build menu:** tap a + and a menu opens at the spot with each defender's picture, one line on what it does, and its price. Tap one to build; Undo refunds. Tapping a defender opens Upgrade and Sell.
+- **Narrator:** a character introduces the level and reacts to waves, leaks, the win and the loss. `HEROES` in `poc/level1.js` holds the lines for all four candidates so the owner can hear each (`window.TouristSeason.setHero`). The film does not yet show the character.
+- **Story (proposed, pending the owner's picks):** premise: Amsterdam has been defended for 750 years by walls, water and the civic guard of the Night Watch; now the invaders arrive by train. Hero candidates: Captain of the Day Watch (recommended; `tools/blender/packs/tourist_heroes.py`), Oma Truus, Kapitein Henk on his houseboat, the Heron. Campaign shapes: The Breakout (recommended; station square, De Wallen, Dam Square, the Singel, Nine Streets and Jordaan, the canal ring, Museumplein, the night shift, King's Day), The Rings (fall back through the city's historical defence lines out to the Defence Line of Amsterdam), A Year in Amsterdam (levels are dates). House against house opens after Level 3. Level scores are the three crosses of the city arms. De Wallen is shown as the old neighbourhood it is; nothing explicit.
 
 - **Data:** `tools/levels/<slug>.json` names a landmark, a start point, goal points and an optional boat route. `tools/bake-level.mjs` (shares `tools/lib/tilegraph.mjs` with `bake-link`) routes each lane over the real street graph, routes boats over the waterway graph, places build spots beside the lanes and on the quays (never on water or in a street), and fits an oriented box to the landmark building so the game knows where its front is. Output: `poc/maps/level-<slug>.json`. `tests/level.test.ts` checks it.
 - **Level 1, Centraal Station:** visitors leave the station and walk to three real bridges over the Singel, the first canal ring (Torensluis via the Nieuwendijk, Haarlemmersluis via Prins Hendrikkade, Raadhuisstraat via the Damrak and Dam). Boats sail the Singel itself; gulls fly straight. Six waves; a visitor who crosses a bridge costs peace and quiet. Routes open one at a time so the first wave is simple.
@@ -53,6 +59,8 @@ Two players each enter a street address. Each address becomes a 400 m diorama of
 - **Station on the map:** the same Blender model, rendered square-on from 35 degrees as a sprite (`assets/sprites/places/centraal_station.png`), stands in for the map's own grey blocks, which the level bake hides by feature id (`landmark.hide`, `keep`, `cover`). It is a flat picture facing the camera, so it only reads right from the front; a true 3D model in the map is the follow-up.
 
 ## Controls and onboarding (round 4 supersedes the two-tap scheme below where they differ)
+
+**Round 8, Level 1:** tap a spot, a menu opens there, tap a choice (see Campaign levels). The scheme below is the round 4 one and still describes the house-to-house sample.
 
 **Round 4 scheme, as implemented:**
 - A defender is always selected in the bottom tray. Tapping a + builds it immediately. An Undo button gives a full refund; selling is also a full refund until the next wave starts, 70% after.
@@ -149,7 +157,9 @@ Smaller choices:
 
 | # | Question | Recommendation | Owner pick |
 |---|---|---|---|
-| 6 | After Level 1 | Decided by the owner: the game opens on a campaign level with no address needed. Open: where the campaign goes next. Recommendation: an Amsterdam campaign that unlocks house against house after Level 3 (alternatives: a station in every city; your own street straight after Level 1) | pending |
+| 0a | Who you play | Captain of the Day Watch / Oma Truus / Kapitein Henk / the Heron | Captain of the Day Watch | pending |
+| 0b | Shape of the campaign | The Breakout / The Rings / A Year in Amsterdam | The Breakout | pending |
+| 6 | After Level 1 | Decided by the owner (round 8): a story-driven Amsterdam campaign. Open: how levels are introduced (a film per act with stills per level, recommended; a film for every level; no more films) | Amsterdam campaign |
 | 6b | Houses far apart | Decided by the owner: one real map, units march the real route from house to house. Open: what to do beyond walking distance. Recommendation: march the whole way up to about 10 km, otherwise cross by coach or plane in a straight line and walk the real streets from the nearest main road (alternatives: always march the full route; same city only) | pending |
 | 7 | Match format | Real time, 8-minute cap, sudden death | pending |
 | 8 | Uneven maps | Home Field handicap from bot matches | pending |
