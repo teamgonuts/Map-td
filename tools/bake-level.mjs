@@ -52,7 +52,19 @@ if (piece.length) { const P = piece.flatMap(b => b.rings.flat()); let best = nul
   const { c, s } = best, at = (u, v) => [u * c - v * s, u * s + v * c], long = best.u1 - best.u0 >= best.v1 - best.v0, st = M(spec.start.ll);
   const sides = long ? [[at((best.u0 + best.u1) / 2, best.v0), at((best.u0 + best.u1) / 2, best.v1)], best.u1 - best.u0, best.v1 - best.v0] : [[at(best.u0, (best.v0 + best.v1) / 2), at(best.u1, (best.v0 + best.v1) / 2)], best.v1 - best.v0, best.u1 - best.u0];
   const [mids, width, depth] = sides, front = Math.hypot(mids[0][0] - st[0], mids[0][1] - st[1]) < Math.hypot(mids[1][0] - st[0], mids[1][1] - st[1]) ? 0 : 1, f = mids[front], back = mids[1 - front];
-  landmark = { name: spec.landmark.name, front: toLL(f[0], f[1]), width: Math.round(width), depth: Math.round(depth), faces: Math.round((Math.atan2(f[0] - back[0], f[1] - back[1]) * 180 / Math.PI + 360) % 360) }; }
+  landmark = { name: spec.landmark.name, front: toLL(f[0], f[1]), width: Math.round(width), depth: Math.round(depth), faces: Math.round((Math.atan2(f[0] - back[0], f[1] - back[1]) * 180 / Math.PI + 360) % 360),
+    // The map's own blocks for this building, so the game can draw its own model in their place. The tiles merge
+    // every building of one height and colour into a single feature, so a feature can only be hidden whole, by id:
+    // `hide` lists the features that are mostly this building, `keep` hands back their pieces that stand elsewhere,
+    // and `cover` is the footprint to paint over the low roofs that share a feature with half the city.
+    ...(() => { const inBox = r => { const bb = bbox([r]), x = (bb[0] + bb[2]) / 2, y = (bb[1] + bb[3]) / 2, u = x * c + y * s, v = -x * s + y * c; return u > best.u0 - 5 && u < best.u1 + 5 && v > best.v0 - 5 && v < best.v1 + 5; };
+      const area = r => { let a = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; }, ll = r => r.map(q => toLL(q[0], q[1]));
+      const hide = new Set(), keep = [], cover = [], seen = new Set(), once = r => { const k = r.slice(0, 3).map(q => q.map(Math.round)).join(';'); if (seen.has(k)) return false; seen.add(k); return true; };
+      for (const b of blds) { if (b.id == null) continue; const polys = []; for (const r of b.rings) { if (area(r) < 0 || !polys.length) polys.push([r]); else polys[polys.length - 1].push(r); } // outer rings run clockwise with north up; holes follow their outer ring
+        const inside = polys.filter(p => inBox(p[0])), outside = polys.filter(p => !inBox(p[0])); if (!inside.length) continue;
+        for (const p of inside) if (-area(p[0]) > 2000 && once(p[0])) cover.push(ll(p[0]));
+        if (outside.length > 15) continue; hide.add(b.id); for (const p of outside) if (once(p[0])) keep.push({ h: b.h || 10, rings: p.map(ll) }); }
+      return { hide: [...hide].sort((p, q) => p - q), keep, cover }; })() }; }
 
 const out = { slug, label: spec.label, ring: spec.ring, center: [+lat0.toFixed(6), +lon0.toFixed(6)], tiles: tiles.version, attribution: 'OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors',
   start: { name: spec.start.name, ll: toLL(g.nodes[startNode].x, g.nodes[startNode].y) }, landmark,

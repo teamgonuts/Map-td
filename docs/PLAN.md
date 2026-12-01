@@ -50,6 +50,7 @@ Two players each enter a street address. Each address becomes a 400 m diorama of
 - **Flow (`poc/level1.js`):** poster with one Play button -> film (`poc/media/centraal_arrival.mp4`, captions and title are HTML, Skip button, four-still fallback if video cannot play) -> the camera pulls back from the station front to the level -> frozen until the first defender is placed (20 s cap). The map loads while the film plays.
 - **3D view:** MapLibre pitch 50 to 56 degrees, building extrusions at 0.6 height so streets stay visible, routes drawn over the buildings, every piece a billboard sprite standing on a flat round base. The camera turn is chosen per screen shape so the station and all routes fill the free space. The station itself is a sprite rendered from the Blender model (`assets/sprites/places/centraal_station.png`) placed at the real front of the building.
 - **Film:** `tools/blender/cutscene/centraal_arrival.py` (Cycles, CPU) and `tools/audio/centraal_arrival_sfx.py` (synthesised track). No text or logos baked into the picture.
+- **Station on the map:** the same Blender model, rendered square-on from 35 degrees as a sprite (`assets/sprites/places/centraal_station.png`), stands in for the map's own grey blocks, which the level bake hides by feature id (`landmark.hide`, `keep`, `cover`). It is a flat picture facing the camera, so it only reads right from the front; a true 3D model in the map is the follow-up.
 
 ## Controls and onboarding (round 4 supersedes the two-tap scheme below where they differ)
 

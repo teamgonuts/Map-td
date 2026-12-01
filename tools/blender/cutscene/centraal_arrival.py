@@ -17,7 +17,10 @@ Shots (24 fps, frames 0..359):   1  0.0- 4.5 s  the train glides into the shed
                                  3  8.5-15.0 s  the station front, the horde, the herring cart
 World: metres, +X east, +Y north, +Z up. The station front faces south (-Y); its frontmost face (the towers) is
 the plane y = 0, which is also the origin of the exported model. No titles, logos or operator names are baked in.
-Frames go to --out (default: $CUTSCENE_OUT or <tmp>/centraal_cutscene); rendering is resumable.
+Frames go to --out (default: $CUTSCENE_OUT or <tmp>/centraal_cutscene); rendering is resumable (frames that exist
+are skipped). Budget on 4 CPU cores: 960x540, 12/16/24 samples per shot with OpenImageDenoise, about 9-13 s a frame,
+51 minutes for the film. Shot 2 has a locked-off camera and toys on twos, so only every second frame is rendered.
+The sound is tools/audio/centraal_arrival_sfx.py; `encode --audio` muxes it.
 """
 import argparse
 import math
@@ -43,10 +46,11 @@ GLB_PATH = os.path.join(ROOT, "assets", "models", "places", "centraal_station.gl
 SPRITE_PATH = os.path.join(ROOT, "assets", "sprites", "places", "centraal_station.png")
 
 FPS = 24
+_CAST = {}  # joined cast meshes of the scene being built
 SIZE = (960, 540)
 SHOTS = {1: (0, 108), 2: (108, 204), 3: (204, 360)}  # [first, last) global frames
 TOTAL = 360
-SAMPLES = {1: 20, 2: 20, 3: 16}
+SAMPLES = {1: 12, 2: 16, 3: 24}
 ARC = 10  # segments in a round arch
 
 # Sprite contract (see `assets`): orthographic, square on, 35 degrees above the horizon, 340 m wide.
@@ -235,6 +239,8 @@ def base_mat(name, flat, rough=0.6, metal=0.0, emit=0.0):
     if emit:
         bsdf.inputs["Emission Color"].default_value = srgb(flat)
         bsdf.inputs["Emission Strength"].default_value = emit
+        if name not in LIGHTS:
+            m.cycles.emission_sampling = "NONE"  # glows, but is not worth sampling as a light
     m.diffuse_color = srgb(flat)
     return m, nt, bsdf
 
@@ -262,7 +268,7 @@ def _darken(nt, col, noise, amount):
 
 def _m_brick():
     m, nt, b = base_mat("brick", "#8C4632", 0.85)
-    _set(b.inputs["Base Color"], bricks(nt, world_uv(nt), "#964B34", "#7C3A2A", "#B4A088", 0.62, 0.21, 0.022))
+    _set(b.inputs["Base Color"], bricks(nt, world_uv(nt), "#8A412E", "#6F3226", "#A8937C", 0.62, 0.21, 0.022))
     return m
 
 
@@ -442,23 +448,32 @@ def _m_shaft():
     nt.nodes.clear()
     uv = node(nt, "ShaderNodeTexCoord").outputs["UV"]
     sep = node(nt, "ShaderNodeSeparateXYZ", Vector=uv)
-    # u: across the strip (soft edges), v: 1 at the glass, 0 at the floor
+    # u: across the strip, v: 1 at the glass, 0 at the floor. Streaks run along the sun's path.
+    pos = node(nt, "ShaderNodeSeparateXYZ", Vector=node(nt, "ShaderNodeNewGeometry").outputs["Position"])
+    seed = node(nt, "ShaderNodeMath", {"operation": "MULTIPLY"})
+    _set(seed.inputs[0], pos.outputs["X"])
+    seed.inputs[1].default_value = 0.731
+    across = node(nt, "ShaderNodeMath", {"operation": "MULTIPLY"})
+    _set(across.inputs[0], sep.outputs["X"])
+    across.inputs[1].default_value = 3.2
+    streak = node(nt, "ShaderNodeTexNoise", Scale=1.0, Detail=1.0,
+                  Vector=node(nt, "ShaderNodeCombineXYZ", X=across.outputs[0], Y=seed.outputs[0]).outputs[0])
+    beams = node(nt, "ShaderNodeMapRange", {"interpolation_type": "SMOOTHSTEP"}, Value=streak.outputs[0])
+    beams.inputs["From Min"].default_value, beams.inputs["From Max"].default_value = 0.36, 0.72
     edge = node(nt, "ShaderNodeMath", {"operation": "PINGPONG"})
     _set(edge.inputs[0], sep.outputs["X"])
-    edge.inputs[1].default_value = 0.25
+    edge.inputs[1].default_value = 0.5
     soft = node(nt, "ShaderNodeMapRange", {"interpolation_type": "SMOOTHSTEP"}, Value=edge.outputs[0])
-    soft.inputs["From Min"].default_value, soft.inputs["From Max"].default_value = 0.03, 0.2
+    soft.inputs["From Min"].default_value, soft.inputs["From Max"].default_value = 0.0, 0.12
     fade = node(nt, "ShaderNodeMapRange", Value=sep.outputs["Y"])
     fade.inputs["From Min"].default_value, fade.inputs["From Max"].default_value = 0.0, 1.0
-    fade.inputs["To Min"].default_value, fade.inputs["To Max"].default_value = 0.35, 1.0
-    dust = node(nt, "ShaderNodeTexNoise", Vector=node(nt, "ShaderNodeNewGeometry").outputs["Position"], Scale=0.35,
-                Detail=2.0)
+    fade.inputs["To Min"].default_value, fade.inputs["To Max"].default_value = 0.25, 1.0
     k = node(nt, "ShaderNodeMath", {"operation": "MULTIPLY"})
     _set(k.inputs[0], soft.outputs[0])
     _set(k.inputs[1], fade.outputs[0])
     k2 = node(nt, "ShaderNodeMath", {"operation": "MULTIPLY"})
     _set(k2.inputs[0], k.outputs[0])
-    _set(k2.inputs[1], dust.outputs[0])
+    _set(k2.inputs[1], beams.outputs[0])
     near = node(nt, "ShaderNodeMapRange", {"interpolation_type": "SMOOTHSTEP"},
                 Value=node(nt, "ShaderNodeCameraData").outputs["View Distance"])
     near.inputs["From Min"].default_value, near.inputs["From Max"].default_value = 5.0, 18.0
@@ -476,8 +491,9 @@ def _m_shaft():
     return m
 
 
+LIGHTS = {"vestibule_light"}  # emissive materials that really light the scene
 HALL_GLASS = [(40.0, 66.0), (82.0, 98.0), (114.0, 140.0)]  # glazed strips of the hall roof, degrees around the arch
-SHAFT_STRENGTH = 0.5
+SHAFT_STRENGTH = 0.8
 
 # name -> (flat colour, roughness, metallic, emission) or a factory
 MATERIALS = {
@@ -507,6 +523,7 @@ MATERIALS = {
     "train_dark": ("#26282C", 0.6, 0.0, 0.0),
     "train_floor": ("#4A4D52", 0.7, 0.0, 0.0),
     "lamp_warm": ("#FFE2B0", 0.5, 0.0, 9.0),
+    "vestibule_light": ("#FFE2B0", 0.5, 0.0, 14.0),
     "lamp_white": ("#FFFFFF", 0.5, 0.0, 14.0),
     "amber": ("#FF9A1F", 0.5, 0.0, 3.0),
     "sign_blue": ("#1F4FA8", 0.45, 0.0, 0.15),
@@ -1091,6 +1108,13 @@ def build_plaza(col):
                 mb.box("steel", (cx + s * hw - 0.03, yy - 0.03, 0.25), (cx + s * hw + 0.03, yy + 0.03, 1.05))
         for yy in (-112.0, -100.0, -88.0):
             mb.box("quay", (cx - hw + 1, yy - 0.6, -3.0), (cx + hw - 1, yy + 0.6, -0.7))
+    # the road along the far bank, with its own tram tracks
+    mb.box("asphalt", (-600, -148.0, 0.0), (600, -138.0, 0.006))
+    for yy in (-148.0, -138.0):
+        mb.box("concrete", (-600, yy - 0.2, 0.0), (600, yy + 0.2, 0.05))
+    for ty in (-141.0, -145.0):
+        for s in (-1, 1):
+            mb.box("rail", (-600, ty + s * 0.72 - 0.04, 0.0), (600, ty + s * 0.72 + 0.04, 0.012))
     # tram tracks along the south side of the square, a stop either side of the middle
     for ty in TRAM_Y:
         mb.box("concrete", (-600, ty - 1.25, 0.0), (600, ty + 1.25, 0.012))
@@ -1161,6 +1185,7 @@ def build_plaza(col):
 
 def reset_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    _CAST.clear()
     scene = bpy.context.scene
     r, c = scene.render, scene.cycles
     r.engine = "CYCLES"
@@ -1219,7 +1244,7 @@ def world_nodes(scene):
     return nt
 
 
-def exterior_light(scene, sky_strength=1.0, sun_energy=5.0):
+def exterior_light(scene, sky_strength=0.7, sun_energy=7.5):
     """Warm late-afternoon sun from the south-west, a clear sky with a few soft clouds."""
     nt = world_nodes(scene)
     view = node(nt, "ShaderNodeNewGeometry").outputs["Incoming"]
@@ -1229,7 +1254,7 @@ def exterior_light(scene, sky_strength=1.0, sun_energy=5.0):
     height = node(nt, "ShaderNodeMath", {"operation": "POWER"})
     _set(height.inputs[0], up.outputs[0])
     height.inputs[1].default_value = 0.55
-    sky = mix(nt, height.outputs[0], (1.05, 0.86, 0.66), (0.20, 0.40, 0.82))
+    sky = mix(nt, height.outputs[0], (0.66, 0.76, 0.95), (0.10, 0.27, 0.80))
     # clouds: noise on the dome, flattened towards the horizon
     den = node(nt, "ShaderNodeMath", {"operation": "ADD"})
     _set(den.inputs[0], up.outputs[0])
@@ -1241,7 +1266,7 @@ def exterior_light(scene, sky_strength=1.0, sun_energy=5.0):
     cover = node(nt, "ShaderNodeMapRange", {"interpolation_type": "SMOOTHSTEP"}, Value=puff.outputs[0])
     cover.inputs["From Min"].default_value, cover.inputs["From Max"].default_value = 0.55, 0.78
     cover.inputs["To Min"].default_value, cover.inputs["To Max"].default_value = 0.0, 0.85
-    col = mix(nt, cover.outputs[0], sky, (1.5, 1.22, 1.0))
+    col = mix(nt, cover.outputs[0], sky, (1.7, 1.42, 1.15))
     bg = node(nt, "ShaderNodeBackground", Color=col, Strength=sky_strength)
     nt.links.new(bg.outputs[0], nt.nodes.new("ShaderNodeOutputWorld").inputs[0])
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
@@ -1471,7 +1496,7 @@ def build_shafts(col):
     per_bay = 1
     k = HALL_X0
     while k < HALL_X1 - 1:
-        for lo, hi in HALL_GLASS[1:]:
+        for lo, hi in HALL_GLASS[1:] if -20 <= k < 116 else ():
             (ya, za), (yb, zb) = hall_pt(lo, 1.3), hall_pt(hi, 1.3)
             for j in range(per_bay):
                 x = k + 0.9 + (RIB_STEP - 1.8) * (j + 0.5) / per_bay
@@ -1553,7 +1578,7 @@ def build_car(col, cab):
                 mb.box("train_dark", (d - DOOR_W / 2, y - 0.02, DOOR_H), (d + DOOR_W / 2, y + 0.3, DOOR_H + 0.07))
                 mb.box("white_line", (d - DOOR_W / 2, y - 0.03, -0.06), (d + DOOR_W / 2, y + 0.25, 0.0))
     for d in DOORS:  # vestibules: a lit ceiling, the far wall
-        mb.box("lamp_warm", (d - 0.75, -0.9, DOOR_H + 0.3), (d + 0.75, 0.9, DOOR_H + 0.34))
+        mb.box("vestibule_light" if cab else "lamp_warm", (d - 0.75, -0.9, DOOR_H + 0.3), (d + 0.75, 0.9, DOOR_H + 0.34))
         mb.box("train_grey", (d - 1.6, 1.38, 0.0), (d + 1.6, 1.44, DOOR_H + 0.3))
     mb.box("train_floor", (x_body + 0.1, -1.44, -0.06), (CAR_LEN - 0.05, 1.44, 0.0))
     mb.box("train_grey", (x_body + 1.0, -0.75, 3.74), (CAR_LEN - 0.6, 0.75, 3.86))
@@ -1605,16 +1630,644 @@ def build_train(col, cars=4):
 def interior_light(scene):
     """Sun through the glazed strips, soft daylight from above, bright sky beyond the open end."""
     nt = world_nodes(scene)
-    bg = node(nt, "ShaderNodeBackground", Color=(0.78, 0.88, 1.0, 1), Strength=2.4)
+    bg = node(nt, "ShaderNodeBackground", Color=(0.78, 0.88, 1.0, 1), Strength=1.35)
     nt.links.new(bg.outputs[0], nt.nodes.new("ShaderNodeOutputWorld").inputs[0])
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
-    sun.data.energy, sun.data.color, sun.data.angle = 9.0, (1.0, 0.84, 0.62), math.radians(1.5)
+    sun.data.energy, sun.data.color, sun.data.angle = 13.0, (1.0, 0.82, 0.58), math.radians(1.5)
     sun.rotation_euler = RAY.to_track_quat("-Z", "Y").to_euler()
     scene.collection.objects.link(sun)
     fill = bpy.data.objects.new("fill", bpy.data.lights.new("fill", "AREA"))
     fill.data.shape, fill.data.size, fill.data.size_y = "RECTANGLE", HALL_X1 - HALL_X0, 34.0
-    fill.data.energy, fill.data.color = 16000.0, (0.86, 0.93, 1.0)
+    fill.data.energy, fill.data.color = 9000.0, (0.86, 0.93, 1.0)
     fill.location = ((HALL_X0 + HALL_X1) / 2, 0, 19.0)
     fill.visible_camera = False
     scene.collection.objects.link(fill)
     return sun
+
+
+# --------------------------------------------------------------------------
+# The cast: the game's own models, moved like stop-motion toys (no rigs)
+# --------------------------------------------------------------------------
+
+
+
+def cast_mesh(slug):
+    """One joined mesh per cast model (Blender Z up, facing -Y, origin on the ground), cached per scene."""
+    if slug in _CAST:
+        return _CAST[slug]
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(CAST_DIR, slug + ".glb"))
+    objs = [o for o in bpy.data.objects if o not in before]
+    bpy.context.view_layer.update()
+    meshes = [o for o in objs if o.type == "MESH"]
+    doomed = [o.name for o in objs]
+    for o in meshes:
+        mw = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = mw
+    with bpy.context.temp_override(active_object=meshes[0], object=meshes[0], selected_objects=meshes,
+                                   selected_editable_objects=meshes):
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        if len(meshes) > 1:
+            bpy.ops.object.join()
+    me = meshes[0].data
+    me.name = "cast_" + slug
+    me.use_fake_user = True
+    for name in doomed:
+        if name in bpy.data.objects:
+            bpy.data.objects.remove(bpy.data.objects[name])
+    _CAST[slug] = me
+    return me
+
+
+def cast(slug, col, scale=1.0):
+    ob = bpy.data.objects.new(slug, cast_mesh(slug))
+    ob.rotation_mode = "XYZ"
+    ob.scale = (scale,) * 3
+    col.objects.link(ob)
+    return ob
+
+
+def cast_parts(slug, col):
+    """The model with its parts kept apart (for the gull's wings). Returns (root, {name: object})."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(CAST_DIR, slug + ".glb"))
+    objs = [o for o in bpy.data.objects if o not in before]
+    root = next(o for o in objs if o.parent is None)
+    for o in objs:
+        o.rotation_mode = "XYZ"
+        for c in o.users_collection:
+            c.objects.unlink(o)
+        col.objects.link(o)
+    return root, {o.name.split(".")[0]: o for o in objs if o is not root}
+
+
+_INTERP = {"CONSTANT": 0, "LINEAR": 1, "BEZIER": 2}
+
+
+def keys(ob, path, index, frames, values, interp="LINEAR"):
+    """Write one f-curve in a single call (Blender 5 layered actions)."""
+    ad = ob.animation_data or ob.animation_data_create()
+    if ad.action is None:
+        act = bpy.data.actions.new(ob.name)
+        ad.action = act
+        ad.action_slot = act.slots.new(id_type="OBJECT", name=ob.name)
+        act.layers.new("layer").strips.new(type="KEYFRAME")
+    bag = ad.action.layers[0].strips[0].channelbag(ad.action_slot, ensure=True)
+    fc = bag.fcurves.new(path, index=index)
+    fc.keyframe_points.add(len(frames))
+    fc.keyframe_points.foreach_set("co", [c for fv in zip(frames, values) for c in fv])
+    fc.keyframe_points.foreach_set("interpolation", [_INTERP[interp]] * len(frames))
+    fc.update()
+
+
+def key_xform(ob, frames, locs=None, rots=None, scales=None, interp="LINEAR"):
+    for path, rows in (("location", locs), ("rotation_euler", rots), ("scale", scales)):
+        if rows is not None:
+            for i in range(3):
+                keys(ob, path, i, frames, [r[i] for r in rows], interp)
+
+
+def smooth(x):
+    x = min(1.0, max(0.0, x))
+    return x * x * (3 - 2 * x)
+
+
+class Path:
+    """Catmull-Rom curve through 2D points, walked by distance."""
+
+    def __init__(self, pts, n=24):
+        P = [Vector(p) for p in pts]
+        ext = [P[0] * 2 - P[1]] + P + [P[-1] * 2 - P[-2]]
+        self.pts = []
+        for i in range(len(P) - 1):
+            p0, p1, p2, p3 = ext[i:i + 4]
+            for s in range(n):
+                t = s / n
+                self.pts.append(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t
+                                       + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
+        self.pts.append(P[-1])
+        self.cum = [0.0]
+        for a, b in zip(self.pts, self.pts[1:]):
+            self.cum.append(self.cum[-1] + (b - a).length)
+        self.length = self.cum[-1]
+
+    def at(self, s):
+        s = min(max(s, 0.0), self.length - 1e-6)
+        lo, hi = 0, len(self.cum) - 1
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            if self.cum[mid] <= s:
+                lo = mid
+            else:
+                hi = mid
+        a, b = self.pts[lo], self.pts[hi]
+        return a.lerp(b, (s - self.cum[lo]) / max(1e-9, self.cum[hi] - self.cum[lo])), (b - a).normalized()
+
+
+def toy_pose(x, y, yaw, t, scale, freq, amp, phase, moving=1.0, lean=0.0, waddle=7.0, pitch=6.0):
+    """Hop, squash, waddle: returns (location, euler, scale) for a toy standing at (x, y) heading `yaw`."""
+    w = math.sin(math.pi * (freq * t + phase))
+    b = abs(w)
+    squash = 1.0 - 0.11 * (1.0 - b) ** 4 * moving
+    wide = 1.0 / math.sqrt(squash)
+    return ((x, y, amp * scale * b * moving),
+            (math.radians(pitch) * moving, math.radians(waddle) * w * moving + lean, yaw),
+            (scale * wide, scale * wide, scale * squash))
+
+
+def heading(dx, dy):
+    """Yaw that turns a model facing -Y towards (dx, dy)."""
+    return math.atan2(dx, -dy)
+
+
+# how each kind moves: (hops per second, hop height, waddle degrees)
+GAIT = {
+    "swarm_selfie_tourist": (3.4, 0.26, 8), "wheelie_case_dragger": (3.0, 0.10, 4), "boss_tour_guide": (2.6, 0.20, 5),
+    "tour_group": (2.8, 0.12, 4), "walker_stag_party": (2.4, 0.30, 12), "backpacker": (2.5, 0.16, 7),
+    "influencer": (3.0, 0.14, 5), "map_reader": (2.7, 0.18, 9),
+}
+EXTRAS = ["clog_tourist", "hen_party", "pub_crawler", "cheese_sampler", "key_box_hunter"]
+
+
+def gait(slug, rnd):
+    f, a, w = GAIT.get(slug, (2.9, 0.2, 7))
+    return f * rnd.uniform(0.92, 1.08), a * rnd.uniform(0.85, 1.15), w
+
+
+def shot_frames(n, step=1):
+    a, b = SHOTS[n]
+    return list(range(a, b, step))
+
+
+# --------------------------------------------------------------------------
+# Shot 1 and 2: the platform
+# --------------------------------------------------------------------------
+
+def build_platform_scene():
+    scene, cam = reset_scene()
+    col = new_collection("hall")
+    hall, second = build_hall(col)
+    build_shafts(col)
+    train, leaves = build_train(col)
+    parked, _ = build_train(col, 3)
+    parked.location = (44.0, TRACK2_Y, 0)
+    interior_light(scene)
+    scene.view_settings.exposure = -1.0
+    c = scene.cycles
+    c.use_light_tree = False
+    c.transparent_max_bounces = 40  # a view down the hall crosses many veils of haze
+    c.max_bounces, c.diffuse_bounces, c.glossy_bounces = 3, 2, 2
+    keys(second, "rotation_euler", 0, [0, TOTAL], [math.radians(-6 * 22), math.radians(-6 * (22 + TOTAL / FPS))])
+    return scene, cam, col, train, leaves
+
+
+def shot1():
+    """The train glides in from the far end and brakes to a stop beside the camera."""
+    scene, cam, col, train, leaves = build_platform_scene()
+    fr = shot_frames(1)
+    T = 4.2
+    xs = [TRAIN_STOP_X + 42.0 * (1 - min(f / FPS, T) / T) ** 2 for f in fr]
+    # a last small rock back on the springs as it stops
+    xs = [x + 0.05 * math.exp(-(f / FPS - T) * 6) * math.sin((f / FPS - T) * 14) if f / FPS > T else x
+          for x, f in zip(xs, fr)]
+    key_xform(train, fr, locs=[(x, TRACK_Y, 0) for x in xs])
+    cam.data.lens = 24
+    cam.data.dof.use_dof, cam.data.dof.focus_distance, cam.data.dof.aperture_fstop = True, 11.0, 2.0
+    locs, rots = [], []
+    for f in fr:
+        u = smooth(f / (len(fr) - 1))
+        pos = Vector((0.4, 1.95, 1.0)).lerp(Vector((1.9, 1.6, 1.22)), u)
+        tgt = Vector((40.0, 4.6, 5.2)).lerp(Vector((27.0, 5.2, 3.3)), u)
+        aim(cam, pos, tgt)
+        locs.append(tuple(cam.location))
+        rots.append(tuple(cam.rotation_euler))
+    key_xform(cam, fr, locs, rots)
+    return scene
+
+
+HERO_DOOR = TRAIN_STOP_X + DOORS[1]                              # the doors of shot 2
+BACK_DOOR = TRAIN_STOP_X + CAR_LEN + CAR_GAP + DOORS[0]          # the next set down the platform
+CAM2 = (Vector((5.9, -1.0, 0.8)), Vector((11.9, 4.1, 1.5)))
+
+
+def shot2():
+    """Closer on one set of doors: they slide open and the cast pours out, towards and past the camera."""
+    scene, cam, col, train, leaves = build_platform_scene()
+    train.location = (TRAIN_STOP_X, TRACK_Y, 0)
+    a, b = SHOTS[2]
+    fr = list(range(a, b, 2))            # everything in this shot is animated on twos
+    tau = [(f - a) / FPS for f in fr]
+    for leaf, x, s in leaves:
+        locs = []
+        for t in tau:
+            out, slide = smooth((t - 0.35) / 0.2), smooth((t - 0.5) / 0.6)
+            locs.append((x + s * slide * (DOOR_W / 2 - 0.03), -1.5 - 0.075 * out, 0))
+        key_xform(leaf, fr, locs=locs, interp="CONSTANT")
+    cam.data.lens = 24
+    cam.data.dof.use_dof, cam.data.dof.focus_distance, cam.data.dof.aperture_fstop = True, 7.5, 2.0
+    aim(cam, *CAM2)
+    f2 = Vector((CAM2[1].x - CAM2[0].x, CAM2[1].y - CAM2[0].y)).normalized()
+    r2 = Vector((f2.y, -f2.x))
+    c2 = Vector((CAM2[0].x, CAM2[0].y))
+    rnd = random.Random(52)
+    S = 0.8
+
+    def walker(slug, t_exit, door_x, side, lane, wrong_way=False, speed=3.0, q=0):
+        """side: which way round the camera (-1 left of it, +1 right); lane: how wide."""
+        ob = cast(slug, col, S)
+        start = Vector((door_x + (1 if q % 2 else -1) * (1.3 + 0.9 * (q // 2)), TRACK_Y + rnd.uniform(-0.2, 0.3)))
+        pts = [start, Vector((door_x + rnd.uniform(-0.15, 0.15), TRACK_Y)), Vector((door_x + rnd.uniform(-0.3, 0.3), 4.0))]
+        if wrong_way:
+            pts += [Vector((door_x + 1.2, 2.4)), Vector((door_x + 4.5, 1.6)), Vector((door_x + 9.0, 2.2)),
+                    Vector((door_x + 16.0, 1.5))]
+        else:
+            near = c2 + r2 * side * lane + f2 * 1.0
+            pts += [Vector((door_x - 1.4 + side * 0.5, 2.6 - 0.4 * lane)), near.lerp(Vector((door_x - 2.5, 2.0)), 0.45),
+                    near, near - f2 * 6.0 + r2 * side * 0.8, near - f2 * 14.0 + r2 * side * 1.5]
+        path = Path(pts)
+        lead = (pts[1] - pts[0]).length + (pts[2] - pts[1]).length  # distance to the doorway
+        f, amp, wad = gait(slug, rnd)
+        ph = rnd.random()
+        locs, rots, scs = [], [], []
+        prev_yaw = None
+        for t in tau:
+            s = speed * (t - (t_exit - lead / speed))
+            p, d = path.at(s)
+            moving = 1.0 if 0 < s < path.length else 0.0
+            yaw = heading(d.x, d.y)
+            if wrong_way and s > lead + 3.0:   # looks up from the map, turns about, none the wiser
+                yaw += math.radians(200) * smooth((s - lead - 3.0) / 5.0)
+            if prev_yaw is not None:
+                while yaw - prev_yaw > math.pi:
+                    yaw -= 2 * math.pi
+                while yaw - prev_yaw < -math.pi:
+                    yaw += 2 * math.pi
+            lean = 0.0 if prev_yaw is None else max(-0.2, min(0.2, (yaw - prev_yaw) * 1.6))
+            prev_yaw = yaw
+            loc, rot, sc = toy_pose(p.x, p.y, yaw, t, S, f, amp, ph, moving, lean, wad)
+            locs.append(loc)
+            rots.append(rot)
+            scs.append(sc)
+        key_xform(ob, fr, locs, rots, scs, "CONSTANT")
+        return ob
+
+    hero = [  # (slug, exit time, side, lane); nobody reaches the doorway before the leaves are clear of it
+        ("swarm_selfie_tourist", 1.2, 1, 1.5), ("wheelie_case_dragger", 1.55, -1, 1.7),
+        ("boss_tour_guide", 1.9, 1, 2.6), ("tour_group", 2.25, 1, 3.6), ("walker_stag_party", 2.55, -1, 2.9),
+        ("backpacker", 2.8, -1, 1.2), ("tour_group", 3.05, 1, 2.0), ("influencer", 3.25, -1, 4.0),
+        ("swarm_selfie_tourist", 3.45, 1, 3.0), ("wheelie_case_dragger", 3.65, -1, 2.2),
+        ("swarm_selfie_tourist", 3.85, 1, 1.4), ("backpacker", 4.0, -1, 3.3),
+    ]
+    for q, (slug, t_exit, side, lane) in enumerate(hero):
+        walker(slug, t_exit, HERO_DOOR, side, lane, q=q % 6)
+    walker("map_reader", 3.15, HERO_DOOR, 1, 0, wrong_way=True, speed=2.4, q=3)
+    back = ["swarm_selfie_tourist", "backpacker", "wheelie_case_dragger", "swarm_selfie_tourist", "walker_stag_party",
+            "tour_group", "swarm_selfie_tourist", "wheelie_case_dragger", "influencer", "swarm_selfie_tourist"]
+    for q, slug in enumerate(back):  # the next doors along feed the background
+        walker(slug, 1.2 + 0.3 * q, BACK_DOOR, 1 if q % 2 else -1, 1.0 + 3.4 * rnd.random(), q=q % 6,
+               speed=3.3)
+    return scene
+
+
+# --------------------------------------------------------------------------
+# Shot 3: the station front, the horde, the herring cart
+# --------------------------------------------------------------------------
+
+CAM3_LENS, EXT_EXPOSURE = 20.0, -0.1
+CART_AT, CART_SCALE = (7.4, -152.6), 1.8
+HORDE_SCALE, HORDE_SPEED, HORDE_HEAD0 = 1.3, 4.8, -108.0   # head of the stream at the cut
+Y_SPAWN = 9.0                                              # inside the entrance hall
+
+
+def cam3(tau):
+    """Dolly back over the bridge and crane up: from the feet of the horde to the whole front."""
+    u = smooth(tau / 5.0)
+    drift = max(0.0, tau - 5.0) / 1.5
+    pos = Vector((0.0, -118.0 - 48.0 * u - 0.3 * drift, 1.7 + 6.3 * u * u + 0.1 * drift))
+    return pos, Vector((0.0, 0.0, 17.6 - 28.5 * u * u))
+
+
+def shot3(crowd=280):
+    scene, cam = reset_scene()
+    col = new_collection("station")
+    build_station(col)
+    build_plaza(new_collection("plaza"))
+    exterior_light(scene)
+    scene.view_settings.exposure = EXT_EXPOSURE
+    cam.data.lens = CAM3_LENS
+    a, b = SHOTS[3]
+    fr = list(range(a, b))
+    locs, rots = [], []
+    for f in fr:
+        aim(cam, *cam3((f - a) / FPS))
+        locs.append(tuple(cam.location))
+        rots.append(tuple(cam.rotation_euler))
+    key_xform(cam, fr, locs, rots)
+
+    # the tram slides along the east side of the square and draws up at its stop; another waits in the west
+    tram = build_tram(col)
+    xs = [44.0 + 42.0 * (1 - (1 - min((f - a) / FPS, 4.6) / 4.6) ** 2) for f in fr]
+    key_xform(tram, fr, locs=[(x, TRAM_Y[0], 0.0) for x in xs])
+    instance(tram, col, (-88.0, TRAM_Y[1], 0.0), 180.0)
+
+    # the gull
+    people = new_collection("cast")
+    gull, parts = cast_parts("flyer_seagull", people)
+    g0, g1 = Vector((30.0, -98.0, 8.0)), Vector((-46.0, -121.0, 14.5))
+    glocs, grots, wl, wr = [], [], [], []
+    for f in fr:
+        t = (f - a) / FPS
+        u = (t - 0.3) / 3.6
+        p = g0.lerp(g1, u)
+        flap = math.sin(2 * math.pi * 3.1 * t)
+        glocs.append((p.x, p.y, p.z + 0.5 * math.sin(2 * math.pi * 0.7 * t) + 0.12 * flap))
+        grots.append((math.radians(-6), math.radians(-12 + 6 * math.sin(t * 2.1)), heading(g1.x - g0.x, g1.y - g0.y)))
+        wl.append(math.radians(34) * flap)
+        wr.append(-math.radians(34) * flap)
+    gull.rotation_mode = "XYZ"
+    gull.scale = (2.2,) * 3
+    key_xform(gull, fr, glocs, grots)
+    for name, vals in (("wing_l", wl), ("wing_r", wr)):
+        if name in parts:
+            base = parts[name].rotation_euler.copy()
+            keys(parts[name], "rotation_euler", 1, fr, [base.y + v for v in vals])
+
+    # the defender
+    cart = cast("rapid_herring_cart", people, CART_SCALE)
+    f2 = list(range(a, b, 2))
+    key_xform(cart, f2, locs=[(CART_AT[0], CART_AT[1], 0.0)] * len(f2),
+              rots=[(0, math.radians(1.2) * math.sin((f - a) / FPS * 5.0), math.pi + math.radians(4)) for f in f2],
+              scales=[(CART_SCALE, CART_SCALE, CART_SCALE * (1 + 0.012 * math.sin((f - a) / FPS * 9.0))) for f in f2], interp="CONSTANT")
+
+    # the horde, on twos. Everybody walks the same road: out of an arch, down the square, over the bridge.
+    rnd = random.Random(3)
+    tau2 = [(f - a) / FPS for f in f2]
+    warp, w = [], 0.0
+    for i, t in enumerate(tau2):   # the stream slows to a stand-off for the final hold
+        warp.append(w)
+        w += (2 / FPS) * (1.0 - 0.8 * smooth((t - 4.3) / 0.9))
+    slow = [1.0 - 0.5 * smooth((t - 4.3) / 0.9) for t in tau2]
+
+    def lane_x(u, y, wob):
+        # fans out on the square, squeezes onto the bridge, spreads again on the far bank
+        width = 9.5 + 5.5 * smooth((-8.0 - y) / 25.0) * smooth((y - Y_QUAY_N + 2.0) / 22.0) \
+            + 4.0 * smooth((Y_QUAY_S - y) / 20.0)
+        return u * width + 0.7 * math.sin(0.11 * y + wob)
+
+    def marcher(slug, ts, v, u, backwards=False):
+        ob = cast(slug, people, HORDE_SCALE * rnd.uniform(0.94, 1.06) if slug != "boss_tour_guide" else 1.3)
+        sc0 = ob.scale[0]
+        arch = rnd.choice(ARCADE) + rnd.uniform(-1.1, 1.1)
+        f, amp, wad = gait(slug, rnd)
+        ph, wob = rnd.random(), rnd.uniform(0, 6.28)
+        locs, rots, scs = [], [], []
+        px = None
+        for i, t in enumerate(tau2):
+            dist = v * (warp[i] - ts)
+            y = Y_SPAWN - max(dist, -3.0)
+            g = smooth((-2.0 - y) / 30.0)
+            x = arch * (1 - g) + lane_x(u, y, wob) * g
+            dx = 0.0 if px is None else (x - px)
+            px = x
+            yaw = heading(dx * 2.5, -1.0) + (math.pi + 0.5 * math.sin(t * 1.3 + wob) if backwards else 0.0)
+            loc, rot, sc = toy_pose(x, y, yaw, t, sc0, f, amp * slow[i], ph, 1.0 if dist > -3.0 else 0.0,
+                                    -dx * 0.25, wad)
+            locs.append(loc)
+            rots.append(rot)
+            scs.append(sc)
+        key_xform(ob, f2, locs, rots, scs, "CONSTANT")
+
+    lead_t = lambda back: -(Y_SPAWN - HORDE_HEAD0 - back) / HORDE_SPEED  # noqa: E731
+    leaders = [  # (slug, metres behind the head, lane -1..1)
+        ("boss_tour_guide", 0.0, 0.02), ("swarm_selfie_tourist", 1.6, -0.36), ("swarm_selfie_tourist", 2.2, 0.38),
+        ("tour_group", 4.2, 0.1), ("wheelie_case_dragger", 3.6, -0.66), ("walker_stag_party", 4.4, 0.66),
+        ("backpacker", 6.6, -0.3), ("influencer", 7.2, 0.42), ("map_reader", 6.0, 0.92),
+        ("tour_group", 8.6, -0.72), ("swarm_selfie_tourist", 9.0, 0.02), ("wheelie_case_dragger", 9.6, 0.74),
+    ]
+    for slug, back, u in leaders:
+        marcher(slug, lead_t(back), HORDE_SPEED, u, backwards=(slug == "map_reader"))
+    pool = (["swarm_selfie_tourist"] * 6 + ["wheelie_case_dragger"] * 3 + ["tour_group"] * 2 + ["walker_stag_party"] * 2
+            + ["backpacker"] * 2 + ["influencer", "map_reader"] + EXTRAS)
+    t_lo, t_hi, grow = lead_t(11.0), 6.3, 10.0
+    for i in range(crowd):   # ever more of them: the rate at which they leave the hall grows e-fold every 10 s
+        c = (i + 0.5) / crowd
+        ts = grow * math.log(math.exp(t_lo / grow) + c * (math.exp(t_hi / grow) - math.exp(t_lo / grow)))
+        marcher(rnd.choice(pool), ts, HORDE_SPEED * rnd.uniform(0.9, 1.0), ((i * 0.618034) % 1.0) * 2 - 1)
+    return scene
+
+
+BUILD = {1: shot1, 2: shot2, 3: shot3}
+STEP = {1: 1, 2: 2, 3: 1}            # shot 2 is rendered on twos: locked-off camera, toys on twos
+BLUR = {1: True, 2: False, 3: True}
+
+
+def frame_path(out, f):
+    return os.path.join(out, "frames", f"f_{f:04d}.png")
+
+
+def render_shot(out, n, frames=None, samples=None, size=SIZE, dest=None):
+    scene = BUILD[n]()
+    set_quality(scene, samples or SAMPLES[n], size, BLUR[n])
+    a, b = SHOTS[n]
+    todo = frames if frames is not None else list(range(a, b))
+    for f in todo:
+        path = dest(f) if dest else frame_path(out, f)
+        if os.path.exists(path):
+            continue
+        src = a + ((f - a) // STEP[n]) * STEP[n]
+        if src != f and dest is None and os.path.exists(frame_path(out, src)):
+            subprocess.run(["cp", frame_path(out, src), path], check=True)   # held frame
+            continue
+        scene.frame_set(src)
+        dt = render_frame(scene, path)
+        print(f"shot {n} frame {f:3d}  {dt:5.1f} s", flush=True)
+
+
+# --------------------------------------------------------------------------
+# Commands
+# --------------------------------------------------------------------------
+
+PREVIEW_FRAMES = [20, 75, 122, 160, 198, 210, 285, 345]
+
+
+def shot_of(f):
+    return next(n for n, (a, b) in SHOTS.items() if a <= f < b)
+
+
+def ffmpeg(*args):
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *args], check=True)
+
+
+def cmd_preview(args):
+    """Contact sheet: eight frames across the film at half size."""
+    out = os.path.join(out_dir(args), "preview")
+    os.makedirs(out, exist_ok=True)
+    frames = args.frames or PREVIEW_FRAMES
+    for old in os.listdir(out):
+        os.remove(os.path.join(out, old))
+    for n in SHOTS:
+        mine = [f for f in frames if shot_of(f) == n]
+        if mine:
+            render_shot(out, n, mine, size=(SIZE[0] // 2, SIZE[1] // 2),
+                        dest=lambda f: os.path.join(out, f"p_{frames.index(f):02d}.png"))
+    sheet = os.path.join(out, "contact.jpg")
+    ffmpeg("-framerate", "1", "-i", os.path.join(out, "p_%02d.png"), "-vf", "tile=2x%d" % ((len(frames) + 1) // 2),
+           "-frames:v", "1", "-q:v", "3", sheet)
+    print("wrote", sheet)
+
+
+def cmd_render(args):
+    out = out_dir(args)
+    for n in ([args.shot] if args.shot else list(SHOTS)):
+        t = time.time()
+        render_shot(out, n)
+        print(f"shot {n} done in {(time.time() - t) / 60:.1f} min", flush=True)
+    missing = [f for f in range(TOTAL) if not os.path.exists(frame_path(out, f))]
+    print("frames in", os.path.join(out, "frames"), "- missing:", len(missing))
+
+
+def cmd_still(args):
+    out = os.path.join(out_dir(args), "stills")
+    os.makedirs(out, exist_ok=True)
+    size = (args.width, args.width * 9 // 16)
+    for n in SHOTS:
+        mine = [f for f in args.frames if shot_of(f) == n]
+        if mine:
+            render_shot(out, n, mine, samples=args.samples, size=size,
+                        dest=lambda f: os.path.join(out, f"still_{f:04d}_{size[0]}.png"))
+
+
+def cmd_encode(args):
+    out = out_dir(args)
+    os.makedirs(MEDIA_DIR, exist_ok=True)
+    dst = os.path.join(MEDIA_DIR, "centraal_arrival.mp4")
+    sound = ["-i", args.audio] if args.audio else []
+    ffmpeg("-framerate", str(FPS), "-i", os.path.join(out, "frames", "f_%04d.png"), *sound,
+           "-c:v", "libx264", "-profile:v", "main", "-pix_fmt", "yuv420p", "-crf", str(args.crf), "-preset", "slow",
+           "-r", str(FPS), *(["-c:a", "aac", "-b:a", "128k", "-ac", "2"] if args.audio else []),
+           "-t", f"{TOTAL / FPS:.3f}", "-movflags", "+faststart", dst)
+    print("wrote", dst, f"{os.path.getsize(dst) / 1e6:.2f} MB")
+
+
+def cmd_stills(args):
+    """Poster (a clean 1280x720 render near the end) and four slideshow stills cut from the rendered frames."""
+    out = out_dir(args)
+    os.makedirs(MEDIA_DIR, exist_ok=True)
+    for i, f in enumerate((48, 144, 240, 336), 1):
+        ffmpeg("-i", frame_path(out, f), "-q:v", "3", os.path.join(MEDIA_DIR, f"centraal_still_{i}.jpg"))
+    tmp = os.path.join(out, "poster.png")
+    if os.path.exists(tmp):
+        os.remove(tmp)
+    scene = BUILD[3]()
+    set_quality(scene, args.samples, (1280, 720), False)
+    scene.frame_set(args.poster_frame)
+    render_frame(scene, tmp)
+    ffmpeg("-i", tmp, "-q:v", "2", os.path.join(MEDIA_DIR, "centraal_poster.jpg"))
+    print("wrote poster and stills to", MEDIA_DIR)
+
+
+def flat_copy(mat):
+    """Plain Principled stand-in for a procedural film material (glTF carries no shader nodes)."""
+    name = "centraal_" + mat.name
+    m = bpy.data.materials.get(name)
+    if m:
+        return m
+    spec = MATERIALS.get(mat.name)
+    rough, metal, emit = (spec[1], spec[2], spec[3]) if isinstance(spec, tuple) else (0.8, 0.0, 0.0)
+    if mat.name == "glass":
+        rough, metal = 0.15, 0.4
+    if mat.name == "shed_skin":
+        rough, metal = 0.3, 0.3
+    m, _, _ = base_mat(name, mat["flat"], rough, metal, emit)
+    return m
+
+
+def cmd_assets(args):
+    """The station for the game: a square-on sprite and a .glb, both from the film's model."""
+    scene, cam = reset_scene()
+    col = new_collection("station")
+    objs = build_station(col)
+    exterior_light(scene)
+    scene.view_settings.exposure = EXT_EXPOSURE
+    # sprite: orthographic, square on, SPRITE_ELEV above the horizon; the front ground line (y = 0, z = 0)
+    # lands SPRITE_GROUND_PX above the bottom edge
+    el = math.radians(SPRITE_ELEV)
+    look, up = Vector((0, math.cos(el), -math.sin(el))), Vector((0, math.sin(el), math.cos(el)))
+    cam.data.type, cam.data.ortho_scale = "ORTHO", SPRITE_WIDTH_M
+    m_per_px = SPRITE_WIDTH_M / SPRITE_SIZE[0]
+    cam.location = up * ((SPRITE_SIZE[1] / 2 - SPRITE_GROUND_PX) * m_per_px) - look * 700.0
+    cam.rotation_euler = look.to_track_quat("-Z", "Y").to_euler("XYZ")
+    set_quality(scene, args.samples, SPRITE_SIZE, False)
+    scene.render.film_transparent = True
+    scene.render.image_settings.color_mode = "RGBA"
+    scene.render.image_settings.compression = 90
+    os.makedirs(os.path.dirname(SPRITE_PATH), exist_ok=True)
+    render_frame(scene, SPRITE_PATH)
+    from bpy_extras.object_utils import world_to_camera_view
+    bpy.context.view_layer.update()
+    rows = {name: (1 - world_to_camera_view(scene, cam, Vector(p)).y) * SPRITE_SIZE[1]
+            for name, p in (("front ground line (model origin, y=0)", (0, 0, 0)), ("wing ground line", (60, Y_WING, 0)),
+                            ("tower finial", (20.5, 4.5, 45.0)), ("far shed edge", (0, Y_BACK + 2 * SHED_SPAN, 0)))}
+    print(f"wrote {SPRITE_PATH}: {SPRITE_SIZE[0]}x{SPRITE_SIZE[1]}, {m_per_px:.4f} m/px")
+    for name, row in rows.items():
+        print(f"  {name}: pixel row {row:.1f} from the top")
+    # model: one mesh, flat materials, +Y up, front +Z, origin at the middle of the front on the ground
+    objs[2].data = objs[2].data.copy()
+    for ob in objs:
+        ob.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    with bpy.context.temp_override(active_object=objs[0], object=objs[0], selected_objects=objs,
+                                   selected_editable_objects=objs):
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        bpy.ops.object.join()
+    ob = objs[0]
+    ob.name = ob.data.name = "centraal_station"
+    for i, m in enumerate(ob.data.materials):
+        ob.data.materials[i] = flat_copy(m)
+    bm_ = bmesh.new()
+    bm_.from_mesh(ob.data)
+    bmesh.ops.recalc_face_normals(bm_, faces=bm_.faces)
+    bm_.to_mesh(ob.data)
+    bm_.free()
+    ob.data.calc_loop_triangles()
+    tris = len(ob.data.loop_triangles)
+    os.makedirs(os.path.dirname(GLB_PATH), exist_ok=True)
+    bpy.ops.object.select_all(action="DESELECT")
+    ob.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=GLB_PATH, export_format="GLB", export_yup=True, export_apply=True,
+                              use_selection=True, export_animations=False, export_cameras=False, export_lights=False,
+                              export_extras=False)
+    lo = [min(v.co[i] for v in ob.data.vertices) for i in range(3)]
+    hi = [max(v.co[i] for v in ob.data.vertices) for i in range(3)]
+    print(f"wrote {GLB_PATH}: {tris} triangles, {os.path.getsize(GLB_PATH) / 1024:.0f} KB, "
+          f"x {lo[0]:.1f}..{hi[0]:.1f}  depth {lo[1]:.1f}..{hi[1]:.1f}  height {lo[2]:.1f}..{hi[2]:.1f} m")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--out", help="scratch directory for frames (default $CUTSCENE_OUT or the system temp dir)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("preview")
+    p.add_argument("frames", nargs="*", type=int)
+    p = sub.add_parser("render")
+    p.add_argument("--shot", type=int, choices=sorted(SHOTS))
+    p = sub.add_parser("still")
+    p.add_argument("frames", nargs="+", type=int)
+    p.add_argument("--samples", type=int)
+    p.add_argument("--width", type=int, default=SIZE[0])
+    p = sub.add_parser("encode")
+    p.add_argument("--audio")
+    p.add_argument("--crf", type=int, default=24)
+    p = sub.add_parser("stills")
+    p.add_argument("--samples", type=int, default=64)
+    p.add_argument("--poster-frame", type=int, default=338)
+    p = sub.add_parser("assets")
+    p.add_argument("--samples", type=int, default=96)
+    args = ap.parse_args()
+    {"preview": cmd_preview, "render": cmd_render, "still": cmd_still, "encode": cmd_encode, "stills": cmd_stills,
+     "assets": cmd_assets}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    main()

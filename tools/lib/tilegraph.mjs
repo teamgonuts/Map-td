@@ -30,10 +30,10 @@ export async function loadTiles(box, { toM, toLL }, { polygons = false } = {}) {
     const tile = new VectorTile(new PbfReader(await get(tpl.replace('{z}', Z).replace('{x}', tx).replace('{y}', ty))));
     const m = (L, p) => toM(x2lon(tx + p[0] / L.extent), y2lat(ty + p[1] / L.extent));
     const lines = (name, fn) => { const L = tile.layers[name]; if (!L) return; for (let i = 0; i < L.length; i++) { const f = L.feature(i); if (f.type !== 2) continue; for (const g of f.loadGeometry()) for (const part of clipRect(g.map(p => [p.x, p.y]), 0, L.extent)) fn(f.properties, part.map(p => m(L, p))); } };
-    const polys = (name, fn) => { const L = tile.layers[name]; if (!L) return; for (let i = 0; i < L.length; i++) { const f = L.feature(i); if (f.type !== 3) continue; fn(f.properties, f.loadGeometry().map(g => g.map(p => m(L, [p.x, p.y])))); } };
+    const polys = (name, fn) => { const L = tile.layers[name]; if (!L) return; for (let i = 0; i < L.length; i++) { const f = L.feature(i); if (f.type !== 3) continue; fn(f.properties, f.loadGeometry().map(g => g.map(p => m(L, [p.x, p.y]))), f.id); } };
     lines('transportation', (p, pts) => { const c = CLASS[p.class]; if (!c || p.brunnel === 'tunnel') return; if (c === 'S' && ['parking_aisle', 'driveway'].includes(p.service)) return; out.roads.push({ c, br: p.brunnel === 'bridge' ? 1 : 0, pts }); });
     lines('waterway', (p, pts) => { if (['canal', 'river'].includes(p.class) && p.brunnel !== 'tunnel') out.canals.push({ c: 'W', br: 0, pts, name: p.name || '' }); });
-    if (polygons) { polys('water', (p, rings) => out.water.push(rings)); polys('building', (p, rings) => out.buildings.push({ rings, h: p.render_height || 0 })); }
+    if (polygons) { polys('water', (p, rings) => out.water.push(rings)); polys('building', (p, rings, id) => out.buildings.push({ rings, h: p.render_height || 0, id })); }
   }
   return out;
 }

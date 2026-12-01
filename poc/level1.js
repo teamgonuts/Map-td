@@ -166,13 +166,13 @@
   const MAJOR = cls('motorway', 'trunk', 'primary', 'secondary', 'tertiary'), MINOR = cls('minor', 'service'), PATH = cls('path', 'pedestrian', 'track');
   const empty = () => ({ type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   const iconSize = (lo, hi) => ['interpolate', ['exponential', 1.6], ['zoom'], 13, ['*', lo * 0.7, ['get', 'k']], 14, ['*', lo, ['get', 'k']], 18.5, ['*', hi, ['get', 'k']]];
-  function styleFor(idx, lat) {
+  function styleFor(idx, lat, hide) {
     const tiles = LIVE ? ['https://tiles.openfreemap.org/planet/' + idx.version + '/{z}/{x}/{y}.pbf'] : ['baked://tiles/{z}/{x}/{y}'], round = { 'line-cap': 'round', 'line-join': 'round' }, font = ['Noto Sans Regular'], bold = ['Noto Sans Bold'];
     const Lr = (id, type, layer, extra, source) => Object.assign({ id, type, source: source || 'omt', 'source-layer': layer }, extra), bcol = ['match', ['get', 'v'], 0, P.b[0], 1, P.b[1], 2, P.b[2], 3, P.b[3], P.b[4]];
     const k = 2 ** 12 * 340 / (1536 * 78271.517 * Math.cos(lat * Math.PI / 180)); // station sprite: 1536 px across 340 m of ground
     return { version: 8, glyphs: LIVE ? 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf' : 'baked://fonts/{fontstack}/{range}', light: { anchor: 'viewport', position: [1.4, 210, 38], intensity: 0.5 },
       sources: { city: { type: 'vector', tiles, minzoom: idx.minzoom, maxzoom: idx.minzoom }, omt: Object.assign({ type: 'vector', tiles, minzoom: idx.minzoom + 1, maxzoom: idx.maxzoom }, LIVE ? {} : { bounds: idx.bbox }),
-        lanes: empty(), ring: empty(), areas: empty(), pads: empty(), towers: empty(), units: empty(), bars: empty(), shots: empty(), tracers: empty(), fx: empty(), goals: empty(), landmark: empty() },
+        lanes: empty(), ring: empty(), areas: empty(), pads: empty(), towers: empty(), units: empty(), bars: empty(), shots: empty(), tracers: empty(), fx: empty(), goals: empty(), landmark: empty(), lmkeep: empty(), lmcover: empty() },
       layers: [
         { id: 'bg', type: 'background', paint: { 'background-color': P.land } },
         Lr('c-landcover', 'fill', 'landcover', { paint: { 'fill-color': ['match', ['get', 'class'], 'wood', P.wood, P.park] } }, 'city'), Lr('c-water', 'fill', 'water', { paint: { 'fill-color': P.water } }, 'city'),
@@ -189,7 +189,10 @@
         Lr('road-dash', 'line', 'transportation', { minzoom: 15, filter: ['all', line, MAJOR, notTunnel], paint: { 'line-color': P.dash, 'line-width': W(15, 0.8, 18.5, 3), 'line-dasharray': [5, 6] } }),
         Lr('bridge-case', 'line', 'transportation', { minzoom: 13, filter: ['all', line, ['==', ['get', 'brunnel'], 'bridge'], ['any', MAJOR, MINOR, PATH]], paint: { 'line-color': P.bridge, 'line-width': W(13, 2, 14, 5.4, 16, 14.5, 18.5, 46) } }),
         Lr('bridge', 'line', 'transportation', { minzoom: 13, filter: ['all', line, ['==', ['get', 'brunnel'], 'bridge'], ['any', MAJOR, MINOR, PATH]], paint: { 'line-color': ['case', MAJOR, P.major, P.minor], 'line-width': W(13, 0.8, 14, 2.8, 16, 10, 18.5, 34) } }),
-        Lr('bld-3d', 'fill-extrusion', 'building', { minzoom: 13.5, paint: { 'fill-extrusion-color': bcol, 'fill-extrusion-height': ['*', 0.6, ['coalesce', ['get', 'render_height'], 10]], 'fill-extrusion-opacity': 0.92, 'fill-extrusion-vertical-gradient': true } }),
+        Lr('bld-3d', 'fill-extrusion', 'building', { minzoom: 13.5, filter: ['!', ['in', ['id'], ['literal', hide]]], paint: { 'fill-extrusion-color': bcol, 'fill-extrusion-height': ['*', 0.6, ['coalesce', ['get', 'render_height'], 10]], 'fill-extrusion-opacity': 0.92, 'fill-extrusion-vertical-gradient': true } }),
+        // the landmark's neighbours that shared a map feature with it, and a platform-grey cover over its low roofs
+        { id: 'lm-keep', type: 'fill-extrusion', source: 'lmkeep', minzoom: 13.5, paint: { 'fill-extrusion-color': bcol, 'fill-extrusion-height': ['*', 0.6, ['get', 'h']], 'fill-extrusion-opacity': 0.92, 'fill-extrusion-vertical-gradient': true } },
+        { id: 'lm-cover', type: 'fill', source: 'lmcover', paint: { 'fill-color': '#9FB0BF', 'fill-outline-color': '#7F92A3' } },
         // routes are drawn over the low buildings, so a street is never lost behind a house
         { id: 'lane-case', type: 'line', source: 'lanes', layout: round, paint: { 'line-color': '#FFFFFF', 'line-width': W(13, 4.5, 16, 10, 18.5, 20), 'line-opacity': 0.85 } },
         { id: 'lane', type: 'line', source: 'lanes', layout: round, paint: { 'line-color': ['get', 'c'], 'line-width': W(13, 2.8, 16, 6.5, 18.5, 14), 'line-opacity': ['get', 'o'] } },
@@ -235,10 +238,10 @@
     const json = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
     Promise.all([json('maps/level-centraal.json'), json('tiles/index.json')]).then(([data, idx]) => {
       tileIndex = new Set(idx.tiles); G.L = makeLevel(data); const wide = idx.wide || idx.bbox;
-      map = new ML.Map({ container: mapEl, style: styleFor(idx, data.center[0]), center: data.landmark ? data.landmark.front : data.start.ll, zoom: 16.4, pitch: 62, bearing: data.landmark ? (data.landmark.faces + 180) % 360 : 30, minZoom: 13.2, maxZoom: 18.2, maxPitch: 68, maxBounds: [[wide[0], wide[1]], [wide[2], wide[3]]], attributionControl: false, fadeDuration: 0 });
+      map = new ML.Map({ container: mapEl, style: styleFor(idx, data.center[0], (data.landmark && data.landmark.hide) || []), center: data.landmark ? data.landmark.front : data.start.ll, zoom: 16.4, pitch: 62, bearing: data.landmark ? (data.landmark.faces + 180) % 360 : 30, minZoom: 13.2, maxZoom: 18.2, maxPitch: 68, maxBounds: [[wide[0], wide[1]], [wide[2], wide[3]]], attributionControl: false, fadeDuration: 0 });
       map.touchZoomRotate.enable(); map.keyboard.enable();
       map.on('load', () => { genImages(); const names = new Set(Object.values(TOWERS).map(t => t.img)); for (const u of Object.values(UNITS)) for (const s of u.skins) names.add(s);
-        Promise.all([loadImg('place/centraal', 'sprites/places/centraal_station.png').then(ok => { hasStation = ok; }), ...[...names].map(n => loadImg('u/' + n, SPR + n + '.png'))]).then(() => {
+        Promise.all([loadImg('place/centraal', 'sprites/places/centraal_station.png').then(ok => { hasStation = ok; if (!ok) map.setFilter('bld-3d', null); }), ...[...names].map(n => loadImg('u/' + n, SPR + n + '.png'))]).then(() => {
           map.on('click', onTap); map.on('mousemove', onMove); map.on('move', placeMenu); buildTray(); reset(); mapReady = true; requestAnimationFrame(frame); if (wantStart) startLevel(); }); });
       map.on('error', () => { /* a missing tile is not fatal */ });
     }).catch(() => { msgEl.hidden = false; msgEl.textContent = 'The map could not be loaded.'; G.phase = 'poster'; film.hidden = true; poster.hidden = false; setMax(false); });
@@ -265,7 +268,10 @@
     const goals = L.lanes.map(rt => { const g = rt.pts[rt.pts.length - 1], n = per ? per[rt.i] : 0; return pt(L.ll(g.x, g.z), { icon: n ? 'goal-hot' : 'goal', label: rt.goal.toUpperCase() + (n ? '\n' + n + ' COMING' : ''), c: n ? '#C62828' : '#25824A' }); });
     if (!hasStation) goals.push(pt(L.ll(L.front.x, L.front.z), { icon: 'station', label: 'CENTRAAL STATION', c: '#B32A5A' }));
     map.getSource('lanes').setData(FC(lanes)); map.getSource('goals').setData(FC(goals)); map.getSource('ring').setData(FC(L.boat ? [lineOf(L, L.boat.pts, {})] : []));
-    map.getSource('landmark').setData(FC(hasStation ? [pt(L.ll(L.front.x, L.front.z), {})] : [])); }
+    map.getSource('landmark').setData(FC(hasStation ? [pt(L.ll(L.front.x, L.front.z), {})] : []));
+    const lm = L.data.landmark, poly = (rings, p) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: rings }, properties: p });
+    map.getSource('lmkeep').setData(FC(hasStation && lm && lm.keep ? lm.keep.map((b, i) => poly(b.rings, { h: b.h, v: i % 5 })) : []));
+    map.getSource('lmcover').setData(FC(hasStation && lm && lm.cover ? lm.cover.map(r => poly([r], {})) : [])); }
   function draw(now) { const L = G.L, units = [], bars = [], shots = [], tracers = [], fx = [], areas = [];
     for (const e of L.units) { const rem = e.rt.len - e.d, alt = e.def.air ? 26 : 0, bob = e.def.water ? Math.sin(G.t * 2 + e.ph) * 1.2 : Math.abs(Math.sin(G.t * (e.def.boss ? 6 : 11) + e.ph)) * 9, c = L.ll(e.x, e.z);
       units.push(pt(c, { img: e.img, k: e.def.k * (e.flash > 0 ? 1.12 : 1), off: [0, (foot[e.img] || 9) - 4 - bob - alt * 6], tc: e.def.air ? '#DDF1FF' : e.def.water ? '#D6F0FB' : '#FFFFFF' })); if (e.hp < e.max) bars.push(pt(c, { icon: 'hp' + Math.max(0, Math.round(e.hp / e.max * 10)) })); void rem; }

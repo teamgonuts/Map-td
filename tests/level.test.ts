@@ -6,7 +6,7 @@ type LL = [number, number];
 interface Level {
   center: [number, number];
   start: { name: string; ll: LL };
-  landmark: { front: LL; width: number; depth: number; faces: number } | null;
+  landmark: { front: LL; width: number; depth: number; faces: number; hide: number[]; keep: { h: number; rings: LL[][] }[]; cover: LL[][] } | null;
   lanes: { id: string; goal: string; len: number; pts: LL[] }[];
   boat: { len: number; pts: LL[] } | null;
   pads: [number, number, number, number, number][];
@@ -48,5 +48,13 @@ describe('level 1, Centraal Station', () => {
       expect(d).toBeGreaterThan(5);
       expect(d).toBeLessThan(60);
     }
+  });
+  it('swaps the map blocks of the landmark for the game model without losing the neighbours', () => {
+    const lm = level.landmark!;
+    expect(lm.hide.length).toBeGreaterThan(5);
+    expect(new Set(lm.hide).size).toBe(lm.hide.length);
+    expect(lm.cover.length).toBeGreaterThan(0);
+    expect(lm.keep.length).toBeLessThan(200); // a feature shared with half the city must stay on the map
+    for (const b of lm.keep) { expect(b.h).toBeGreaterThan(0); expect(b.rings[0].length).toBeGreaterThan(3); }
   });
 });
