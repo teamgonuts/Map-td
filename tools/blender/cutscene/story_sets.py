@@ -54,7 +54,7 @@ BRICKS = ["#B4553D", "#9A4435", "#C8704A", "#7A4A3A", "#D9A074"]   # the toy pal
 DOOR_PAINTS = ["ss_door_green", "ss_door_black", "ss_door_red", "ss_door_blue", "ss_door_wood"]
 WARM, AMBER, RED, GREEN, LANTERN = (1.0, 0.60, 0.26), (1.0, 0.45, 0.14), (1.0, 0.07, 0.22), (0.10, 1.0, 0.30), \
     (1.0, 0.70, 0.36)
-WINDOW_LEVEL, LANTERN_LEVEL, NEON_LEVEL = 4.0, 16.0, 9.0
+WINDOW_LEVEL, LANTERN_LEVEL, NEON_LEVEL = 2.2, 8.0, 6.0
 WATER_Z = -1.6
 T = 0.45                      # thickness of a house front
 DOOR_W, DOOR_H = 1.52, 3.05
@@ -114,7 +114,7 @@ def _paving(name, flat, c1, c2, mortar, width, row):
             pud = ca.node(nt, "ShaderNodeTexNoise", Vector=vec, Scale=0.22, Detail=2.0).outputs[0]
             p = ca.node(nt, "ShaderNodeMapRange", {"interpolation_type": "SMOOTHSTEP"}, Value=pud, From_Min=0.44,
                         From_Max=0.60, To_Min=0.0, To_Max=1.0).outputs[0]
-            col = _scale(nt, col, _map(nt, p, 0.0, 1.0, 0.55, 0.3))
+            col = _scale(nt, col, _map(nt, p, 0.0, 1.0, 0.8, 0.5))
             ca._set(b.inputs["Roughness"], _map(nt, p, 0.0, 1.0, 0.26, 0.03))
             strength = _map(nt, p, 0.0, 1.0, 0.45, 0.0)
         ca._set(b.inputs["Base Color"], col)
@@ -175,8 +175,8 @@ def _m_leaf():
     m, nt, b = ca.base_mat("ss_leaf", "#5E8A3C", 0.75)
     n = ca.node(nt, "ShaderNodeTexNoise", Vector=ca.node(nt, "ShaderNodeNewGeometry").outputs["Position"], Scale=0.55,
                 Detail=2.0)
-    ca._set(b.inputs["Base Color"], ca.mix(nt, _map(nt, n.outputs[0], 0.35, 0.65, 0.0, 1.0), ca.srgb("#476F31")[:3],
-                                           ca.srgb("#7EA246")[:3]))
+    ca._set(b.inputs["Base Color"], ca.mix(nt, _map(nt, n.outputs[0], 0.35, 0.65, 0.0, 1.0), ca.srgb("#55803A")[:3],
+                                           ca.srgb("#8DAE52")[:3]))
     return m
 
 
@@ -223,6 +223,7 @@ ca.MATERIALS.update({
     "ss_boat_roof": ("#C9C4B4", 0.7, 0.0, 0.0),
     "ss_boat_teal": ("#3F6E78", 0.6, 0.0, 0.0),
     "ss_boat_red": ("#8E3B32", 0.6, 0.0, 0.0),
+    "ss_paint_green": ("#24523A", 0.4, 0.0, 0.0),
     "ss_town": ("#7A5446", 0.9, 0.0, 0.0),
     "ss_town_b": ("#96705A", 0.9, 0.0, 0.0),
     "ss_town_roof": ("#4A4744", 0.8, 0.0, 0.0),
@@ -639,8 +640,10 @@ def canal_house(width=7.0, floors=4, gable="neck", colour=BRICKS[0], col=None, *
         for k in range(nb + 1):
             bx = -hw + 0.25 + (width - 0.5) * k / nb
             mb.box("ss_white", (bx - 0.14, -0.3, H - 0.85), (bx + 0.14, 0, H - 0.25))
-        mb.box("ss_white", (-1.0, -0.02, H + 0.55), (1.0, 2.2, H + 2.55))
-        mb.prism_xz("ss_white", [(-1.2, H + 2.55), (1.2, H + 2.55), (0, H + 3.3)], -0.2, 2.2)
+        mb.box(roof, (-0.98, 0.1, H + 0.55), (0.98, 2.6, H + 2.5))
+        mb.box("ss_white", (-1.0, -0.02, H + 0.55), (1.0, 0.1, H + 2.55))
+        mb.prism_xz("ss_white", [(-1.2, H + 2.55), (1.2, H + 2.55), (0, H + 3.3)], -0.2, 0.1)
+        mb.prism_xz(roof, [(-1.12, H + 2.5), (1.12, H + 2.5), (0, H + 3.22)], 0.1, 2.6)
         attic, hoist, top, inset, rise = (0.0, H + 1.0, 1.05, 1.2, -0.03), H + 2.4, H + 3.3, 2.6, hw * 0.8
     else:
         prof, hoist, (az, aw, ah) = _gable(gable, hw, H)
@@ -841,17 +844,17 @@ def _elm_mesh(variant):
             mb.box("ss_iron", (x0, y0, 0.0), (x1, y1, 0.04))
         mb.box("ss_soil", (-0.8, -0.8, 0.0), (0.8, 0.8, 0.02))
         bend = (rnd.uniform(-0.25, 0.25), rnd.uniform(-0.25, 0.25))
-        fork = (bend[0], bend[1], 5.6)
+        fork = (bend[0], bend[1], 6.0)
         mb.cyl("ss_bark", (0, 0, 0), (bend[0] * 0.5, bend[1] * 0.5, 2.8), 0.36, 0.28, segs=7)
         mb.cyl("ss_bark", (bend[0] * 0.5, bend[1] * 0.5, 2.8), fork, 0.28, 0.22, segs=7)
         n = 6
         for k in range(n):
             a = 2 * math.pi * (k + rnd.uniform(-0.25, 0.25)) / n
-            rad = rnd.uniform(1.9, 2.7)
-            c = (fork[0] + rad * math.cos(a), fork[1] + rad * math.sin(a), rnd.uniform(8.0, 9.6))
+            rad = rnd.uniform(1.7, 2.5)
+            c = (fork[0] + rad * math.cos(a), fork[1] + rad * math.sin(a), rnd.uniform(8.2, 10.2))
             mb.cyl("ss_bark", fork, (c[0] * 0.8, c[1] * 0.8, c[2] - 0.6), 0.17, 0.08, segs=5)
-            blob(mb, "ss_leaf", c, rnd.uniform(2.1, 2.8), (1.0, 1.0, 0.8), 2, rnd, 0.07)
-        blob(mb, "ss_leaf", (fork[0], fork[1], 10.6), 2.9, (1.0, 1.0, 0.8), 2, rnd, 0.07)
+            blob(mb, "ss_leaf", c, rnd.uniform(1.7, 2.3), (1.0, 1.0, 0.78), 2, rnd, 0.08)
+        blob(mb, "ss_leaf", (fork[0], fork[1], 11.3), 2.3, (1.0, 1.0, 0.8), 2, rnd, 0.08)
         return mb
     return _master(("elm", variant), make, smooth=("ss_leaf",))
 
@@ -1013,13 +1016,16 @@ def canal(length, width, col=None, *, at=(0.0, 0.0), yaw=0.0, water_z=WATER_Z, n
     return ob
 
 
-def quay(length, col=None, *, width=10.0, at=(0.0, 0.0), yaw=0.0, seed=0, sidewalk=2.6, tree_step=13.0, rails=0.6,
-         bikes=0.6, bollard_step=3.2, skip=(), lit=False, tree_scale=1.0, wall=3.4, name="quay"):
+def quay(length, col=None, *, width=10.0, at=(0.0, 0.0), yaw=0.0, seed=0, sidewalk=2.6, tree_step=13.0,
+         lamp_step=None, rails=0.6, bikes=0.6, bollard_step=3.2, skip=(), lit=False, tree_scale=1.0, tree_y=1.9,
+         lamp_y=1.25, rail_y=0.78, wall=3.4, name="quay"):
     """A canal quay: a brick quay wall with a stone cap, a cobbled road, a paved strip along the houses, and along
     the water elms in tree grates, iron lanterns, railings with parked bikes; bollards along the paving.
 
     Its frame: x along the water's edge from 0 to length, +y inland to `width`, the water at y < 0, street at
-    z = 0. skip: [(x0, x1)] stretches left bare (a bridge lands there). lit: the lanterns glow.
+    z = 0. skip: [(x0, x1)] stretches left bare (a bridge lands there). lit: the lanterns glow. tree_step and
+    lamp_step (default: the same, so they alternate) space the elms and lanterns; tree_y, lamp_y, rail_y are their
+    distances from the water's edge.
     Returns {"ground", "lamps" [(object, where its flame is)], "trees", "rails" [rail_run dicts], "bikes",
     "bollards", "matrix"}; positions in the world.
     """
@@ -1036,25 +1042,29 @@ def quay(length, col=None, *, width=10.0, at=(0.0, 0.0), yaw=0.0, seed=0, sidewa
     ground.matrix_world = M
     clear = lambda x, pad=0.0: all(not (a - pad < x < b + pad) for a, b in skip)   # noqa: E731
     out = {"ground": ground, "lamps": [], "trees": [], "rails": [], "bikes": [], "bollards": [], "matrix": M}
-    marks, k = [], 0
+    marks = []
     x = tree_step * 0.5
     while x < length - 1.0:
-        kind = "tree" if k % 2 == 0 else "lamp"
         if clear(x, 1.5):
-            if kind == "tree":
-                out["trees"].append(elm(col, _pt(M, (x, 1.9, 0)), rnd.randrange(999), tree_scale))
-            else:
-                p = _pt(M, (x, 1.25, 0))
-                out["lamps"].append((street_lamp(col, p, lit=lit), (p[0], p[1], LAMP_HEAD)))
-            marks.append((x, kind))
-        k += 1
-        x += tree_step / 2
+            out["trees"].append(elm(col, _pt(M, (x, tree_y, 0)), rnd.randrange(999), tree_scale))
+            marks.append((x, "tree"))
+        x += tree_step
+    x = lamp_step or tree_step
+    while x < length - 1.0:
+        lx = x + (3.0 if any(abs(x - m[0]) < 2.6 for m in marks) else 0.0)
+        if clear(lx, 1.5):
+            p = _pt(M, (lx, lamp_y, 0))
+            out["lamps"].append((street_lamp(col, p, lit=lit), (p[0], p[1], LAMP_HEAD)))
+            marks.append((lx, "lamp"))
+        x += lamp_step or tree_step
+    marks.sort()
     edges = [0.5] + [m[0] for m in marks] + [length - 0.5]
-    for (a, b), left in zip(zip(edges, edges[1:]), [None] + [m[1] for m in marks]):
-        a, b = a + (1.5 if left == "tree" else 0.7), b - 1.4
+    kinds = [None] + [m[1] for m in marks] + [None]
+    for i, (a, b) in enumerate(zip(edges, edges[1:])):
+        a, b = a + (1.5 if kinds[i] == "tree" else 0.7), b - (1.5 if kinds[i + 1] == "tree" else 0.7)
         n = int((b - a) / 1.6)
         if n >= 2 and rnd.random() < rails and clear(a, 0.5) and clear(b, 0.5) and clear((a + b) / 2):
-            run = rail_run(col, M, a, a + n * 1.6, 0.78, rnd, bikes)
+            run = rail_run(col, M, a, a + n * 1.6, rail_y, rnd, bikes)
             out["rails"].append(run)
             out["bikes"] += run["bikes"]
     x = bollard_step * 0.5
@@ -1154,9 +1164,18 @@ def houseboat(col=None, *, length=17.0, beam=4.8, paint="ss_boat_teal", quay_sid
         x += 2.5
         k += 1
     mb.box("ss_white", (xb, -1.55, D), (xb + 0.03, -0.25, 2.85))                # the cabin door, to the deck
-    mb.box("ss_door_green", (xb, -1.45, D), (xb + 0.05, -0.35, 2.75))
+    mb.box("ss_paint_green", (xb, -1.45, D), (xb + 0.05, -0.35, 2.75))
     mb.box("ss_white", (xb, 0.25, 1.45), (xb + 0.03, 1.55, 2.65))
     mb.box("ss_dark_glass", (xb, 0.35, 1.55), (xb + 0.05, 1.45, 2.55))
+    for s in (-1, 1):                                                              # corner boards, a stern window
+        for x in (xa, xb):
+            mb.box("ss_white", (x - 0.04, s * cw - 0.1 * s, D), (x + 0.04, s * (cw + 0.04), zr))
+    mb.box("ss_white", (xa - 0.03, -0.95, 1.45), (xa, 0.95, 2.65))
+    mb.box("ss_dark_glass", (xa - 0.05, -0.85, 1.55), (xa, 0.85, 2.55))
+    mb.box("ss_wood", (xa - 0.4, -0.9, 1.05), (xa, 0.9, 1.4))
+    for i in range(4):
+        blob(mb, "ss_plant", (xa - 0.2, -0.6 + i * 0.4, 1.5), 0.24, sub=1)
+        blob(mb, ("ss_flower_red", "ss_flower_yellow")[i % 2], (xa - 0.28, -0.55 + i * 0.4, 1.68), 0.11, sub=1)
     mb.cyl("ss_iron", (xa + 1.4, 0.7, zr), (xa + 1.4, 0.7, zr + 1.2), 0.11, segs=6)   # stovepipe
     mb.cyl("ss_iron", (xa + 1.4, 0.7, zr + 1.2), (xa + 1.4, 0.7, zr + 1.32), 0.2, 0.2, segs=6)
     for i in range(4):                                                               # the roof garden
@@ -1184,7 +1203,7 @@ def houseboat(col=None, *, length=17.0, beam=4.8, paint="ss_boat_teal", quay_sid
     root = mb.build(col)
     root.rotation_mode = "XYZ"
     me = root.data
-    ids = {i for i, m in enumerate(me.materials) if m.name in ("ss_plant", "ss_flower_red")}
+    ids = {i for i, m in enumerate(me.materials) if m.name in ("ss_plant", "ss_flower_red", "ss_flower_yellow")}
     me.polygons.foreach_set("use_smooth", [p.material_index in ids for p in me.polygons])
     return {"root": root, "deck": ((open_a + open_b) / 2, 0.0, D), "deck_size": (open_b - open_a, b - 0.6),
             "door": (xb + 0.3, -0.9, D), "plank": plank, "length": L, "beam": b}
@@ -1329,20 +1348,20 @@ def backdrop(col, M, x0, x1, y, seed=0, heights=(13.0, 22.0), name="backdrop"):
 # Light
 # --------------------------------------------------------------------------
 
-def light_soft_morning(scene, to_sun=(0.734, -0.424, 0.53)):
+def light_soft_morning(scene, to_sun=(0.814, -0.296, 0.5)):
     """Wednesday: a soft, low morning sun down the street; long soft shadows, a pale sky."""
-    sb.sky(scene, zen=(0.20, 0.36, 0.72), hor=(1.0, 0.80, 0.58), strength=0.62, to_sun=to_sun, glow=(2.2, 1.6, 1.0),
-           glow_from=-0.4, glow_pow=2.0, cloud=(1.15, 1.0, 0.9), cloud_lit=(2.0, 1.6, 1.15), cover=(0.58, 0.84, 0.55),
-           seen=1.4, spread=0.9)
-    sb.sun(scene, to_sun, (1.0, 0.80, 0.58), 6.5, 6.0)
-    sb.set_look(scene, "Medium High Contrast", -0.25)
+    sb.sky(scene, zen=(0.15, 0.32, 0.74), hor=(0.56, 0.66, 0.82), strength=0.9, to_sun=to_sun, glow=(1.15, 1.0, 0.86),
+           glow_from=0.2, glow_pow=2.5, cloud=(0.95, 0.93, 0.92), cloud_lit=(1.3, 1.22, 1.1), cover=(0.60, 0.86, 0.55),
+           seen=0.9, spread=0.6)
+    sb.sun(scene, to_sun, (1.0, 0.86, 0.68), 6.0, 6.0)
+    sb.set_look(scene, "Medium High Contrast", 0.0)
 
 
 def light_night(scene):
     """Tuesday, 02:40: a deep blue sky that still shows the gables, a little moon; the lamps do the rest."""
-    sb.sky(scene, zen=(0.004, 0.009, 0.036), hor=(0.018, 0.03, 0.085), strength=1.0, seen=2.2, spread=0.6, mottle=0.25)
-    sb.sun(scene, (-0.35, 0.40, 0.84), (0.55, 0.68, 1.0), 0.10, 5.0)
-    sb.set_look(scene, "Medium High Contrast", 0.0)
+    sb.sky(scene, zen=(0.010, 0.022, 0.085), hor=(0.035, 0.055, 0.15), strength=1.0, seen=1.6, spread=0.6, mottle=0.25)
+    sb.sun(scene, (-0.35, 0.40, 0.84), (0.55, 0.68, 1.0), 0.25, 5.0)
+    sb.set_look(scene, "Medium High Contrast", 0.8)
 
 
 # --------------------------------------------------------------------------
@@ -1369,7 +1388,7 @@ def set_jordaan_morning(seed=3):
     scene, cam = begin()
     col = _col()
     rnd = random.Random(seed)
-    X0, X1, HALF, ROAD = -46.0, 46.0, 4.9, 3.2
+    X0, X1, HALF, ROAD = -38.0, 38.0, 5.6, 3.8
     g = ca.MB("ground")
     g.box("ss_slab", (-140, -140, -0.6), (140, 140, -0.012))
     g.box("ss_cobble", (X0 - 9.4, -ROAD, -0.5), (X1 + 9.4, ROAD, 0.0))
@@ -1381,7 +1400,7 @@ def set_jordaan_morning(seed=3):
 
     hero = dict(gable="bell", floors=2, colour=BRICKS[0], door_paint="ss_door_green", width=6.6, seed=77)
     north = house_row(seed=seed, col=col, kind="low", at=(X0, HALF), yaw=0.0, length=X1 - X0, pipes=True,
-                      heroes=[(40.0, hero)], name="north")
+                      heroes=[(34.0, hero)], name="north")
     south = house_row(seed=seed + 1, col=col, kind="low", at=(X1, -HALF), yaw=180.0, length=X1 - X0, pipes=True,
                       name="south")
     east = house_row(seed=seed + 2, col=col, kind="low", at=(X1 + 9.6, 30.0), yaw=-90.0, length=60.0, floors=(3, 3, 2),
@@ -1389,10 +1408,11 @@ def set_jordaan_morning(seed=3):
     west = house_row(seed=seed + 3, col=col, kind="low", at=(X0 - 9.6, -30.0), yaw=90.0, length=60.0, floors=(3, 3, 2),
                      name="west")
     greet = next(h for h in north["houses"] if h["gable"] == "bell" and h["colour"] == BRICKS[0] and
-                 abs(h["x"] - 40.0) < 8.0)
+                 abs(h["x"] - 34.0) < 8.0)
 
     # the street's own things: pots at the doors, bikes against the fronts, a tree, a bench
     pots, bikes = [], []
+    seat = north["houses"][greet["index"] + 1]          # the bench stands under the neighbour's window
     for row in (north, south):
         for h in row["houses"]:
             dx = h["door_centre"][0]
@@ -1402,6 +1422,8 @@ def set_jordaan_morning(seed=3):
                     pots.append(flower_pot(col, p, rnd.randrange(12), rnd.uniform(0, 6.28), rnd.uniform(0.9, 1.25)))
             far = max(h["bays"], key=lambda bx: abs(bx - dx))
             roll = rnd.random()
+            if h is seat:
+                continue
             if roll < 0.3 and h is not greet:
                 p = house_point(h, (far + rnd.uniform(-0.3, 0.3), -0.52, 0))
                 bikes.append(bike(col, p, _yaw(row["matrix"]) + math.pi / 2 * rnd.choice((-1, 1)),
@@ -1415,7 +1437,7 @@ def set_jordaan_morning(seed=3):
     tree_at = (greet["M"].translation.x + 17.0, HALF - 2.1, 0.0)
     tree = elm(col, tree_at, seed=1, scale=0.72)
     gx = greet["M"].translation.x
-    bench_at = (gx + 5.6, HALF - 0.85, 0.0)
+    bench_at = house_point(seat, (max(seat["bays"], key=lambda bx: abs(bx - seat["door_centre"][0])), -0.8, 0.0))
     bn = bench(col, bench_at, math.pi)       # against the neighbour's front, facing the street
     M0 = frame((gx - 16.0, -HALF + 1.3), 0.0)
     rack = rail_run(col, M0, 0.0, 3.2, 0.0, rnd, bikes=1.0, inland=1)
@@ -1427,7 +1449,7 @@ def set_jordaan_morning(seed=3):
     out = {
         "scene": scene, "cam": cam, "col": col, "grade": "eq=saturation=0.82",
         "cams": {
-            "wide": ((X0 + 9.0, -0.9, 3.3), (X1, 1.4, 5.2), 26.0),
+            "wide": ((X0 + 5.0, -1.2, 5.6), (X1, 1.2, 5.0), 24.0),
             "door": ((step[0] - 3.5, step[1] - 8.2, 2.3), (step[0] + 0.3, step[1] + 0.5, 2.1), 35.0),
             "travel_a": ((gx - 20.0, -1.2, 2.4), (gx - 14.0, HALF, 2.2), 32.0),
             "travel_b": ((gx + 14.0, -1.2, 2.4), (gx + 20.0, HALF, 2.2), 32.0),
@@ -1469,8 +1491,8 @@ def set_canal_ring_overcast(seed=5, bridge_angle=0.0):
     ends = (X0 + 8.0, X1 - 8.0)
     skip_n = [(BX - X0 - 5.5, BX - X0 + 5.5)] + [(e - X0 - 6.5, e - X0 + 6.5) for e in ends]
     skip_s = [(X1 - BX - 5.5, X1 - BX + 5.5)] + [(X1 - e - 6.5, X1 - e + 6.5) for e in ends] + [(X1 - 9.0, X1 + 13.0)]
-    qn = quay(X1 - X0, col, width=Q, at=(X0, W / 2), yaw=0.0, seed=seed, skip=skip_n, tree_step=14.0, name="quay_n")
-    qs = quay(X1 - X0, col, width=Q, at=(X1, -W / 2), yaw=180.0, seed=seed + 1, skip=skip_s, tree_step=14.0,
+    qn = quay(X1 - X0, col, width=Q, at=(X0, W / 2), yaw=0.0, seed=seed, skip=skip_n, tree_step=16.0, name="quay_n")
+    qs = quay(X1 - X0, col, width=Q, at=(X1, -W / 2), yaw=180.0, seed=seed + 1, skip=skip_s, tree_step=16.0,
               name="quay_s")
     north = house_row(seed=seed, col=col, kind="grand", at=(X0, W / 2 + Q), yaw=0.0, length=X1 - X0, name="north")
     south = house_row(seed=seed + 1, col=col, kind="grand", at=(X1, -W / 2 - Q), yaw=180.0, length=X1 - X0,
@@ -1489,7 +1511,7 @@ def set_canal_ring_overcast(seed=5, bridge_angle=0.0):
         hb = humpback_bridge(col, span=W, width=8.0, rise=1.7, ramp=3.0, arches=3, name=f"ring_bridge_{i}")
         hb["root"].location, hb["root"].rotation_euler = (e, 0, 0), (0, 0, math.pi / 2)
 
-    db = drawbridge(bridge_angle, col, span=W, width=6.5, leaf=5.6, leaves=2)
+    db = drawbridge(bridge_angle, col, span=W, width=6.5, leaf=5.6, leaves=2, tower=9.0)
     db["root"].location, db["root"].rotation_euler = (BX, 0.0, 0.0), (0, 0, math.pi / 2)   # its x is the world's y
 
     boat = houseboat(col, quay_side=-1, seed=seed)
@@ -1505,12 +1527,13 @@ def set_canal_ring_overcast(seed=5, bridge_angle=0.0):
     deck = _pt(Mb, boat["deck"])
 
     sb.light_overcast(scene)
+    sb.set_look(scene, "None", 0.45)
     return {
         "scene": scene, "cam": cam, "col": col,
         "grade": "eq=saturation=0.6:contrast=0.96,colorbalance=bs=0.03:bm=0.02",
         "cams": {
-            "wide": ((-33.0, -4.5, 5.2), (22.0, 6.0, 4.2), 26.0),
-            "boat": ((deck[0] + 7.5, -W / 2 + 1.0, 2.2), (deck[0] - 0.5, -W / 2 - 1.2, 0.9), 35.0),
+            "wide": ((-38.0, -5.0, 6.6), (24.0, 4.5, 3.8), 30.0),
+            "boat": ((deck[0] + 5.5, -W / 2 + 10.5, 1.6), (deck[0] - 0.6, -W / 2 - 1.0, 0.6), 35.0),
             "bridge": ((BX - 13.0, -W / 2 - 4.0, 3.2), (BX + 1.0, 0.0, 3.0), 30.0),
             "heron": ((bx + 14.5, -W / 2 - 3.0, 1.9), (bx + 10.3, -W / 2 + 1.5, 1.0), 40.0),
         },
@@ -1542,7 +1565,7 @@ def set_wallen_night(seed=8):
     scene, cam = begin(wet=True)
     col = _col()
     rnd = random.Random(seed)
-    W, Q, X0, X1, BX, GX = 10.0, 6.6, -44.0, 78.0, 34.0, 6.0
+    W, Q, X0, X1, BX, GX = 10.0, 7.6, -44.0, 78.0, 34.0, 6.0
     g = ca.MB("ground")
     g.box("ss_slab", (-200, W / 2 + Q - 0.5, -0.6), (200, 120, -0.012))
     g.box("ss_slab", (-200, -120, -0.6), (200, -W / 2 - Q + 0.5, -0.012))
@@ -1552,10 +1575,10 @@ def set_wallen_night(seed=8):
     dom = (GX - 4.6, GX + 3.4)                          # the bikes that will fall, before the green door
     skip_n = [(BX - X0 - 5.0, BX - X0 + 5.0)]
     skip_s = [(X1 - BX - 5.0, X1 - BX + 5.0), (X1 - dom[1] - 1.5, X1 - dom[0] + 1.5)]
-    qn = quay(X1 - X0, col, width=Q, at=(X0, W / 2), yaw=0.0, seed=seed, skip=skip_n, tree_step=17.0, sidewalk=1.9,
-              lit=True, tree_scale=0.8, rails=0.75, name="quay_n")
-    qs = quay(X1 - X0, col, width=Q, at=(X1, -W / 2), yaw=180.0, seed=seed + 1, skip=skip_s, tree_step=17.0,
-              sidewalk=1.9, lit=True, tree_scale=0.8, rails=0.75, name="quay_s")
+    narrow = dict(width=Q, sidewalk=1.9, tree_step=28.0, lamp_step=14.0, lit=True, tree_scale=0.8, rails=0.8,
+                  tree_y=1.4, lamp_y=0.95, rail_y=0.6)
+    qn = quay(X1 - X0, col, at=(X0, W / 2), yaw=0.0, seed=seed, skip=skip_n, name="quay_n", **narrow)
+    qs = quay(X1 - X0, col, at=(X1, -W / 2), yaw=180.0, seed=seed + 1, skip=skip_s, name="quay_s", **narrow)
     hero_n = dict(floors=4, gable="neck", colour=BRICKS[1], width=6.2, open_windows=[(1, 1)], seed=5, door_bay=0)
     hero_s = dict(floors=4, gable="bell", colour=BRICKS[3], width=6.0, door_paint="ss_door_green", seed=11, door_bay=1,
                   stoop=0.75)
@@ -1578,15 +1601,15 @@ def set_wallen_night(seed=8):
 
     # the green door
     gh = min(south["houses"], key=lambda h: abs(h["M"].translation.x - GX))
-    glow(gh["door"], GREEN, 1.6)
-    glow(gh["fanlight"], GREEN, 6.0)
+    glow(gh["door"], GREEN, 0.55)
+    glow(gh["fanlight"], GREEN, 2.4)
     gdx = gh["door_centre"][0]
     neon = neon_cup(col, house_point(gh, (gdx, -0.16, gh["door_top"] + 0.75)), _yaw(south["matrix"]), 1.25)
     gstep = _stand(gh, 1.2)
     green_light = lamp_light(col, house_point(gh, (gdx, -1.5, gh["door_top"] + 0.6)), 260.0, GREEN, 0.5, "green_light")
     ground_floor = lambda h: [w for w, (f, _b) in zip(h["windows"], h["grid"]) if f == 0]   # noqa: E731
     for w in ground_floor(gh):
-        glow(w, (0.45, 1.0, 0.4), 2.2)
+        glow(w, (0.2, 1.0, 0.35), 1.1)
 
     # red curtains: the ground floors of two houses west of the green door
     i = gh["index"]
@@ -1595,7 +1618,7 @@ def set_wallen_night(seed=8):
         reds += ground_floor(h)[:2]
     reds = reds[:4]
     for w in reds:
-        glow(w, RED, 5.0)
+        glow(w, RED, 2.0)
     rx = sum(w.matrix_world.translation.x for w in reds) / len(reds) if False else \
         sum(house_point(h, (0, 0, 0))[0] for h in (south["houses"][i + 1], south["houses"][i + 2])) / 2
     red_light = lamp_light(col, (rx, -W / 2 - Q + 1.6, 2.6), 150.0, (1.0, 0.12, 0.3), 0.6, "red_light")
@@ -1623,27 +1646,31 @@ def set_wallen_night(seed=8):
                 else:
                     dark.append(w)
             if rnd.random() < 0.2 and h is not gh:
-                glow(h["fanlight"], WARM, 2.5)
+                glow(h["fanlight"], WARM, 1.5)
 
     # the bikes that will fall like dominoes, at the water's edge before the green door
     Ms = frame((X1, -W / 2), 180.0)
-    run = rail_run(col, Ms, X1 - dom[1], X1 - dom[0], 0.78, rnd, bikes=1.0, inland=1, upright=True)
+    run = rail_run(col, Ms, X1 - dom[1], X1 - dom[0], 0.6, rnd, bikes=1.0, inland=1, upright=True)
     domino = sorted(run["bikes"], key=lambda b: b.location.x)
 
     # lanterns on the bridge, and the real light: the lanterns nearest the action
+    lights = []
+    for side, q in enumerate((qn, qs)):                 # every other lantern really lights the street
+        near = sorted((p for _o, p in q["lamps"] if X0 + 2 < p[0] < BX + 24), key=lambda p: p[0])
+        lights += [lamp_light(col, (p[0], p[1], p[2] - 0.15), 1500.0) for p in near[side::2]]
     lamps = qn["lamps"] + qs["lamps"]
     for s in (-1, 1):
         p = (BX + s * 3.0, s * (W / 2 + 0.6), 0.0)
         lamps.append((street_lamp(col, p, lit=True), (p[0], p[1], LAMP_HEAD)))
-    lights = [lamp_light(col, (p[0], p[1], p[2] - 0.15), 650.0) for _o, p in lamps if X0 + 4 < p[0] < BX + 20]
+        lights.append(lamp_light(col, (p[0], p[1], LAMP_HEAD - 0.15), 1500.0))
     posts = [mooring_post(col, p)[1] for p in ((-22.0, W / 2 - 1.1), (-14.0, W / 2 - 1.2), (GX + 9.0, -W / 2 + 1.1),
                                                (-30.0, -W / 2 + 1.2))]
     light_night(scene)
     return {
         "scene": scene, "cam": cam, "col": col, "grade": "eq=saturation=1.05",
         "cams": {
-            "wide": ((-33.0, W / 2 + 3.0, 2.7), (BX, 0.5, 4.6), 24.0),
-            "window": ((GX - 5.5, W / 2 - 0.5, 2.4), (window["sill"][0], window["sill"][1], window["sill"][2] + 1.0), 40.0),
+            "wide": ((-32.0, W / 2 + 4.4, 2.7), (BX, 0.5, 4.4), 24.0),
+            "window": ((window["sill"][0] - 4.0, 1.0, 3.6), (window["sill"][0], window["sill"][1], window["sill"][2] + 1.2), 40.0),
             "door": ((GX - 7.0, -W / 2 + 2.0, 2.2), (gstep[0] + 1.0, gstep[1] - 1.5, 2.6), 28.0),
         },
         "green_door": gh["door"], "green_fanlight": gh["fanlight"], "green_house": gh, "green_step": gstep,

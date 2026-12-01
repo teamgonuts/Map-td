@@ -56,6 +56,7 @@ if bpy is not None:
     TOY, HERO, PART_SCALE = sb.TOY, sb.HERO, sb.PART_SCALE
     GAP = sb.GAP
     import story_cast as sc  # noqa: E402  (Greet, Henk, the Girl, the Preacher, the bench)
+    import tourist_foot_b  # noqa: E402,F401  (registers the heron's colours)
 
     ca.MATERIALS.update({
         "fs_pole": ("#E4E2DA", 0.4, 0.0, 0.0),
@@ -115,7 +116,7 @@ def station_set(trams=("west",), barrier=True, scaffold=True, footbridge=False, 
     if barrier:
         sb.build_barrier(plaza)
     if scaffold:
-        sb.build_scaffold(col)
+        trim_scaffold(sb.build_scaffold(col))
     if footbridge:
         sb.build_footbridge(plaza)
     S = SimpleNamespace(scene=scene, cam=cam, col=col, plaza=plaza, people=people)
@@ -124,6 +125,22 @@ def station_set(trams=("west",), barrier=True, scaffold=True, footbridge=False, 
     noise.noise_dimensions = "4D"
     S.water = noise.inputs["W"]
     return S
+
+
+def trim_scaffold(ob, top=20.9, x0=14.0, x1=27.0):
+    """The storyboard's scaffolding stands in front of the tower clock. These films need to read the time:
+    take the tower's scaffolding down to just under the dial."""
+    me = ob.data
+    b = bmesh.new()
+    b.from_mesh(me)
+    bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], plane_co=(0, 0, top), plane_no=(0, 0, 1))
+    doomed = [f for f in b.faces if f.calc_center_median().z > top and x0 < f.calc_center_median().x < x1
+              and f.calc_center_median().y < 0.0]
+    bmesh.ops.delete(b, geom=doomed, context="FACES")
+    b.to_mesh(me)
+    b.free()
+    me.update()
+    return ob
 
 
 def water_time(S, t, rate=0.22):

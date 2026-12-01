@@ -50,22 +50,24 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import centraal_arrival_sfx as base  # noqa: E402
-from centraal_arrival_sfx import SR, VOWELS, ad, band, peak_filter, place  # noqa: E402
+from centraal_arrival_sfx import SR, VOWELS, ad, place  # noqa: E402
 
 TARGET_LUFS, MAX_BOOST_DB, TRUE_PEAK_DB, SAMPLE_CEILING_DB = -16.0, 12.0, -1.5, -2.5
 TWO_PI = 2 * np.pi
 
-# Level trims in dB, one per cue: the place to rebalance by ear. Measured so that, before mastering, a busy square
-# sits near -22 LUFS, a voice near -21 and the empty Saturday square near -40.
+# Level trims in dB, one per cue: the place to rebalance by ear. Set by meter, not by ear: before mastering a plain
+# voice measures about -18 LUFS, the full organ -22, a crowd of gain 1 -25, the day beds -30 to -34, the night
+# street -36 and the empty Saturday square -39; one-shots peak between -4 dBFS (door slam, bridge) and -19 (a rope
+# tick).
 TRIM = {
     "amb_square": -7.0, "amb_station_hall": 0.0, "amb_night_street": -3.0, "amb_street_morning": 0.0,
-    "amb_canal": -5.0, "amb_dusk": -6.0, "amb_quiet": -3.5, "crowd": -1.0, "organ": -10.5,
+    "amb_canal": -5.0, "amb_dusk": -6.0, "amb_quiet": -3.0, "crowd": -3.0, "organ": -13.5,
     "wheelie_cases": -5.0, "bike_bell": -10.0, "tram_bell": -10.0, "gull": -5.0, "heron_croak": -7.0,
     "singing_lads": 2.0, "giggle": 2.0, "window_open": -3.0, "door_open": 0.0, "door_slam": -5.0,
     "broom_sweep": 2.0, "bikes_domino": -5.0, "keys_jingle": 4.0, "bridge_creak": 5.0, "megaphone_squeal": -8.0,
     "cash_box": -6.0, "coin": -6.0, "plunger_click": -9.0, "explosion_far": -2.0, "dust_settle": 0.0,
     "flag_rope": 0.0, "footsteps": 0.0, "paper_rustle": -14.0, "oranges_roll": 4.0, "whoosh": 0.0,
-    "babble": 1.0,
+    "babble": 4.0,
 }
 
 
@@ -73,6 +75,34 @@ TRIM = {
 
 class CueError(Exception):
     """A cue that cannot be made as written; it is reported and left out."""
+
+
+def fast_len(n):
+    """The next length with only small prime factors: an FFT of an awkward length can be twenty times slower."""
+    while True:
+        m = n
+        for p in (2, 3, 5):
+            while m % p == 0:
+                m //= p
+        if m == 1:
+            return n
+        n += 1
+
+
+def _padded(fn, x, *args):
+    n = len(x)
+    m = fast_len(n)
+    return fn(x, *args) if m == n else fn(np.pad(x, (0, m - n)), *args)[:n]
+
+
+def band(x, lo=None, hi=None, order=2.0, tilt=0.0):
+    """The first film's zero-phase band filter (tilt in dB per octave round 1 kHz)."""
+    return _padded(base.band, x, lo, hi, order, tilt)
+
+
+def peak_filter(x, fc, q):
+    """The first film's resonance at fc."""
+    return _padded(base.peak_filter, x, fc, q)
 
 
 def nsamp(d):
@@ -95,12 +125,6 @@ def osc(freq, d=None, phase=0.0):
     """Sine. freq is a per-sample array, or a number with a length d in seconds."""
     f = np.full(nsamp(d), float(freq)) if d is not None else np.asarray(freq, float)
     return np.sin(TWO_PI * np.cumsum(f) / SR + phase)
-
-
-def fit(x, n):
-    if len(x) >= n:
-        return x[:n]
-    return np.pad(x, [(0, n - len(x))] + [(0, 0)] * (x.ndim - 1))
 
 
 def put(bus, sig, t, gain=1.0, p=0.0):
@@ -127,9 +151,11 @@ def swell(n, a=1.0, b=1.0):
     return e / max(e.max(), 1e-9)
 
 
-def resp(n, peaks, lo=None, hi=None, order=2.0):
-    """Frequency response of parallel resonances (fc, q, gain), for shape()."""
-    f = np.fft.rfftfreq(n, 1 / SR)
+def shape(x, peaks, lo=None, hi=None, order=2.0):
+    """x through parallel resonances (fc, q, gain) and an optional band: one FFT each way, zero phase."""
+    n = len(x)
+    m = fast_len(n)
+    f = np.fft.rfftfreq(m, 1 / SR)
     f[0] = 1e-3
     g = np.zeros_like(f)
     for fc, q, a in peaks:
@@ -138,11 +164,7 @@ def resp(n, peaks, lo=None, hi=None, order=2.0):
         g *= 1 / np.sqrt(1 + (lo / f) ** (2 * order))
     if hi:
         g *= 1 / np.sqrt(1 + (f / hi) ** (2 * order))
-    return g
-
-
-def shape(x, g):
-    return np.fft.irfft(np.fft.rfft(x) * g, len(x))
+    return np.fft.irfft(np.fft.rfft(x, m) * g, m)[:n]
 
 
 def unit(x):
@@ -173,6 +195,7 @@ def pulse_train(r, rate, jitter=0.15):
 
 
 def upsample2(x):
+    """Twice the sample rate (the length should be a fast one)."""
     n = len(x)
     return np.fft.irfft(np.fft.rfft(x, axis=0), 2 * n, axis=0) * 2
 
@@ -239,7 +262,7 @@ def water(r, d, rate=0.7, size=1.0, hull=0.0):
 def murmur(r, d, voices, live, spread=0.9):
     """Many people talking, too far to follow: the crowd voice of the first film, made at half rate to be quick."""
     sr = SR // 2
-    n = int(round(d * sr)) + 2
+    n = fast_len(int(round(d * sr)) + 2)
     t = np.arange(n) / sr
     f = np.fft.rfftfreq(n, 1 / sr)
     f[0] = 1e-3
@@ -286,13 +309,13 @@ CHAR = {
     "henk": dict(f0=120, rate=5.0, fscale=0.95, oq=0.62, cl=0.07, hi=3600, nasal=0.1, gravel=0.0, breath=0.02,
                  vib=0.012, range=1.3, decl=5.0, duty=0.93, att=0.025, rel=0.05, cons=0.6, gain=1.0,
                  vw=(2, 3, 3, 2, 0.5, 1, 0.5, 0.3), cw=dict(m=4, p=1, t=0.5, none=2.5)),
-    "koos": dict(f0=86, rate=5.4, fscale=0.88, oq=0.5, cl=0.03, hi=4200, nasal=0.15, gravel=1.0, breath=0.06,
+    "koos": dict(f0=80, rate=5.4, fscale=0.88, oq=0.5, cl=0.03, hi=4200, nasal=0.15, gravel=1.0, breath=0.06,
                  vib=0.0, range=1.0, decl=4.0, duty=0.82, att=0.012, rel=0.03, cons=1.0, gain=1.0,
                  vw=(3, 3, 2, 1, 1, 1, 0.5, 0.2), cw=dict(r=3, k=2, m=1, t=1, none=1)),
     "girl": dict(f0=340, rate=7.0, fscale=1.25, oq=0.6, cl=0.05, hi=7500, nasal=0.05, gravel=0.0, breath=0.03,
                  vib=0.006, range=1.6, decl=5.0, duty=0.8, att=0.008, rel=0.025, cons=0.9, gain=1.0,
                  vw=(1.5, 0.5, 0.5, 0.5, 2, 2.5, 3, 3), cw=dict(t=2, s=2, p=1, m=1, k=1, none=1.5)),
-    "preacher": dict(f0=158, rate=5.2, fscale=0.97, oq=0.4, cl=0.02, hi=5000, nasal=0.1, gravel=0.1, breath=0.01,
+    "preacher": dict(f0=148, rate=5.2, fscale=0.97, oq=0.4, cl=0.02, hi=5000, nasal=0.1, gravel=0.1, breath=0.01,
                      vib=0.015, range=1.8, decl=6.0, duty=0.9, att=0.012, rel=0.04, cons=0.8, gain=1.0, mega=True,
                      vw=(4, 3, 1, 1, 2, 2, 1, 1), cw=dict(m=2, p=1, t=1, k=0.5, s=0.5, none=2)),
 }
@@ -361,7 +384,7 @@ def syllable(r, ch, d, f_a, f_b, vowel, cons="", bright=1.0, scoop=0.0):
              (3500 * s, 8.0, 0.2 * bright)]
     if nas:
         peaks += [(270.0, 4.0, 0.5 * nas), (2900.0 * s, 6.0, 0.35 * nas)]
-    y = shape(src, resp(m, peaks, lo=70, hi=ch["hi"] * bright ** 0.5))
+    y = shape(src, peaks, lo=70, hi=ch["hi"] * bright ** 0.5)
     y *= 0.1 / (np.sqrt((y ** 2).mean()) + 1e-9)          # every vowel equally loud, whatever its pitch and colour
     env = np.clip(np.minimum(t / ch["att"], (vd - t) / ch["rel"]), 0, 1)
     if cons == "m":
@@ -424,7 +447,7 @@ def speak(r, who, d, mood):
     elif m["drive"]:
         ref = 3.0 * np.sqrt((out ** 2).mean()) + 1e-9
         out = np.tanh(out / ref * m["drive"]) * ref / (m["drive"] * 0.7)
-    out = np.tanh(out / 0.5) * 0.5                     # the odd rough pulse must not stick out of the phrase
+    out = np.tanh(out / 0.35) * 0.35                   # the odd rough pulse must not stick out of the phrase
     return out * ch["gain"] * m["gain"]
 
 
@@ -616,11 +639,11 @@ def amb_night_street(r, c):
     n = nsamp(d)
     t = np.arange(n) / SR
     out = stereo_noise(r, d, 40, 300, tilt=-4) * 0.04 + stereo_noise(r, d, 1500, 7000, tilt=-3) * 0.004
-    out += water(r, d, 0.6, 0.9) * 0.22
+    out += water(r, d, 0.6, 0.9) * 0.4
     buzz = sum(a * np.sin(TWO_PI * 100 * k * t + r.uniform(0, 6)) for k, a in
                ((1, 1.0), (2, 0.5), (3, 0.6), (5, 0.3), (7, 0.25), (9, 0.2), (12, 0.15), (15, 0.12), (21, 0.1)))
     flick = 1 - 0.5 * (wander(r, d, 9.0) > 0.86)
-    out += base.pan(buzz * flick, 0.45) * 0.006
+    out += base.pan(buzz * flick, 0.45) * 0.009
     beat = 60.0 / 122
     thump = osc(56 + 20 * np.exp(-tsec(0.3) / 0.02)) * ad(0.3, 0.006, 0.09)[:nsamp(0.3)]
     k = 0
@@ -651,13 +674,13 @@ def amb_street_morning(r, c):
         tt = t
         for _ in range(int(r.integers(2, 6))):
             f = r.uniform(3400, 5200)
-            put(out, chirp(r, f, f * r.uniform(0.7, 1.25), r.uniform(0.05, 0.09)), tt, 0.02 * a, p)
+            put(out, chirp(r, f, f * r.uniform(0.7, 1.25), r.uniform(0.05, 0.09)), tt, 0.028 * a, p)
             tt += r.uniform(0.11, 0.2)
     for t in sprinkle(r, d, 3.5, 6.0, first=r.uniform(0.3, 2.0)):   # a blackbird: slow fluting, a twitter to end
         tt = t
         for _ in range(int(r.integers(3, 6))):
             f, length = r.uniform(1700, 2900), r.uniform(0.14, 0.3)
-            put(out, chirp(r, f, f * r.uniform(0.85, 1.2), length, 0.1), tt, 0.022, -0.6)
+            put(out, chirp(r, f, f * r.uniform(0.85, 1.2), length, 0.1), tt, 0.03, -0.6)
             tt += length + r.uniform(0.02, 0.08)
         for _ in range(3):
             put(out, chirp(r, r.uniform(4500, 6500), r.uniform(4500, 6500), 0.05), tt, 0.008, -0.6)
@@ -679,7 +702,7 @@ def amb_canal(r, c):
     out = wind(r, d, 0.2) * 0.5 + stereo_noise(r, d, 40, 350, tilt=-3) * 0.08
     out += water(r, d, 1.3, 1.2, hull=0.35) * 0.22
     rate = np.full(n, 8.5) * (1 + 0.04 * wander(r, d, 0.5, -1, 1))            # a diesel puttering along
-    putt = shape(pulse_train(r, rate, 0.04), resp(n, [(75, 3.0, 1.0), (160, 3.0, 0.5), (420, 2.0, 0.12)], hi=700))
+    putt = shape(pulse_train(r, rate, 0.04), [(75, 3.0, 1.0), (160, 3.0, 0.5), (420, 2.0, 0.12)], hi=700)
     putt *= (0.3 + 0.7 * wander(r, d, 0.12)) / max(np.abs(putt).max(), 1e-9)
     out += base.pan(putt, np.linspace(*r.uniform(-0.8, 0.8, 2), n)) * 0.05
     for t in sprinkle(r, d, 5.0, 9.0):                                         # a duck with an opinion
@@ -688,7 +711,7 @@ def amb_canal(r, c):
             m = nsamp(0.16)
             f = 250 * (1 - 0.25 * np.linspace(0, 1, m)) * r.uniform(0.95, 1.05)
             ph = np.cumsum(f) / SR
-            q = shape(2 * (ph % 1.0) - 1, resp(m, [(1150, 4.0, 1.0), (2500, 5.0, 0.7), (3600, 6.0, 0.3)], lo=500))
+            q = shape(2 * (ph % 1.0) - 1, [(1150, 4.0, 1.0), (2500, 5.0, 0.7), (3600, 6.0, 0.3)], lo=500)
             put(out, q * swell(m, 0.3, 1.0), tt, 0.035 * 0.85 ** k, p)
             tt += 0.19 + 0.02 * k
     return out
@@ -712,7 +735,8 @@ def amb_dusk(r, c):
 def flag_tick(r, strength=1.0):
     """A halyard slapping a hollow metal flagpole: a dull knock of rope and the short ring of the tube."""
     k = r.uniform(0.97, 1.03)
-    modes = [(940 * k, 1.0, 0.085), (1730 * k, 0.75 * r.uniform(0.5, 1.2), 0.07), (2660 * k, 0.5 * r.uniform(0.4, 1.2), 0.05),
+    modes = [(940 * k, 1.0, 0.085), (1730 * k, 0.75 * r.uniform(0.5, 1.2), 0.07),
+             (2660 * k, 0.5 * r.uniform(0.4, 1.2), 0.05),
              (3890 * k, 0.28 * r.uniform(0.3, 1.2), 0.035), (5300 * k, 0.12, 0.02)]
     tick = modal(r, 0.45, modes)
     tick += 0.7 * band(noise(r, 0.45), 500, 3200) * ad(0.45, 0.0005, 0.004)[:len(tick)]
@@ -784,7 +808,7 @@ def heron_croak(r, c):
     x = np.linspace(0, 1, n)
     grain = pulse_train(r, 88 - 36 * x, 0.2)
     grain = np.convolve(grain, band(noise(r, 0.012), 500, 6000) * ad(0.012, 0.0005, 0.003)[:nsamp(0.012)])[:n]
-    y = shape(grain, resp(n, [(480, 3.0, 0.4), (1000, 2.5, 1.0), (1900, 3.0, 0.8), (3100, 4.0, 0.45)], lo=300, hi=6000))
+    y = shape(grain, [(480, 3.0, 0.4), (1000, 2.5, 1.0), (1900, 3.0, 0.8), (3100, 4.0, 0.45)], lo=300, hi=6000)
     env = np.minimum(1, x / 0.04) * (1 - x) ** 0.7 * (1 - 0.5 * np.exp(-((x - 0.3) / 0.06) ** 2))
     return y * env * 1.6
 
@@ -855,7 +879,7 @@ def creak(r, d, f_a, f_b, peaks):
     """A dry hinge or a loaded timber: stick-slip pulses ringing in the wood."""
     n = nsamp(d)
     rate = np.linspace(f_a, f_b, n) * (1 + 0.25 * wander(r, d, 5.0, -1, 1))
-    y = shape(pulse_train(r, np.maximum(rate, 4.0), 0.12), resp(n, peaks, lo=120))
+    y = shape(pulse_train(r, np.maximum(rate, 4.0), 0.12), peaks, lo=120)
     return y / max(np.abs(y).max(), 1e-9)
 
 
@@ -1008,7 +1032,8 @@ def coin(r, c):
     put(out, osc(170, 0.06) * ad(0.06, 0.002, 0.012)[:nsamp(0.06)], 0.0, 0.1)
     m = nsamp(0.55)
     x = np.linspace(0, 1, m)
-    spin = (osc(4300 * k, 0.55) + 0.6 * osc(6900 * k, 0.55)) * (0.5 + 0.5 * np.sin(TWO_PI * np.cumsum(12 + 40 * x ** 2) / SR)) ** 2
+    wobble = (0.5 + 0.5 * np.sin(TWO_PI * np.cumsum(12 + 40 * x ** 2) / SR)) ** 2      # round and round, faster
+    spin = (osc(4300 * k, 0.55) + 0.6 * osc(6900 * k, 0.55)) * wobble
     put(out, spin * (1 - x) ** 1.5 * np.minimum(1, x / 0.05), t, 0.05)
     return out
 
@@ -1139,7 +1164,8 @@ def whoosh(r, c):
     n = nsamp(d)
     x = np.linspace(0, 1, n)
     s = np.sin(np.pi * x)
-    y = band(noise(r, d), 200, 700) * s * 0.5 + band(noise(r, d), 700, 2500) * s ** 3 + band(noise(r, d), 2500, 8000) * s ** 6
+    y = band(noise(r, d), 200, 700) * s * 0.5 + band(noise(r, d), 700, 2500) * s ** 3
+    y += band(noise(r, d), 2500, 8000) * s ** 6                 # the bright part only as it passes
     return base.pan(y * 0.16, np.linspace(-0.5, 0.5, n))
 
 
@@ -1213,8 +1239,8 @@ def render_cue(c, duration):
 
 def true_peak_db(x):
     """Peak of the waveform between the samples as well: four times oversampled."""
-    n = len(x)
-    up = np.fft.irfft(np.fft.rfft(x, axis=0), 4 * n, axis=0) * 4
+    n = fast_len(len(x))
+    up = np.fft.irfft(np.fft.rfft(x, n, axis=0), 4 * n, axis=0) * 4
     return 20 * np.log10(max(1e-9, np.abs(up).max()))
 
 
@@ -1222,13 +1248,12 @@ def loudness(x):
     """Integrated LUFS (the first film's meter); -inf for silence."""
     with np.errstate(all="ignore"), warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        v = float(base.lufs(x))
+        v = float(base.lufs(np.pad(x, ((0, fast_len(len(x)) - len(x)), (0, 0)))))
     return v if np.isfinite(v) else -np.inf
 
 
-def master(mix, target, max_boost=MAX_BOOST_DB):
-    """To the target loudness under the peak ceiling, but never more than max_boost dB up from the mix as made."""
-    ceiling = 10 ** (SAMPLE_CEILING_DB / 20)
+def master_to(mix, target, max_boost, ceiling):
+    """To the target loudness under a sample ceiling: gain, limit, measure, again. Returns the mix and the gain."""
     total = 0.0
     for _ in range(6):
         now = loudness(mix)
@@ -1243,12 +1268,21 @@ def master(mix, target, max_boost=MAX_BOOST_DB):
         if not over:
             break
         mix = base.limit(mix, ceiling)
-    mix = np.clip(mix, -ceiling, ceiling)
-    tp = true_peak_db(mix)
-    if tp > TRUE_PEAK_DB - 0.1:
-        mix = mix * 10 ** ((TRUE_PEAK_DB - 0.1 - tp) / 20)
-        total += TRUE_PEAK_DB - 0.1 - tp
-    return mix, total
+    return np.clip(mix, -ceiling, ceiling), total
+
+
+def master(mix, target, max_boost=MAX_BOOST_DB):
+    """To the target loudness with the true peak under TRUE_PEAK_DB, but never more than max_boost dB up from the
+    mix as made. The limiter works on samples, so the ceiling comes down until the peaks between them fit too."""
+    ceiling_db = SAMPLE_CEILING_DB
+    for _ in range(3):
+        out, total = master_to(mix, target, max_boost, 10 ** (ceiling_db / 20))
+        tp = true_peak_db(out)
+        if tp <= TRUE_PEAK_DB - 0.3:
+            return out, total
+        ceiling_db -= tp - (TRUE_PEAK_DB - 0.6)
+    drop = TRUE_PEAK_DB - 0.3 - tp
+    return out * 10 ** (drop / 20), total + drop
 
 
 def build(spec):
@@ -1271,7 +1305,7 @@ def build(spec):
         else:
             place(mix, x, t0)
     mix = mix * duck[:, None] + blast
-    mix = np.stack([band(mix[:, 0], 24), band(mix[:, 1], 24)], axis=1)
+    mix = np.stack([band(mix[:, 0], 24), band(mix[:, 1], 24)], axis=1)        # nothing useful below 24 Hz
     for key, default, edge in (("fade_in", 0.02, 0), ("fade_out", 0.05, -1)):
         k = min(n, int(float(spec.get(key, default)) * SR))
         if k > 1:
@@ -1333,7 +1367,8 @@ def main():
     mix, raw, gain_db = build(spec)
     report(mix, raw, gain_db, float(spec.get("target_lufs", TARGET_LUFS)))
     dither = np.random.default_rng(1889)
-    pcm = np.round(mix * 32767 + (dither.random(mix.shape) - dither.random(mix.shape))).clip(-32768, 32767).astype("<i2")
+    pcm = mix * 32767 + (dither.random(mix.shape) - dither.random(mix.shape))
+    pcm = np.round(pcm).clip(-32768, 32767).astype("<i2")
     with wave.open(args[1], "wb") as w:
         w.setnchannels(2)
         w.setsampwidth(2)

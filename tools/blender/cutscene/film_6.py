@@ -49,12 +49,12 @@ DUST_GONE = 9.0
 CART_AT, CART_YAW = ca.CART_AT if bpy is not None else (7.4, -152.6), math.pi + math.radians(4)
 BENCH_AT = (2.0, -150.2)
 GREET_AT, HENK_AT = (2.66, -150.2), (1.30, -150.2)   # she sits on his right, nearer the cart
-GIRL_AT = (-13.0, -96.2)        # across the gap, on the broken end of the far side
+GIRL_AT = (-6.0, -96.2)        # across the gap, on the broken end of the far side
 HERON_AT = (-28.0, -125.8)      # where it stands in the wide shots
 
 GREY = dict(sat=0.40, contrast=0.98, lift=(0.0, 0.004, 0.016))
 DUSK = dict(sat=1.0, bright=0.97)
-INSERT = dict(sat=0.9, contrast=1.0)
+INSERT = dict(sat=0.8, contrast=1.0)
 
 
 def twos(f):
@@ -116,7 +116,7 @@ def saturday(light="grey", heron=True, cart=True, bench=True):
     if cart:
         root = fs.new_root("cart", CART_AT[0], CART_AT[1], CART_YAW, ca.CART_SCALE)
         S.cart = fs.cart(root)
-        S.coin = fs.build_coin(S.plaza, (4.9, -155.4))
+        S.coin = fs.build_coin(S.plaza, (4.55, -153.75))
     if heron:
         S.heron = ca.cast("heron", S.people, 1.6)
         S.heron.location, S.heron.rotation_euler = (*HERON_AT, 0.0), (0, 0, ca.heading(1.0, 0.25))
@@ -167,11 +167,11 @@ def plate_cart():
     """Shot 3: low and close on the shut cart from the south-west; the coin lies between us and it."""
     S = saturday("grey", heron=False)
     cam = S.cam
-    cam.data.lens = 40.0
-    pos = Vector((2.9, -157.4, 0.62))
-    ca.aim(cam, pos, (7.0, -152.4, 1.55))
-    cam.data.dof.use_dof, cam.data.dof.aperture_fstop = True, 3.2
-    cam.data.dof.focus_distance = (Vector((CART_AT[0], CART_AT[1], 1.2)) - pos).length
+    cam.data.lens = 55.0
+    pos = Vector((1.2, -159.2, 1.7))
+    ca.aim(cam, pos, (6.0, -153.3, 0.95))
+    cam.data.dof.use_dof, cam.data.dof.aperture_fstop = True, 4.0
+    cam.data.dof.focus_distance = (Vector((CART_AT[0] - 0.8, CART_AT[1] - 1.0, 0.8)) - pos).length
     a = SHOTS[3][0]
 
     def update(f):
@@ -189,9 +189,9 @@ CLOCK_TICK, TILT = 0.9, (1.8, 3.6)   # seconds into shot 4
 
 def cam4(t):
     u = fs.ramp(t, *TILT)
-    pos = Vector((9.0, -37.0, 1.7))
-    tgt = Vector((19.6, 0.0, 24.6)).lerp(Vector((1.5, 1.5, 4.3)), u)
-    return pos, tgt
+    pos = Vector((9.0, -40.0, 1.7))
+    tgt = Vector((20.2, 0.0, 24.9)).lerp(Vector((3.2, 1.5, 4.0)), u)
+    return pos, tgt, fs.lerp(62.0, 40.0, u)
 
 
 def plate_clock():
@@ -201,7 +201,7 @@ def plate_clock():
     cam.data.lens = 42.0
     a = SHOTS[4][0]
     # the Preacher, alone on his crate, the megaphone lowered. Nobody to talk to
-    P = sc.preacher(fs.new_root("preacher", 6.6, -13.6, ca.heading(0.12, -1.0), fs.TOY), "lowered")
+    P = sc.preacher(fs.new_root("preacher", 8.7, -21.5, ca.heading(-0.05, -1.0), fs.TOY), "lowered")
     # a few blank leaflets left lying before the doors; one stirs
     sheets = []
     for k, (x, y, rz) in enumerate(((-3.2, -9.5, 0.3), (-1.6, -11.0, 1.2), (2.9, -8.4, -0.5), (0.4, -13.2, 2.1),
@@ -216,7 +216,8 @@ def plate_clock():
     def update(f):
         t = (f - a) / FPS
         common_update(S, f / FPS)
-        ca.aim(cam, *cam4(t))
+        pos, tgt, cam.data.lens = cam4(t)
+        ca.aim(cam, pos, tgt)
         # the minute hand: a mechanical step with a small overshoot
         k = (t - CLOCK_TICK) * FPS
         m = 13.0 if k < 0 else 14.0 + 0.5 * math.exp(-k / 2.2) * math.cos(k * 1.5)
@@ -285,7 +286,7 @@ def pause_area(t):
     return lost
 
 
-BENCH_CAM = (5.3, -161.3, 4.1)
+BENCH_CAM = (8.1, -171.2, 5.0)
 
 
 def bench_people(S):
@@ -301,15 +302,15 @@ def bench_people(S):
     for which in "lr":   # elbows on her knees, chin on her fists
         arms.set(which, [fs.GIRL_S, (0.26, -0.40, 1.00), (0.13, -0.34, 1.36)])
     Gl.head.rotation_euler = (math.radians(12), 0, 0)
-    card = fs.photo_card(S.people, PHOTO, w=0.30, h=0.225, border=0.02, sat=1.5)
+    card = fs.photo_card(S.people, PHOTO, w=0.30, h=0.225, border=0.02, sat=1.15)
     card.parent = G.body
     return G, H, Gl, card
 
 
 SIT_LAP = [fs.GREET_S, (0.47, -0.20, 1.02), (0.17, -0.40, 1.14)]            # story_cast's sitting Greet
 SIT_POCKET = [fs.GREET_S, (0.52, -0.12, 1.00), (0.36, -0.36, 1.13)]         # a hand in the apron's pocket
-SIT_PHOTO = [fs.GREET_S, (0.48, -0.22, 1.00), (0.17, -0.48, 1.20)]          # the photograph, in both hands
-SIT_LOW = [fs.GREET_S, (0.47, -0.22, 1.01), (0.17, -0.46, 1.15)]            # ... sunk to her lap
+SIT_PHOTO = [fs.GREET_S, (0.50, -0.20, 0.98), (0.235, -0.44, 1.12)]          # the photograph, in both hands
+SIT_LOW = [fs.GREET_S, (0.50, -0.20, 0.98), (0.235, -0.43, 1.09)]            # ... sunk to her lap
 G_SIT = 0.44                                                                # story_cast: her numbers stand 0.44 up
 
 
@@ -326,7 +327,7 @@ def greet_photo_pose(G, card, t):
                              math.radians(fs.lerp(0, -8, fs.ramp(t, 5.3, 6.0))))
     fs._hide(card, t < 1.25)
     hand = Vector((-r[2][0], r[2][1], r[2][2]))            # her right wrist
-    held = Vector((0.0, -0.545, 1.25)).lerp(Vector((0.0, -0.52, 1.19)), u3)
+    held = Vector((0.0, -0.545, 1.25)).lerp(Vector((0.0, -0.535, 1.22)), u3)
     c = Vector((hand.x + 0.07, hand.y - 0.06, hand.z + 0.05)).lerp(held, fs.ramp(t, 1.5, 2.1))
     card.location = (c - Vector((0, 0, G_SIT))) * fs.PART_SCALE
     card.rotation_euler = (math.radians(fs.lerp(fs.lerp(10, 50, u2), 38, u3)), 0, math.pi)
@@ -337,13 +338,13 @@ def plate_bench():
     S = saturday("grey", heron=False)
     G, H, Gl, card = bench_people(S)
     cam = S.cam
-    cam.data.lens = 58.0
+    cam.data.lens = 110.0
     pos = Vector(BENCH_CAM)
     far = Vector((GIRL_AT[0], GIRL_AT[1], 1.4))
-    ca.aim(cam, pos, (-11.2, -96.2, -1.6))
+    ca.aim(cam, pos, (-8.3, -96.2, -4.4))
     near_d = (Vector((2.0, BENCH_AT[1], 2.0)) - pos).length
     far_d = (far - pos).length
-    cam.data.dof.use_dof, cam.data.dof.aperture_fstop = True, 1.1
+    cam.data.dof.use_dof, cam.data.dof.aperture_fstop = True, 1.2
     a = SHOTS[6][0]
 
     def update(f):
@@ -376,14 +377,17 @@ def plate_photo():
     S = saturday("grey", heron=False)
     G, H, Gl, card = bench_people(S)
     greet_photo_pose(G, card, 3.0)
+    for o in (G.head, *G.head.children_recursive):   # her point of view: the camera is where her eyes are
+        fs._hide(o, True)
     cam = S.cam
-    cam.data.lens = 70.0
+    cam.data.lens = 31.0
     bpy.context.view_layer.update()
     M = G.root.matrix_world.copy()
-    eye = M @ (Vector((-0.42, 0.50, 1.78)) * fs.PART_SCALE)
-    look = M @ (Vector((0.0, -0.54, 0.82)) * fs.PART_SCALE)
+    eye = M @ (Vector((0.0, -0.215, 1.115)) * fs.PART_SCALE)
+    look = M @ (Vector((0.0, -0.55, 0.80)) * fs.PART_SCALE)
     ca.aim(cam, eye, look)
-    cam.data.dof.use_dof, cam.data.dof.aperture_fstop = True, 4.0
+    cam.data.clip_start = 0.02
+    cam.data.dof.use_dof, cam.data.dof.aperture_fstop = True, 2.8
     cam.data.dof.focus_distance = (look - eye).length
 
     def update(f):
