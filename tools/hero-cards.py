@@ -37,7 +37,7 @@ def main():
 
 def colour_script():
     """One strip of the story's beats in order, so the slide from toy colour to grey and back can be seen at a glance."""
-    frames = ['poc/media/centraal_poster.jpg', 'poc/story/plate_ch1.jpg', 'poc/story/plate_ch2.jpg', 'poc/story/plate_ch3.jpg', 'poc/story/plate_ch4.jpg',
+    frames = ['poc/media/centraal_poster.jpg', 'poc/story/plate_mon.jpg', 'poc/story/plate_tue.jpg', 'poc/story/plate_wed.jpg', 'poc/story/plate_thu.jpg',
               'poc/story/sb_bridge.jpg', 'poc/story/sb_quiet.jpg', 'poc/story/sb_herring.jpg']
     tw, th, gap = 240, 300, 6
     tiles = []
@@ -48,7 +48,7 @@ def colour_script():
         im = Image.open(path).convert('RGB')
         k = max(tw / im.width, th / im.height)
         im = im.resize((round(im.width * k) + 1, round(im.height * k) + 1), Image.LANCZOS)
-        x, y = (im.width - tw) // 2, (im.height - th) // 2
+        x, y = (im.width - tw) // 2, (im.height - th) // 3  # a little above centre: the plates carry speech bubbles at the bottom
         tiles.append(im.crop((x, y, x + tw, y + th)))
     if not tiles:
         return
@@ -59,13 +59,31 @@ def colour_script():
     print('wrote', ROOT / 'poc/story/colour_script.jpg', len(tiles), 'frames')
 
 
+def locators():
+    """Where in the city each day happens: the week map with one neighbourhood lit. Needs poc/story/map_week.jpg from tools/storyboard-plates.mjs."""
+    src = ROOT / 'poc/story/map_week.jpg'
+    if not src.exists():
+        print('locators: missing', src); return
+    week = Image.open(src).convert('RGB'); W, H = week.size
+    px = lambda lon, lat: (W / 2 + (lon - 4.8915) * 111320 * 0.6105 / 2.6286, H / 2 - (lat - 52.3728) * 111320 / 2.6286)  # the week map is north up at zoom 14.15
+    station = (4.8995, 52.3772)
+    for key, (lon, lat) in {'mon': station, 'tue': (4.8986, 52.3741), 'wed': (4.8826, 52.3760), 'thu': (4.8868, 52.3700), 'fri': station, 'sat': station, 'sun': station}.items():
+        x, y = px(lon, lat); r = 150 if key == 'thu' else 95
+        dim = week.point(lambda v: int(v * 0.45 + 70))
+        mask = Image.new('L', (W, H), 0); ImageDraw.Draw(mask).ellipse((x - r, y - r, x + r, y + r), fill=255)
+        out = Image.composite(week, dim, mask.filter(ImageFilter.GaussianBlur(6)))
+        ImageDraw.Draw(out).ellipse((x - r, y - r, x + r, y + r), outline='#E23D77', width=7)
+        out.crop((130, 0, 1090, 640)).resize((480, 320), Image.LANCZOS).save(ROOT / f'poc/story/loc_{key}.jpg', quality=84)
+    print('wrote locators')
+
+
 def story_cast():
-    """Henk and the girl have no cards of their own: cut their portraits out of the last storyboard frame."""
+    """Greet, Henk and the girl: portraits cut out of the last storyboard frame."""
     src = ROOT / 'poc/story/sb_herring.jpg'
     if not src.exists():
         print('story cast: missing', src); return
     im = Image.open(src).convert('RGB')
-    for name, box in (('cast_henk', (275, 350, 535, 610)), ('cast_girl', (905, 425, 1165, 685))):
+    for name, box in (('cast_greet', (675, 400, 935, 660)), ('cast_henk', (275, 350, 535, 610)), ('cast_girl', (905, 425, 1165, 685))):
         im.crop(box).resize((320, 320), Image.LANCZOS).save(ROOT / f'poc/story/{name}.jpg', quality=88)
         print('wrote', name)
 
@@ -73,4 +91,5 @@ def story_cast():
 if __name__ == '__main__':
     main()
     story_cast()
+    locators()
     colour_script()
