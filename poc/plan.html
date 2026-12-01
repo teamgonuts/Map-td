@@ -1,4 +1,4 @@
-<title>Map TD Game Plan</title>
+<title>Tourist Season Game Plan</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Figtree:wght@400;500;600;700&display=swap">
 <style>
@@ -198,6 +198,58 @@ p.note .star, p.note .has { margin-left: 0; }
 .two ul { margin: 8px 0 0; padding-left: 18px; font-size: .93rem; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
 .two li b { color: var(--ink); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .poc-banner, .poc-bar i { transition: none; } }
+/* ---- tabs */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+.tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; display: flex; gap: 4px; margin: -18px 0 -14px; padding: 8px 0; background: var(--bg); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.tabs a { flex: none; padding: 8px 16px; border-radius: 999px; font: 700 1.05rem/1 var(--display); letter-spacing: .04em; text-transform: uppercase; text-decoration: none; color: var(--muted); }
+.tabs a:hover { color: var(--ink); } .tabs a[aria-current="page"] { background: var(--ink); color: var(--bg); }
+.tabs a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.tabpanel { display: flex; flex-direction: column; gap: 44px; min-width: 0; }
+.benchbody { display: flex; flex-direction: column; gap: 16px; margin-top: 14px; }
+/* ---- the story deck */
+.deck { gap: 64px; }
+.slide { gap: 18px; } .slide h2 em { font-style: normal; color: var(--accent); }
+.kicker { font: 700 .8rem/1 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.slide.lead h2 { font-size: clamp(2rem, 5.4vw, 3.4rem); max-width: 22ch; } .big { font-size: 1.2rem; max-width: 56ch; }
+.mirror { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+.deck figure { margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; } .deck figure img { display: block; width: 100%; height: auto; border-radius: 10px; background: var(--line); }
+.deck figcaption { font-size: .86rem; color: var(--muted); } .deck figcaption b { color: var(--ink); }
+.acts { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 0; border-top: 3px solid var(--ink); }
+.acts li { padding: 14px 18px 4px 0; display: flex; flex-direction: column; gap: 4px; } .acts span { font: 600 .78rem/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.acts b { font: 700 1.7rem/1 var(--display); text-transform: uppercase; } .acts li:nth-child(2) b { color: var(--muted); } .acts li:nth-child(3) b { color: var(--accent); } .acts p { font-size: .95rem; }
+.deck blockquote { margin: 0; padding: 0 0 0 18px; border-left: 4px solid var(--accent); font: 600 clamp(1.4rem, 3.4vw, 2.1rem)/1.2 var(--display); max-width: 30ch; text-wrap: balance; }
+.facts2, .dials { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px 26px; font-size: .92rem; color: var(--muted); }
+.facts2 b { display: block; font: 700 1.5rem/1.1 var(--display); color: var(--ink); } .dials b { display: block; font: 700 1.15rem/1.1 var(--display); color: var(--ink); text-transform: uppercase; margin-bottom: 2px; }
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px 36px; align-items: center; }
+.plain { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; } .plain b { font-weight: 700; }
+.chart svg { width: 100%; height: auto; display: block; } .chart .grid line { stroke: var(--line); stroke-width: 1; } .chart .band { fill: var(--line); opacity: .55; }
+.chart polyline { fill: none; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; } .chart .peace { stroke: var(--lawn); } .chart .till { stroke: var(--accent); stroke-dasharray: 9 6; }
+.chart text { font: 600 13px var(--body); } .chart .tp { fill: var(--lawn); } .chart .tt { fill: var(--accent); } .chart .tb, .chart .ax { fill: var(--muted); font-weight: 500; font-size: 12px; }
+.people { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px 22px; }
+.people li { display: grid; grid-template-columns: 96px 1fr; column-gap: 14px; row-gap: 2px; align-content: start; } .people img { grid-row: 1 / 3; width: 96px; height: 96px; object-fit: cover; border-radius: 14px; }
+.people b { font: 700 1.25rem/1.1 var(--display); align-self: end; } .people small { font: 600 .72rem var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-left: 4px; } .people p { font-size: .92rem; color: var(--muted); }
+.timeline { display: flex; height: 44px; border-radius: 10px; overflow: hidden; } .timeline span { min-width: 2px; display: flex; align-items: center; justify-content: center; } .timeline .f { background: #1B2A21; }
+.timeline b { font: 700 1.2rem/1 var(--display); color: #fff; } .timeline .c1 { background: #E23D77; } .timeline .c2 { background: #5B4FC4; } .timeline .c3 { background: #C2577B; } .timeline .c4 { background: #7F8FA3; } .timeline .c5 { background: #8A6A58; } .timeline .c6 { background: #D99A2B; }
+.chapters { list-style: none; padding: 0; margin: 0; counter-reset: ch; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px 16px; }
+.chapters li { counter-increment: ch; display: flex; flex-direction: column; gap: 1px; font-size: .86rem; color: var(--muted); } .chapters li::before { content: counter(ch); font: 700 1.5rem/1 var(--display); color: var(--accent); }
+.chapters b { font: 700 1.1rem/1.1 var(--display); color: var(--ink); text-transform: uppercase; } .chapters em { font-style: normal; font-weight: 700; color: var(--ink); }
+.chapter { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding-top: 18px; border-top: 3px solid var(--ink); } .chapter.turn { border-top-color: var(--accent); }
+.chapter header { display: flex; gap: 14px; align-items: center; } .chapter .num { font: 700 3rem/1 var(--display); color: var(--accent); } .chapter header p { font-size: .9rem; color: var(--muted); } .chapter header b { color: var(--ink); }
+.chapter h3 { font-size: 1.7rem; text-transform: uppercase; }
+.boards { display: flex; gap: 12px; align-items: flex-start; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 4px; } .boards figure { scroll-snap-align: start; flex: none; }
+.boards .tall { width: min(46vw, 210px); } .boards .wide { width: min(78vw, 372px); }
+.chapter dl, .qa { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 0; max-width: 74ch; } .chapter dt { font: 700 .74rem/1.2 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin-top: 8px; } .chapter dd, .qa dd { margin: 0; }
+@media (min-width: 900px) { .chapter:not(.stack) { grid-template-columns: auto minmax(0, 1fr); column-gap: 28px; } .chapter:not(.stack) header { grid-column: 1 / -1; } .chapter:not(.stack) .boards { overflow: visible; } }
+@media (min-width: 760px) { .chapter dl { grid-template-columns: 130px minmax(0, 1fr); gap: 8px 16px; } .chapter dt { margin-top: 3px; } }
+.taps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.taps > div { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; } .taps > div + div { border-color: var(--accent); }
+.taps span { font: 600 .78rem var(--body); letter-spacing: .1em; color: var(--muted); } .taps b { font: 700 1.6rem/1 var(--display); text-transform: uppercase; }
+.taps .menu { background: #1B2A21; color: #fff; border-radius: 10px; padding: 8px 12px; font-weight: 700; display: flex; justify-content: space-between; gap: 12px; max-width: 280px; } .taps .menu i { font-style: normal; color: #FFB9D0; }
+.bill { background: #1B2A21; color: #E9EEF1; border-radius: 16px; padding: 20px 22px; max-width: 420px; display: flex; flex-direction: column; gap: 8px; font-size: 1.02rem; } .bill b { font: 700 1.5rem/1 var(--display); color: #fff; }
+.bill ul { margin: 0; padding: 0 0 0 18px; color: #AEB9B2; font-size: .95rem; } .bill p:last-child { color: #FFD3E2; }
+.qa dt { font-weight: 700; margin-top: 10px; } .qa dd { color: var(--muted); }
+a.btn { display: inline-block; text-decoration: none; }
+
 /* ---- Level 1 stage: poster, film, tilted map. One fixed look (the toy map), so colours here are literal on purpose. */
 #l1-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 84vh; border-radius: 16px; overflow: hidden; background: #10161C; color: #fff; isolation: isolate; font-family: var(--body); }
 #l1-stage.is-max { position: fixed; inset: 0; z-index: 70; width: auto; aspect-ratio: auto; max-height: none; border-radius: 0; }
@@ -273,17 +325,232 @@ p.note .star, p.note .has { margin-left: 0; }
 
 <div class="wrap">
   <header class="top">
-    <p class="eyebrow">Map TD &middot; greenlight review, round 8 &middot; 1 Dec 2026</p>
-    <h1>Your house. Their house. <em>Tourists.</em></h1>
-    <p class="lede">A browser tower defense where any two real addresses become the battlefield, starting with Amsterdam and a tourist invasion. New this round: Level 1 is now a short intro on the station square, you build by tapping a spot and choosing from the menu that opens there, and there is a story to choose: four candidates for who you are, and three shapes for the campaign.</p>
-    <ul class="facts">
-      <li><b>15 min</b> to review</li>
-      <li><b>7</b> big choices, <b>10</b> small ones</li>
-      <li><b>$0</b> running cost at hobby scale</li>
-      <li><b>Status:</b> waiting on your go-ahead</li>
-    </ul>
+    <p class="eyebrow">Tourist Season &middot; story review, round 9 &middot; 1 Dec 2026</p>
+    <h1>It looks like a dumb phone game. <em>It is not.</em></h1>
+    <p class="lede">A fifteen-minute tower defense on the real map of Amsterdam. New this round: the whole story, from silly to serious, with storyboards. Start with Story; the playable build, the choices to lock and the background are in the other tabs.</p>
   </header>
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <a href="#story" data-tab="story">Story</a><a href="#play" data-tab="play">Play</a><a href="#decide" data-tab="decide">Decide</a><a href="#cast" data-tab="cast">Cast</a><a href="#build" data-tab="build">Build</a>
+  </nav>
+  <div class="tabpanel deck" id="tab-story" data-tab="story">
 
+    <section class="slide lead" aria-labelledby="s-pitch">
+      <p class="kicker">The pitch</p>
+      <h2 id="s-pitch">A dumb phone game about keeping tourists out of Amsterdam. <em>For about six minutes.</em></h2>
+      <p class="big">Then it quietly becomes a story about why you should not. Fifteen minutes, six chapters, nobody loses, and the last thing you do is the first thing you did.</p>
+      <div class="mirror">
+        <figure><img src="media/centraal_poster.jpg" alt="The opening shot: a crowd of toy tourists pours out of Centraal Station on a bright day, a herring cart in the foreground" width="1280" height="720"><figcaption><b>Minute 0.</b> The 09:14 arrives. Funny.</figcaption></figure>
+        <figure><img src="story/sb_quiet.jpg" alt="The same shot near the end: grey light, the square empty, the bridge cut, the herring cart shut, one heron" width="1280" height="720"><figcaption><b>Minute 12.</b> The same shot. You won.</figcaption></figure>
+      </div>
+    </section>
+
+    <section class="slide" aria-labelledby="s-trick">
+      <p class="kicker">01 &middot; The trick</p>
+      <h2 id="s-trick">Promise, turn, reveal</h2>
+      <ol class="acts">
+        <li><span>Minutes 0 to 6</span><b>The promise</b><p>A bright toy city. Fling herring at selfie sticks. Coins pop, slogans shout, three crosses for a job well done. Exactly the game it looks like.</p></li>
+        <li><span>Minutes 6 to 11</span><b>The turn</b><p>It keeps working. Peace and quiet climbs. The tools get harder, the colour thinner, the till emptier. The game cheers you on in the same font.</p></li>
+        <li><span>Minutes 11 to 14</span><b>The reveal</b><p>You win. 100% peace and quiet: a silent, broke, broken city, and you took every step yourself. Then one familiar tap starts to put it right.</p></li>
+      </ol>
+    </section>
+
+    <section class="slide" aria-labelledby="s-lesson">
+      <p class="kicker">02 &middot; What it says</p>
+      <h2 id="s-lesson">The lesson</h2>
+      <blockquote>A city is not something you defend from strangers. Strangers pay for its bridges, and some of them stay and become its people.</blockquote>
+      <p>The game never says this. It happens to you: the money stops, the cart shuts, and the same tap that threw a herring hands one over. Everything it rests on is true of Amsterdam:</p>
+      <ul class="facts2">
+        <li><b>1275</b>The city's birth certificate is a toll privilege, dated 27 October 1275. Amsterdam begins as a deal about people passing through.</li>
+        <li><b>850 bridges</b>About 850 bridges and 200 km of quay wall are due for rebuilding, a job of decades and billions. One quay slid into the canal in 2020.</li>
+        <li><b>12.5%</b>Visitors pay the highest tourist tax in Europe: 12.5% of the room price, going to 16% in 2027.</li>
+        <li><b>Newcomers</b>In its Golden Age a large share of Amsterdammers had been born somewhere else. They came to look and stayed.</li>
+      </ul>
+    </section>
+
+    <section class="slide" aria-labelledby="s-meters">
+      <p class="kicker">03 &middot; Where the money comes from</p>
+      <h2 id="s-meters">The whole story is on the screen from the first second</h2>
+      <div class="split">
+        <div>
+          <ul class="plain">
+            <li><b>Peace and quiet</b> starts at 20% and only goes up. It is the score. At 100% it is the punchline.</li>
+            <li><b>The till</b> is every euro you have, and every euro comes from a visitor. Each coin says so from minute one: &ldquo;+&euro;3 herring&rdquo;, &ldquo;+&euro;20 tourist tax, the 09:14&rdquo;. Nobody reads it.</li>
+            <li>You spend the visitors' money on keeping the visitors out. The better you play, the less comes in. That is why the later chapters feel tighter, and why in the end the only thing you can afford is the thing that costs nothing.</li>
+          </ul>
+        </div>
+        <figure class="chart">
+          <svg viewBox="0 0 520 300" role="img" aria-label="Over fourteen minutes, peace and quiet rises from 20 percent to 100 percent while the till falls from full to zero. They cross around minute seven. After the reveal, peace drops back to 61 percent and the till starts to refill.">
+            <g class="grid"><line x1="46" y1="30" x2="46" y2="250"/><line x1="46" y1="250" x2="500" y2="250"/><line x1="46" y1="140" x2="500" y2="140" stroke-dasharray="2 5"/></g>
+            <rect class="band" x="402" y="30" width="33" height="220"/>
+            <polyline class="peace" points="46,206 78,195 143,168 216,140 289,85 338,37 402,30 435,30 500,116"/>
+            <polyline class="till" points="46,85 78,74 143,60 216,118 289,195 338,248 402,250 435,250 500,206"/>
+            <g class="lab"><text x="50" y="224" class="tp">Peace and quiet 20%</text><text x="50" y="62" class="tt">The till</text><text x="330" y="22" class="tp">100%</text><text x="366" y="242" class="tt">&euro;0</text><text x="418" y="290" text-anchor="middle" class="tb">Quiet</text><text x="496" y="108" text-anchor="end" class="tp">61%, &ldquo;Lively&rdquo;</text>
+              <text x="46" y="268" class="ax">0</text><text x="216" y="268" class="ax" text-anchor="middle">5 min</text><text x="338" y="268" class="ax" text-anchor="middle">10</text><text x="500" y="268" class="ax" text-anchor="end">14</text></g>
+          </svg>
+          <figcaption>The two numbers cross in the middle of the game and nobody notices.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" aria-labelledby="s-people">
+      <p class="kicker">04 &middot; Who is in it</p>
+      <h2 id="s-people">Six people, each with a job in the story</h2>
+      <ul class="people">
+        <li><img src="heroes/oma.jpg" alt="" loading="lazy"><b>Truus <small>you</small></b><p>81, the Jordaan. Founds a group chat called the Day Watch and grows into its captain: first the sash, then the hat, then the pike. She arrived on the 09:14 herself, in 1962, with one suitcase, for a weekend.</p></li>
+        <li><img src="heroes/watch.jpg" alt="" loading="lazy"><b>The Day Watch <small>what she becomes</small></b><p>Rembrandt's civic guard on the day shift. The uniform is the measure of how far things have gone. In the last scene the hat hangs on the herring cart.</p></li>
+        <li><img src="story/cast_henk.jpg" alt="" loading="lazy"><b>Henk <small>her husband</small></b><p>Has sold herring on the station square since 1962 and has never minded a visitor: &ldquo;Paying customers, Truus.&rdquo; His cart is the first thing you place and the last thing you reopen.</p></li>
+        <li><img src="heroes/henk.jpg" alt="" loading="lazy"><b>Koos <small>the next idea</small></b><p>Lives on a houseboat and always has a bigger plan: the hose, the notices, the drawbridge keys, the bridges. Not a villain. He is the upgrade button with a face.</p></li>
+        <li><img src="story/cast_girl.jpg" alt="" loading="lazy"><b>The girl with the red suitcase</b><p>She is in every chapter and never gets to finish her sentence: &ldquo;Excuse me, do you kn&mdash;&rdquo; A running joke for eleven minutes. Then she is the only visitor left, and the point of the whole game.</p></li>
+        <li><img src="heroes/heron.jpg" alt="" loading="lazy"><b>The heron and the preacher</b><p>The heron is in every film, a little closer each time, and says nothing. The preacher stands outside the station with a megaphone and says the moral out loud in minute one, as a gag: &ldquo;Love thy neighbour, mevrouw. Also the ones with wheelie cases.&rdquo; He has no design yet.</p></li>
+      </ul>
+    </section>
+
+    <section class="slide" aria-labelledby="s-time">
+      <p class="kicker">05 &middot; The clock</p>
+      <h2 id="s-time">Fifteen minutes, six chapters, every one a different job</h2>
+      <div class="timeline" role="img" aria-label="Timeline: arrival film 15 seconds, chapter 1 one minute, chapter 2 two minutes, chapter 3 two and a quarter, chapter 4 two and a quarter, chapter 5 one and a half, the Quiet film 45 seconds, chapter 6 one and a quarter, end film 35 seconds. Short films and score cards between chapters add about 100 seconds.">
+        <span class="f" style="flex:15"></span><span class="c c1" style="flex:60"><b>1</b></span><span class="f" style="flex:20"></span><span class="c c2" style="flex:120"><b>2</b></span><span class="f" style="flex:20"></span><span class="c c3" style="flex:135"><b>3</b></span><span class="f" style="flex:25"></span><span class="c c4" style="flex:135"><b>4</b></span><span class="f" style="flex:25"></span><span class="c c5" style="flex:90"><b>5</b></span><span class="f" style="flex:55"></span><span class="c c6" style="flex:75"><b>6</b></span><span class="f" style="flex:45"></span>
+      </div>
+      <ol class="chapters">
+        <li><b>The 09:14</b><span>Station square &middot; 1:00</span><em>Place</em></li>
+        <li><b>One night's sleep</b><span>De Wallen &middot; 2:00</span><em>Divert</em></li>
+        <li><b>Fourteen doors</b><span>The Jordaan &middot; 2:15</span><em>Juggle</em></li>
+        <li><b>Raise the bridges</b><span>The canal ring &middot; 2:15</span><em>Time</em></li>
+        <li><b>The last bridge</b><span>Back at the station &middot; 1:30</span><em>Destroy</em></li>
+        <li><b>The first herring</b><span>Station square &middot; 1:15</span><em>Welcome</em></li>
+      </ol>
+      <p class="note">Dark blocks are films and score cards. Play is 10 minutes 15, films and cards about 3 minutes 25: 13 minutes 40 on paper, which leaves room for slow players. There is no losing. Peace and quiet rises more slowly if visitors get through, each chapter ends on its own clock, and how well you did is scored in one to three crosses, the crosses from the city's coat of arms.</p>
+    </section>
+
+    <section class="slide" aria-labelledby="s-boards">
+      <p class="kicker">06 &middot; Storyboards</p>
+      <h2 id="s-boards">Chapter by chapter</h2>
+      <p>Phone-shaped frames are the game. Wide frames are films. The middle chapters are mock-ups on the real map of each place; the first is the playable build; the wide frames are Blender renders.</p>
+
+      <article class="chapter stack">
+        <header><span class="num">1</span><div><h3>The 09:14</h3><p>Station square &middot; film 0:15, play 1:00 &middot; you <b>place</b></p></div></header>
+        <div class="boards"><figure class="wide"><img src="media/centraal_still_2.jpg" alt="Film: toy tourists burst out of the train doors" loading="lazy"><figcaption>Film. The doors open.</figcaption></figure><figure class="wide"><img src="media/centraal_still_4.jpg" alt="Film: the crowd pours out of the station front" loading="lazy"><figcaption>Film. &ldquo;They all want the same canal.&rdquo;</figcaption></figure><figure class="tall"><img src="story/plate_ch1.jpg" alt="Game: the station square with three build spots" loading="lazy"><figcaption>Game. Tap a +, pick the cart.</figcaption></figure></div>
+        <dl>
+          <dt>You do</dt><dd>Tap a spot, pick Henk's herring cart. One street, three spots, two trainloads. It cannot go wrong.</dd>
+          <dt>Only here</dt><dd>The preacher. Visitors slow down beside him to be polite, which teaches what slowing is for. He says his line to Truus. She ignores him, and so does the player.</dd>
+          <dt>It plants</dt><dd>Every coin says where it came from. The girl with the red suitcase takes her first herring: &ldquo;Excuse me, do you kn&mdash;&rdquo;</dd>
+          <dt>Look and sound</dt><dd>Full toy colour. Everything bounces. A street organ with the whole band.</dd>
+        </dl>
+      </article>
+
+      <article class="chapter">
+        <header><span class="num">2</span><div><h3>One night's sleep</h3><p>De Wallen &middot; stills 0:10, play 2:00 &middot; you <b>divert</b></p></div></header>
+        <div class="boards"><figure class="tall"><img src="story/plate_ch2.jpg" alt="Game mock-up: De Wallen at night, three coffee shops marked, stag parties in the alleys, a few windows lit" loading="lazy"><figcaption>Game. Keep the windows dark.</figcaption></figure></div>
+        <dl>
+          <dt>Before</dt><dd>Truus starts a group chat called the Day Watch. Koos joins. Then 212 others.</dd>
+          <dt>You do</dt><dd>Visitors head for three coffee shops. Anyone who gets in comes out walking sideways, wanders at random and wakes the street. The target is windows, not visitors.</dd>
+          <dt>New</dt><dd>The Stroopwafel Stand, and the Caf&eacute; Terrace, which parks a whole stag party and rings up a round: &ldquo;+&euro;12&rdquo;.</dd>
+          <dt>It plants</dt><dd>The terrace is the best earner you own. Henk: &ldquo;Best night we ever had.&rdquo;</dd>
+          <dt>Look and sound</dt><dd>Night and neon. The funniest chapter, on purpose: this is the top of the hill.</dd>
+        </dl>
+      </article>
+
+      <article class="chapter">
+        <header><span class="num">3</span><div><h3>Fourteen doors</h3><p>The Jordaan, Truus's own street &middot; stills 0:10, play 2:15 &middot; you <b>juggle</b></p></div></header>
+        <div class="boards"><figure class="tall"><img src="story/plate_ch3.jpg" alt="Game mock-up: a Jordaan street with six key boxes marked and visitors arriving from several sides" loading="lazy"><figcaption>Game. Too many doors to guard.</figcaption></figure></div>
+        <dl>
+          <dt>Before</dt><dd>Key boxes have appeared on every drainpipe in her street.</dd>
+          <dt>You do</dt><dd>Visitors come from four sides, each looking for a different front door. You cannot guard them all, so you choose: tap a key box to lock it for a while.</dd>
+          <dt>It plants</dt><dd>Lock number 14 and a small &ldquo;&minus;&euro;&rdquo; floats off Mrs de Vries's door, once. She lets her attic to pay for new foundation piles. The visitors' speech bubbles turn human: &ldquo;First time abroad!&rdquo; &ldquo;We saved two years for this.&rdquo;</dd>
+          <dt>Look and sound</dt><dd>Daylight with a fifth of the colour gone. The band has lost its trumpet.</dd>
+        </dl>
+      </article>
+
+      <article class="chapter">
+        <header><span class="num">4</span><div><h3>Raise the bridges</h3><p>The canal ring &middot; stills 0:15, play 2:15 &middot; you <b>time</b></p></div></header>
+        <div class="boards"><figure class="tall"><img src="story/plate_ch4.jpg" alt="Game mock-up: the canal ring under a grey sky, few visitors, the till nearly empty" loading="lazy"><figcaption>Game. &ldquo;Quiet day, Truus.&rdquo;</figcaption></figure></div>
+        <dl>
+          <dt>Before</dt><dd>Koos has the keys to the drawbridges. Truus puts on the sash.</dd>
+          <dt>You do</dt><dd>No defenders at all. Tap a bridge to raise it for ten seconds. Keep the visitors out of the ring by timing.</dd>
+          <dt>It plants</dt><dd>A raised bridge also stops the baker's van, a tram and the school run, and they ring their bells at you. &ldquo;To let&rdquo; boards appear in shop windows while you play. The till barely moves.</dd>
+          <dt>Look and sound</dt><dd>Overcast, half the colour, the camera lower. One accordion.</dd>
+        </dl>
+      </article>
+
+      <article class="chapter turn">
+        <header><span class="num">5</span><div><h3>The last bridge</h3><p>Back at the station &middot; stills 0:15, play 1:30 &middot; you <b>destroy</b></p></div></header>
+        <div class="boards"><figure class="tall"><img src="story/plate_ch5.jpg" alt="Game mock-up: dusk at the station, bridges gone in clouds of dust, a crowd stranded, the till at zero" loading="lazy"><figcaption>Game. The only thing on the menu.</figcaption></figure><figure class="wide"><img src="story/sb_bridge.jpg" alt="Film frame: dusk, the bridge to the station cut, visitors stranded on the far side, Truus in the captain's hat with her back to us" loading="lazy"><figcaption>Film. The opening shot, at dusk.</figcaption></figure></div>
+        <dl>
+          <dt>Before</dt><dd>Koos: &ldquo;They wait. The bridges come down again. Unless they don't.&rdquo; Truus puts on the hat.</dd>
+          <dt>You do</dt><dd>The till reads &euro;0. Every bridge has one thing in its menu: &ldquo;Blow it. Free.&rdquo; Each one is gone for good and the street across it disappears from the map. The game cheers in the font from minute one: &ldquo;Bridge down! Peace +3%&rdquo;.</dd>
+          <dt>The last one</dt><dd>Is the bridge in front of the station, where the game began. The girl with the red suitcase is on the other side of it.</dd>
+          <dt>If you refuse</dt><dd>Wait instead of tapping and Truus lowers the pike herself: &ldquo;No.&rdquo; The game remembers: &ldquo;You stopped. Most people do not.&rdquo; Both roads lead to the same last chapter.</dd>
+          <dt>Look and sound</dt><dd>Dusk. The toys have stopped bouncing. One drum.</dd>
+        </dl>
+      </article>
+
+      <article class="chapter turn stack">
+        <header><span class="num">6</span><div><h3>The first herring</h3><p>Station square &middot; film 0:45, play 1:15, film 0:20 &middot; you <b>welcome</b></p></div></header>
+        <div class="boards"><figure class="wide"><img src="story/sb_quiet.jpg" alt="Film frame: the empty square in grey light, herring cart shut, scaffolding abandoned, one heron" loading="lazy"><figcaption>Film, no words, no music. Peace and quiet: 100%.</figcaption></figure><figure class="tall"><img src="story/plate_ch6.jpg" alt="Game mock-up: the grey station square with a single glowing build spot" loading="lazy"><figcaption>Game. One +. One thing on the menu.</figcaption></figure><figure class="wide"><img src="story/sb_herring.jpg" alt="Film frame: warm morning, Truus hands a herring to the girl with the red suitcase at Henk's cart" loading="lazy"><figcaption>Film. She finishes her sentence.</figcaption></figure></div>
+        <dl>
+          <dt>The film</dt><dd>Three crosses and confetti, in silence, and nobody presses Next. The square from the opening shot, empty. Henk's cart shut. A fenced-off quay: repairs postponed. The station clock at 09:14 and no train. The preacher, alone, says his line again. Truus takes a photograph from her apron: this square, 1962, a girl with one suitcase and a young man at a herring cart.</dd>
+          <dt>You do</dt><dd>One + on the broken bridge. Its menu has one item: &ldquo;A plank. Free.&rdquo; The girl crosses. One + at the cart: &ldquo;A herring. On the house.&rdquo;</dd>
+          <dt>Then</dt><dd>The same game upside down, for a minute. Visitors trickle off the next train and what you place now is a signpost, a bench, the cart. Each one who gets where they are going drops a coin in the bridge fund. First coin, first note of music, and the colour comes back from that spot outward. The scaffolding goes up as you play.</dd>
+          <dt>It ends</dt><dd>Peace and quiet settles at 61% and the word under it changes to &ldquo;Lively&rdquo;. Truus: &ldquo;Welcome to Amsterdam. Stay out of the bike lane.&rdquo; A bike bell. Title.</dd>
+        </dl>
+      </article>
+    </section>
+
+    <section class="slide" aria-labelledby="s-taps">
+      <p class="kicker">07 &middot; The hinge</p>
+      <h2 id="s-taps">The first tap and the last tap</h2>
+      <div class="taps">
+        <div><span>0:30</span><b>Tap +</b><p class="menu">Herring Cart <i>&euro;50</i></p><p>You throw a herring at a visitor.</p></div>
+        <div><span>13:00</span><b>Tap +</b><p class="menu">A herring <i>On the house</i></p><p>You hand a herring to a visitor.</p></div>
+      </div>
+      <p>Same finger, same place on the screen, same menu. The player's hand learns the lesson before anyone says a word. Then the score screen reads their own numbers back to them:</p>
+      <div class="bill">
+        <p>You turned away <b>386</b> visitors.</p>
+        <ul><li>1,158 herrings Henk did not sell</li><li>Mrs de Vries's new foundation</li><li>Quay wall 114</li><li>Five bridges</li></ul>
+        <p>You welcomed <b>24</b>. It is a start.</p>
+      </div>
+    </section>
+
+    <section class="slide" aria-labelledby="s-style">
+      <p class="kicker">08 &middot; Silly to serious</p>
+      <h2 id="s-style">Same toys, real light</h2>
+      <figure class="script"><img src="story/colour_script.jpg" alt="Eight frames in order, from bright toy colours through night, greying daylight and dusk to a cold grey, then warm morning light" loading="lazy"><figcaption>The colour script: one frame per beat, in order.</figcaption></figure>
+      <p>The characters never stop being toys. The world around them gets more real, one dial at a time, so the change is felt before it is seen.</p>
+      <ul class="dials">
+        <li><b>Colour</b>Full toy colour for two chapters, then a fifth less each chapter. Grey at 100%. It returns from the first coin outward.</li>
+        <li><b>Motion</b>Everything bounces in chapter 1. A little less each chapter. In chapter 5 the visitors just walk.</li>
+        <li><b>Words</b>Slogans, combos and exclamation marks early on. The same font keeps cheering for worse and worse things. No text at all in the Quiet film.</li>
+        <li><b>Sound</b>A street organ with a full band that loses one instrument per chapter. The Quiet film has wind, water and a flag rope. The first coin brings back one note.</li>
+        <li><b>Camera</b>High over a toy board at the start, lower and closer each chapter. The last film is at eye level.</li>
+        <li><b>Light</b>Noon, neon, overcast, dusk, grey dawn, gold morning. Films are lit and rendered like the arrival film; nothing in them is drawn flat.</li>
+      </ul>
+    </section>
+
+    <section class="slide" aria-labelledby="s-qa">
+      <p class="kicker">09 &middot; I tried to break it</p>
+      <h2 id="s-qa">Seven ways this could fail, and the answer to each</h2>
+      <dl class="qa">
+        <dt>The player feels cheated.</dt><dd>The game never lies. Every coin is labelled with its source and the preacher says the moral in minute one. The trick is only that nobody listens.</dd>
+        <dt>It preaches.</dt><dd>Nobody states the lesson. The till stops, the cart shuts, the menu changes. The one character who does preach is a preacher, and he is played for laughs.</dd>
+        <dt>It tells people who live with crowds that they are wrong.</dt><dd>Truus is right to be annoyed and she stays annoyed: her last line is about the bike lane. The story is against walls, not against rules.</dd>
+        <dt>&ldquo;Thank tourists for their money&rdquo; is a cold moral.</dt><dd>Money is how the game shows it, because money is what a game can count. The photograph from 1962 is how it lands: the defender was once the visitor.</dd>
+        <dt>The player is forced to do the bad thing.</dt><dd>They are not. Waiting at the last bridge is a choice the game sees and honours.</dd>
+        <dt>Nobody plays on if they cannot lose.</dt><dd>Each chapter is two minutes, has a new job and its own target, and is scored in crosses. The story does the rest. This is the first thing to test on real people.</dd>
+        <dt>Someone spoils it.</dt><dd>The store page, the icon and the first six minutes stay stupid. The turn is never in the marketing.</dd>
+      </dl>
+      <p class="note">Games that carried a message in the rules and not in the dialogue, and are remembered for it: Brothers: A Tale of Two Sons, Undertale, Papers, Please, Spec Ops: The Line. This is that idea at phone size, in fifteen minutes.</p>
+    </section>
+
+    <section class="slide" aria-labelledby="s-next">
+      <p class="kicker">10 &middot; Your call</p>
+      <h2 id="s-next">What I need locked</h2>
+      <p>Six choices, each with real alternatives and my pick preselected: the ending, the thing that goes too far, who you play, whether a level can be lost, the girl's last line, and what happens after the fifteen minutes.</p>
+      <p><a class="btn go" href="#decide">Go to the choices</a></p>
+      <p class="note">The playable sample under Play is still last round's build. Once the story is locked it changes to match: chapter 1 is cut to one minute, the two numbers become peace and quiet and the till, nothing can be lost, and the preacher moves in.</p>
+    </section>
+  </div>
+
+  <div class="tabpanel" id="tab-play" data-tab="play" hidden>
   <section aria-labelledby="h-l1">
     <h2 id="h-l1">Level 1: the station square</h2>
     <div id="l1-stage" aria-label="Level 1, Centraal Station: playable"></div>
@@ -291,31 +558,13 @@ p.note .star, p.note .has { margin-left: 0; }
       <li><b>One tap in</b>Press Play. A 15 second film shows the visitors arriving, then the level starts. No address, no sign-up, no setup.</li>
       <li><b>A short intro</b>Hold the square outside the station. Two real streets lead off it, the Damrak and the Zeedijk, and there are five places to build. Four waves, about two minutes.</li>
       <li><b>Tap the spot, then choose</b>Tap a + and a menu opens right there with what you can build, what each one does and what it costs. Tap a defender to upgrade or sell it.</li>
-      <li><b>Someone talks to you</b>A character introduces the level and reacts as it goes. Who that is, is the first choice below: try all four.</li>
+      <li><b>Someone talks to you</b>Truus introduces the level and reacts as it goes. Her story is under the Story tab.</li>
     </ul>
-    <p class="note">The film has not changed and does not yet show the character you play. Still placeholder: balance, the special behaviours of each visitor, and music. The Cheese Catapult is shown locked, to be unlocked in Level 2. The bigger level from last round, holding the Singel, is kept in the project as a later level. The house-against-house sample below is unchanged and still uses the older build tray.</p>
-  </section>
-
-  <section aria-labelledby="h-story">
-    <h2 id="h-story">New: the story</h2>
-    <p>You asked who you are, and where it goes after the station. The premise I would build on: <b>Amsterdam has been defended for 750 years, by walls, by water, and by the civic guard in Rembrandt's Night Watch. Now the invaders arrive by train at 09:14.</b> Every level is a real place with its real history. The crowd breaks out a little further each time, and the map pulls back with it.</p>
-    <p>Two choices are yours: who you play, and the shape of the campaign. They are the first two <a href="#h-dec">choices below</a>, with pictures. This is the level ladder for the shape I recommend, &ldquo;The Breakout&rdquo;.</p>
-    <ol class="ladder">
-      <li><b>Station square</b><span>The 09:14 arrives. Hold the two streets off the square. Playable above.</span><small>New: Herring Cart, Stroopwafel Stand, Bike Bell</small></li>
-      <li><b>De Wallen</b><span>They slip down the Zeedijk, the old sea dike, into the oldest streets in the city: alleys a metre wide around the Oude Kerk, built about 1300. A night level. The residents want one night of sleep.</span><small>New: Cheese Catapult, Brown Caf&eacute; Terrace, Stern Notice</small></li>
-      <li><b>Dam Square</b><span>Everything funnels to the dam that gave the city its name. Living statues, pigeons, and the Tour Guide with her whole group: the first boss.</span><small>New: Street Organ, Flower Stall</small></li>
-      <li><b>The Singel</b><span>The medieval moat is the front line again, and the first boats arrive. This is last round's bigger level, already built.</span><small>New: Drawbridge, Lock Gate</small></li>
-      <li><b>Nine Streets and the Jordaan</b><span>Influencers and wheelie cases hunt for key boxes in the narrowest shopping streets in town. The neighbours start throwing things from the hoist beams.</span><small>New: Balcony Oma, Hoist Beam</small></li>
-      <li><b>The canal ring</b><span>The Golden Age canals, dug from 1613, fill with pedal boats, party boats and cruise boats. A level fought mostly on water.</span><small>New: Houseboat Grump, Raise the Bridge</small></li>
-      <li><b>Museumplein</b><span>The giant selfie letters the city removed in 2018 are back. Take them down one letter at a time while the crowd keeps coming. The Night Watch steps out of the Rijksmuseum to help.</span><small>New: Bike Lane Stream, Tulip Bed</small></li>
-      <li><b>The night shift</b><span>Leidseplein to Rembrandtplein after dark: pub crawls and a convoy of beer bikes, banned from the centre since 2017. Nobody told them.</span><small>New: Enforcement Officer, Snack Wall</small></li>
-      <li><b>King's Day</b><span>27 April. The whole centre on one map, everything orange, every street and canal at once. Last resort: open the sluices and flood the fields, the way this city has always been defended.</span><small>New: Windmill, Open the Sluices</small></li>
-    </ol>
-    <p class="note">After Level 3, house against house opens at any two addresses. Each level starts where the last one ended and pulls the map back: about 400 m for the station square, 4 km by King's Day. Level scores are the three crosses from the city's coat of arms instead of stars. De Wallen is shown as what it also is, the oldest neighbourhood in the city, with a church, alleys and neighbours; the red light is a glow behind curtains and nothing more. Say so if you want that handled differently.</p>
+    <p class="note">This is last round's build, kept so you can play it: it does not yet have the two numbers, the preacher or the no-losing rule from the Story tab, and it runs two minutes where the story wants one. The film does not yet show Truus. The house-against-house sample below is unchanged from round 6.</p>
   </section>
 
   <section aria-labelledby="h-poc">
-    <h2 id="h-poc">Play it on a real map of Amsterdam</h2>
+    <h2 id="h-poc">Earlier sample: house against house</h2>
     <div id="poc-stage" aria-label="Playable 3D sample"></div>
     <ul class="rules">
       <li><b>A real map</b>One continuous map of the city. Drag to move, pinch or scroll to zoom, like any map app. The buttons at the top left jump to your house, the neighbor's, or a view of both.</li>
@@ -327,17 +576,33 @@ p.note .star, p.note .has { margin-left: 0; }
     </ul>
     <p class="note">This page cannot make live requests, so it carries a 3 km slice of central Amsterdam at street detail plus a coarser view of the wider city. The real game streams the map for anywhere in the world, the same way. Placeholder here: balance, sound, and the bot. San Francisco and London from the earlier rounds are not in this build of the sample.</p>
   </section>
-
-  <section aria-labelledby="h-pitch">
-    <h2 id="h-pitch">The game in one minute</h2>
-    <ol class="loop">
-      <li><b>Press play</b><span>The campaign starts at Centraal Station. No address, no sign-up: one tap, a short film, and you are in.</span></li>
-      <li><b>Hold the line</b><span>You are a local with a name and a grudge. Level by level the crowd breaks out further across the real city, by street, canal and sky, and you recruit the locals who stop it.</span></li>
-      <li><b>Bring it home</b><span>Then add your own address and a friend's. Same game, between your two front doors, and everything you send at them raises your income.</span></li>
-      <li><b>Someone loses the house</b><span>First home to hit zero loses. Eight minutes in, sudden death. Rematch is one tap.</span></li>
-    </ol>
+  </div>
+  <div class="tabpanel" id="tab-decide" data-tab="decide" hidden>
+  <section aria-labelledby="h-dec">
+    <h2 id="h-dec">Six story choices</h2>
+    <p>These lock the story. Each has real alternatives; my pick is marked and preselected, and anything you change is saved to this page.</p>
+    <div class="decisions" id="decisions-main"></div>
+    <details class="more">
+      <summary>Three smaller ones<small>Each has my recommendation preselected; skip this and they go ahead as recommended.</small></summary>
+      <div class="decisions" id="decisions-more"></div>
+    </details>
+    <details class="more">
+      <summary>Parked: house against house<small>Eleven choices from earlier rounds about the two-address game. They only matter if it comes back after the story.</small></summary>
+      <div class="decisions" id="decisions-parked"></div>
+    </details>
+    <div class="signoff">
+      <label for="review-note">Notes, vetoes, extra ridiculous ideas</label>
+      <textarea id="review-note" placeholder="Anything you want changed or added before the build starts."></textarea>
+      <div class="row">
+        <button type="button" class="btn go" id="approve" aria-pressed="false">Lock the story</button>
+        <button type="button" class="btn" id="copy-summary">Copy my decisions</button>
+        <span id="save-status" role="status">Checking whether picks can be saved to this page&hellip;</span>
+      </div>
+      <pre id="summary-out" hidden></pre>
+    </div>
   </section>
-
+  </div>
+  <div class="tabpanel" id="tab-cast" data-tab="cast" hidden>
   <section aria-labelledby="h-cast">
     <h2 id="h-cast">The Tourist Season cast</h2>
     <p>You live here. They are visiting. Your health is Peace and Quiet, your money is Tips, and if you run out of peace and quiet your house becomes a souvenir shop. This is the full list to choose from, with what each one does in the game.</p>
@@ -351,9 +616,60 @@ p.note .star, p.note .has { margin-left: 0; }
     <!-- /ROSTER -->
     <p class="note">Everything a player can face, the other player can send, so the visitor list is also the send menu. Every visitor will have one clear best answer among the locals, shown as an icon in the wave preview.</p>
   </section>
+  </div>
+  <div class="tabpanel" id="tab-build" data-tab="build" hidden>
+  <section aria-labelledby="h-build">
+    <h2 id="h-build">How it gets built</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Part</th><th>Choice</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>Game client</td><td>TypeScript and Vite, phone first. MapLibre GL, an open-source map engine, draws the map; three.js draws 3D characters and effects on top of it in the tilted view. Top-down uses sprites rendered from the same models.</td><td><small>Runs entirely in the browser; share by link, no install. A real map engine gives proper pan, zoom and city-wide loading for free.</small></td></tr>
+          <tr><td>Map</td><td>OpenFreeMap vector tiles (OpenStreetMap data), streamed live for anywhere in the world and restyled per city. No key, no fee.</td><td><small>Already working in the sample for Amsterdam.</small></td></tr>
+          <tr><td>Movement</td><td>Three networks from the real map: streets and footpaths, waterways, and open air. Routes are computed in the browser.</td><td><small>Guarantees nothing walks on water, and lets a blocked street reroute units.</small></td></tr>
+          <tr><td>Address search</td><td>Photon geocoder (free, no key), with a second host as fallback.</td><td><small>Allows type-ahead; the main OpenStreetMap geocoder forbids it.</small></td></tr>
+          <tr><td>Multiplayer (parked)</td><td>Each player runs their own board; a tiny room server relays sends, clock and reconnects.</td><td><small>Boards are independent, so no heavy sync. Free tier covers roughly 85 twenty-minute matches a day.</small></td></tr>
+          <tr><td>Art and sound</td><td>All generated: Blender scripts produce models and icon sprites; sounds are synthesised.</td><td><small>The four cast sheets on this page were made this way. Extra casts cost art time only.</small></td></tr>
+          <tr><td>Quality</td><td>Deterministic game simulation, bot-versus-bot balance runs, browser smoke tests on phone and desktop sizes.</td><td><small>This is what lets me build without you play-testing every step.</small></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ol class="miles">
+      <li><b>The story, locked</b><span>Script for all six chapters, every line of dialogue, and an animatic: the storyboards cut to time with temporary sound, so the fifteen minutes can be watched before anything is built.</span></li>
+      <li><b>Chapters 1 and 2, playable</b><span>The two numbers, coins that say where they came from, no losing, the preacher, the coffee shops. Proves the game is fun while it is still silly.</span></li>
+      <li><b>All six chapters, start to finish</b><span>Every chapter playable with still frames where the films will go. Timed with real people who have not been told the ending: do they finish, and do they feel it?</span></li>
+      <li><b>Films, sound and the colour script</b><span>The films rendered in Blender, the street organ that loses its band, the grade from toy to grey and back.</span></li>
+      <li><b>Ship</b><span>A public link, tested on mid-range phones, credits and map attribution, a store page that gives nothing away.</span></li>
+      <li><b>After the story</b><span>Whatever you pick under Decide: your own street, yearly events, or nothing.</span></li>
+    </ol>
+    <p class="note">Each milestone ends with a link you can play or watch.</p>
+    <div class="two">
+      <div>
+        <h3>Already decided</h3>
+        <ul>
+          <li><b>Amsterdam, Tourist Season cast</b>, toy map colours, tilted 3D for story levels.</li>
+          <li><b>Tap the spot, then choose</b> from the menu that opens there.</li>
+          <li><b>No address needed</b>: one Play button and a film.</li>
+          <li><b>Fifteen minutes</b> at most, with films between chapters, and nobody loses.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Risks I am planning around</h3>
+        <ul>
+          <li><b>The turn does not land:</b> test with people who do not know the ending as soon as all six chapters exist, before any film is rendered.</li>
+          <li><b>Fifteen minutes is tight:</b> the budget is 13:40; every chapter ends on a clock, not on a kill count.</li>
+          <li><b>Five new kinds of level:</b> each chapter has its own rules, so each is kept to two minutes and one idea.</li>
+          <li><b>Films are slow to make:</b> the arrival film took most of a day; only three moments get full films unless you choose otherwise.</li>
+          <li><b>Free services change:</b> the map is baked into the game for the story levels, so nothing depends on a live service.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">Free-tier limits and service policies were gathered on 30 Nov 2026, partly from provider documentation repositories and search excerpts because some sites could not be opened from the build environment. I will re-check each one at the point it is wired in.</p>
+  </section>
 
   <section aria-labelledby="h-bench">
-    <h2 id="h-bench">What the market leaders do</h2>
+    <details class="more"><summary>What the market leaders do<small>The benchmark of about twenty tower defense games from the earlier rounds.</small></summary>
+    <div class="benchbody">
     <p>A separate research session benchmarked about twenty tower defense games, from Kingdom Rush and Bloons TD 6 to Clash Royale and Arknights. These are the findings that changed the plan. Where your play-tests disagreed with the benchmark, your tests won.</p>
     <div class="tablewrap">
       <table>
@@ -371,78 +687,23 @@ p.note .star, p.note .has { margin-left: 0; }
       </table>
     </div>
     <p class="note">Confidence: the research session could only read search-result excerpts, not full articles, because most sites are blocked from the build environment. The patterns above are well established, but specific figures should be treated as leads. The full benchmark with sources is in the repository at <code>docs/research/td-benchmark.md</code>.</p>
+    </div></details>
   </section>
-
-  <section aria-labelledby="h-dec">
-    <h2 id="h-dec">Seven big choices</h2>
-    <p>Each has real alternatives. My pick is marked and preselected; change any of them. Buttons marked &ldquo;Show in the sample&rdquo; switch the playable board above so you can see the option before choosing.</p>
-    <div class="decisions" id="decisions-main"></div>
-    <details class="more">
-      <summary>Ten smaller decisions<small>Rules and plumbing. Each has my recommendation preselected; skip this and they ship as recommended.</small></summary>
-      <div class="decisions" id="decisions-more"></div>
-    </details>
-    <div class="signoff">
-      <label for="review-note">Notes, vetoes, extra ridiculous ideas</label>
-      <textarea id="review-note" placeholder="Anything you want changed or added before the build starts."></textarea>
-      <div class="row">
-        <button type="button" class="btn go" id="approve" aria-pressed="false">Approve plan</button>
-        <button type="button" class="btn" id="copy-summary">Copy my decisions</button>
-        <span id="save-status" role="status">Checking whether picks can be saved to this page&hellip;</span>
-      </div>
-      <pre id="summary-out" hidden></pre>
-    </div>
-  </section>
-
-  <section aria-labelledby="h-build">
-    <h2 id="h-build">How it gets built</h2>
-    <div class="tablewrap">
-      <table>
-        <thead><tr><th>Part</th><th>Choice</th><th>Why</th></tr></thead>
-        <tbody>
-          <tr><td>Game client</td><td>TypeScript and Vite, phone first. MapLibre GL, an open-source map engine, draws the map; three.js draws 3D characters and effects on top of it in the tilted view. Top-down uses sprites rendered from the same models.</td><td><small>Runs entirely in the browser; share by link, no install. A real map engine gives proper pan, zoom and city-wide loading for free.</small></td></tr>
-          <tr><td>Map</td><td>OpenFreeMap vector tiles (OpenStreetMap data), streamed live for anywhere in the world and restyled per city. No key, no fee.</td><td><small>Already working in the sample for Amsterdam.</small></td></tr>
-          <tr><td>Movement</td><td>Three networks from the real map: streets and footpaths, waterways, and open air. Routes are computed in the browser.</td><td><small>Guarantees nothing walks on water, and lets a blocked street reroute units.</small></td></tr>
-          <tr><td>Address search</td><td>Photon geocoder (free, no key), with a second host as fallback.</td><td><small>Allows type-ahead; the main OpenStreetMap geocoder forbids it.</small></td></tr>
-          <tr><td>Multiplayer</td><td>Each player runs their own board; a tiny room server relays sends, clock and reconnects.</td><td><small>Boards are independent, so no heavy sync. Free tier covers roughly 85 twenty-minute matches a day.</small></td></tr>
-          <tr><td>Art and sound</td><td>All generated: Blender scripts produce models and icon sprites; sounds are synthesised.</td><td><small>The four cast sheets on this page were made this way. Extra casts cost art time only.</small></td></tr>
-          <tr><td>Quality</td><td>Deterministic game simulation, bot-versus-bot balance runs, browser smoke tests on phone and desktop sizes.</td><td><small>This is what lets me build without you play-testing every step.</small></td></tr>
-        </tbody>
-      </table>
-    </div>
-    <ol class="miles">
-      <li><b>Any address becomes a board</b><span>Search, tiles, street and canal networks, pads, landmarks, filler houses where data is thin. Checked against 50 addresses worldwide, on phone and desktop.</span></li>
-      <li><b>Solo game is fun on its own</b><span>Full defender and nuisance set with clear counters, guided first match, wave previews at each entrance, off-screen arrows, economy, Petty Moves.</span></li>
-      <li><b>The neighbor fights back</b><span>Computer-run neighbor at any second address, sending economy, Home Field handicap tuned by bot matches.</span></li>
-      <li><b>Play a friend by link</b><span>Rooms, share link, live view of their board, taunts, reconnect, rematch.</span></li>
-      <li><b>Content and polish</b><span>Final models and sprites for the chosen cast, sound, share card, tutorial in the first match.</span></li>
-      <li><b>Ship</b><span>Deployed at a public link, performance budget on mid-range phones, credits and map attribution.</span></li>
-    </ol>
-    <p class="note">Each milestone ends with a link you can play. I only stop for the items under &ldquo;Needs you&rdquo;.</p>
-    <div class="two">
-      <div>
-        <h3>Needs you</h3>
-        <ul>
-          <li><b>Go-ahead</b> and your picks, here or in chat.</li>
-          <li><b>A Cloudflare account and API token</b> before milestone 4, if you keep the recommended hosting. Free plan is enough.</li>
-          <li><b>Optional:</b> a domain name. Otherwise it ships on a free subdomain.</li>
-          <li><b>Your mini PC</b> is not needed: Blender runs headless in the cloud.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Risks I am planning around</h3>
-        <ul>
-          <li><b>Thin map data</b> in rural areas: generate lots and houses along the roads so no board is empty.</li>
-          <li><b>Unfair blocks:</b> rate every board with bot matches and handicap the easier one.</li>
-          <li><b>Free services change:</b> one swappable map module, a fallback host, and cached board snapshots so both players always load the identical map.</li>
-          <li><b>Novelty fades:</b> casts, landmark rules, playstyles and Petty Moves exist so the tenth match differs from the first.</li>
-          <li><b>Addresses are personal:</b> nothing is stored but a map snapshot; players can snap their house to the nearest corner.</li>
-        </ul>
-      </div>
-    </div>
-    <p class="note">Free-tier limits and service policies were gathered on 30 Nov 2026, partly from provider documentation repositories and search excerpts because some sites could not be opened from the build environment. I will re-check each one at the point it is wired in.</p>
-  </section>
+  </div>
 </div>
 
+<script>
+/* Tabs: each is a view worth a link, so it follows the hash. */
+(function () {
+  var names = ['story', 'play', 'decide', 'cast', 'build'], links = document.querySelectorAll('#tabs a');
+  function show(scroll) { var want = (location.hash || '').slice(1), t = names.indexOf(want) >= 0 ? want : 'story';
+    names.forEach(function (n) { var p = document.getElementById('tab-' + n); if (p) p.hidden = n !== t; });
+    links.forEach(function (a) { if (a.dataset.tab === t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    if (scroll) { var nav = document.getElementById('tabs'); if (nav.getBoundingClientRect().top < 1) window.scrollTo(0, nav.offsetTop - 8); }
+    window.dispatchEvent(new Event('resize')); } // the maps under Play were laid out while hidden
+  window.addEventListener('hashchange', function () { show(true); }); show(false);
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="poc.js"></script>
 <script src="level1.js"></script>
@@ -450,24 +711,47 @@ p.note .star, p.note .has { margin-left: 0; }
 (function () {
   'use strict';
   var MAIN = [
-    { id: 'hero', big: 1, q: 'Who are you?', why: 'You asked for a character to play. Four candidates, each already designed in Blender. Whoever you pick leads; the others can stay in the game as allies. "Hear them in Level 1" makes that one narrate the sample at the top.', opts: [
-      { id: 'watch', rec: 1, img: 'heroes/watch.jpg', label: 'Captain of the Day Watch', note: 'The civic guard in Rembrandt\'s Night Watch never disbanded. When the visitors started coming by day, it changed shifts. You are its new captain, with a ruff, a sash and a bike bell on a pike. Every defender is a local you recruit, one per level, so unlocking things is the story. Mock-heroic, and the painting itself becomes a level.', cast: 'Risk: players who do not know the painting need one line of explanation.', tryit: ['hero', 'watch'] },
-      { id: 'oma', img: 'heroes/oma.jpg', label: 'Oma Truus', note: 'Eighty-one, third floor, the same balcony in the Jordaan since 1962. She knows everyone and runs the defence by telephone and by shouting. Every level is a favour for a neighbour or a nephew. The warmest and the easiest to love at first sight.', cast: 'Risk: she never leaves her balcony, so the levels come to her by phone.', tryit: ['hero', 'oma'] },
-      { id: 'henk', img: 'heroes/henk.jpg', label: 'Kapitein Henk', note: 'A pedal boat came through his living room, so he untied the houseboat. The boat is your base: it sails the real canals from level to level and moors beside each fight. A grumpy road movie, on water.', cast: 'Risk: a grump can read as mean, and a few levels have no canal close by.', tryit: ['hero', 'henk'] },
-      { id: 'heron', img: 'heroes/heron.jpg', label: 'The Heron', note: 'A grey heron has stood on the same quay since 1275 and has finally had enough. It never speaks. A nature-documentary voice explains what the heron thinks, and the swans, cats and pigeons of the city take its orders. The most absurd of the four.', cast: 'Risk: no human lead, and the human defenders fit it less well.', tryit: ['hero', 'heron'] } ] },
-    { id: 'arc', big: 1, q: 'What shape is the campaign?', why: 'You suggested the crowd breaks out of the station and into De Wallen, with the map pulling back. That is the first option. Two other shapes, both drawn from the city\'s history, are real alternatives.', opts: [
-      { id: 'breakout', rec: 1, label: 'The Breakout', note: 'Follow the crowd, one neighbourhood per level, each map bigger than the last: station square, De Wallen, Dam Square, the Singel, the Jordaan, the canal ring, Museumplein, the night shift, King\'s Day. Nine levels in three acts, laid out in the table above.', cast: 'Most variety and the most jokes per level. Most places to model.' },
-      { id: 'rings', label: 'The Rings', note: 'Fall back ring by ring, in the order the city built its defences: the medieval moat (the Singel, 1480), the Golden Age canals (1613), the outer bastions with their windmills, and finally the Defence Line of Amsterdam, forty-odd forts built to be saved by flooding the fields. Six large levels, each unlocking the weapons of its century.', cast: 'The strongest history hook: the real city was a tower defense. Fewer neighbourhood jokes, and the last rings are far from where visitors go.' },
-      { id: 'year', label: 'A Year in Amsterdam', note: 'Levels are dates, not places: tulip season, King\'s Day, the canal parade in August, the tall ships, a dance festival in October, the light festival, and a winter when the canals freeze and visitors skate straight down them. Each date changes the rules of the same maps.', cast: 'Easy to extend with live events on the real calendar. Less of a story, and every season needs its own art.' } ] },
-    { id: 'cast', big: 1, wide: 1, q: 'Which cast ships first?', why: 'You chose Tourist Season on 30 Nov, so it is preselected and is now the default in the sample. The other three share the same roles, so any of them could follow later as a reskin for art time only.', opts: [
-      { id: 'tourist', rec: 1, tag: 'Your pick', img: 'sheet_tourist.jpg', label: 'Tourist Season', note: 'Locals defend their street from visitors. Made for Amsterdam, works in any city people visit. You lose when your peace and quiet runs out and the house becomes a souvenir shop.', cast: 'Herring Cart, Stroopwafel Stand, Bike Bell, Cheese Catapult versus selfie tourists, a stag party, beer bikes, chip-stealing gulls and the Tour Guide.', tryit: ['theme', 'tourist'] },
-      { id: 'hoa', img: 'character_sheet.jpg', label: 'HOA Feud', note: 'A suburban grudge that got out of hand. You lose when your curb appeal hits zero and the house is listed for sale. Deadpan paperwork, cartoon chaos.', cast: 'Flamingo Sentry, Sprinkler, Leaf-Blower Dad, Gnome Sniper versus geese, door-to-door salesmen, a knife-wielding robot vacuum, gulls and the HOA Inspector.', tryit: ['theme', 'hoa'] },
-      { id: 'delivery', img: 'sheet_delivery.jpg', label: 'Return to Sender', note: 'You and a friend flood each other\'s homes with deliveries nobody ordered. Fits the two-address idea most literally, and works for friends in different countries.', cast: 'Guard Chihuahua, Sticky Doormat, Mailbox Cannon, Doorbell Cam versus pizza mopeds, box couriers, giant parcels, delivery drones and a Singing Gorilla.', tryit: ['theme', 'delivery'] },
-      { id: 'critters', img: 'sheet_critters.jpg', label: 'Critter Uprising', note: 'The neighbourhood animals have organised and they want your bins. The all-ages option: nobody is being mean to anybody.', cast: 'Scarecrow, Kiddie Pool, Rake Trap, Fence Cat versus squirrels, raccoons, a tortoise in a traffic cone, goggle-wearing pigeons and the Bin Bear.', tryit: ['theme', 'critters'] } ] },
-    { id: 'look', big: 1, q: 'Which map colours?', why: 'You asked for the toy colours back, from above, with houses in Amsterdam colours. That is now the default. The other two are still in the sample if you want to compare.', opts: [
-      { id: 'toy', rec: 1, tag: 'Your pick', img: 'thumbs/look-toy.jpg', label: 'Toy map', note: 'Soft green ground, bright blue canals, slate streets with white names, and houses in the brick colours of the city. Other cities keep the toy map and get their own house colours.', tryit: ['look', 'toy'] },
-      { id: 'night', img: 'thumbs/look-night.jpg', label: 'Night', note: 'The same map after dark. More mood, and bright tokens stand out well, but street detail is harder to read.', tryit: ['look', 'night'] },
-      { id: 'paper', img: 'thumbs/look-paper.jpg', label: 'Paper map', note: 'A pale printed street map. Clearest streets, most neutral, least character.', tryit: ['look', 'paper'] } ] },
+    { id: 'ending', big: 1, q: 'How does it end?', why: 'This is the tone you asked to lock: how far from silly it goes, and where it comes back to.', opts: [
+      { id: 'repair', rec: 1, img: 'story/sb_herring.jpg', label: 'Silence, then the first herring', note: 'As storyboarded. You win, the city is silent and broke, and then you spend the last minute putting it right with the same tap you started with. Serious, then warm.', cast: 'The player leaves having done the right thing, not only having been shown the wrong one.' },
+      { id: 'bleak', img: 'story/sb_quiet.jpg', label: 'Stop on the silence', note: 'The game ends on the empty square, the bill and the title. No repair, no herring. The hardest punch and the one people argue about afterwards.', cast: 'Not heartfelt. Some players will feel told off.' },
+      { id: 'gentle', img: 'media/centraal_poster.jpg', label: 'Keep it light', note: 'Nothing is destroyed. The 09:14 simply arrives empty one morning, the till stops, and Truus goes to the station to ask them back. The lesson is spoken in a line or two.', cast: 'Safest. Also the version nobody remembers a week later.' } ] },
+    { id: 'turn', big: 1, q: 'What is the step too far?', why: 'It has to be something the player does with their own finger, that cannot be undone, and that shows on the map.', opts: [
+      { id: 'bridges', rec: 1, img: 'story/sb_bridge.jpg', label: 'Blow the bridges', note: 'Your idea. Every bridge you cut is a real crossing gone from the map, so the damage is exact and visible, and the bridge fund in the last chapter has something to rebuild.', cast: 'Bridges are the thing Amsterdam really cannot afford to lose.' },
+      { id: 'flood', label: 'Open the sluices', note: 'The old Dutch defence: flood your own land to stop an army. The water rises street by street across the map and the visitors leave by boat. Spectacular, and true to history.', cast: 'Harder to rebuild in one minute, and less personal than one bridge and one girl.' },
+      { id: 'wall', label: 'Close the station', note: 'Brick up Centraal. One act instead of five, simplest to build, and the 09:14 never arrives again.', cast: 'Tidy, but nothing is broken that the player can see and mend.' } ] },
+    { id: 'lead', big: 1, q: 'Who do you play?', why: 'Last round you had four candidates that did not connect to a story. This folds them into one cast, each with a job.', opts: [
+      { id: 'truus', rec: 1, img: 'heroes/oma.jpg', label: 'Truus, who becomes the captain', note: 'Oma Truus founds the Day Watch and grows into its uniform as things escalate. She once arrived on the same train herself. Henk, Koos, the heron and the girl each carry a piece of the story.', cast: 'One person changes, and the hat shows how far.' },
+      { id: 'captain', img: 'heroes/watch.jpg', label: 'The Captain, with Truus beside him', note: 'You are the Captain of the Day Watch, a proud man in a ruff; Truus is the neighbour who recruits you and in the end stops you. Funnier early on.', cast: 'The change of heart happens to someone else, so it lands less.' },
+      { id: 'heron', img: 'heroes/heron.jpg', label: 'Nobody: the heron tells it', note: 'There is no player character. A calm documentary voice narrates the humans from the heron\'s point of view, from 1275 to today.', cast: 'The most original voice, the least heart: nobody to forgive at the end.' } ] },
+    { id: 'nofail', q: 'Can a level be lost?', why: 'You want everyone to reach the end of the story.', opts: [
+      { id: 'never', rec: 1, label: 'No', note: 'Nothing ends a chapter early. Visitors who get through slow your peace and quiet and cost you crosses, and Truus has a line about it. Every player sees the ending.' },
+      { id: 'soft', label: 'Yes, but it restarts at once', note: 'Miss a chapter target and it replays from the last trainload with a joke and a little more money. Keeps some bite; a weak player could take twenty minutes.' },
+      { id: 'classic', label: 'Yes, like any tower defense', note: 'Run out of peace and quiet and try again. Most game-like. Some players will never see the turn, which is the point of the whole thing.' } ] },
+    { id: 'girl', q: 'What does the girl finally say?', why: 'She is cut off in every chapter. This is the sentence she finishes at the end, so it carries the last beat.', opts: [
+      { id: 'oma', rec: 1, label: '“Do you know where I can get a herring? My oma said I had to try one. She was from here.”', note: 'Makes the visitor a returning grandchild of the city without making her special to Truus. It rhymes with the photograph.' },
+      { id: 'where', label: '“Do you know where I am?”', note: 'Truus: “Amsterdam, schat. You are in Amsterdam.” The simplest and the funniest. Lighter on meaning.' },
+      { id: 'silent', label: 'Nothing. Truus speaks first.', note: 'The girl has given up asking. Truus: “Lost?” The girl nods. Quietest, and it makes the gesture do all the work.' } ] },
+    { id: 'after', q: 'What happens after the fifteen minutes?', why: 'The story is one sitting. This decides whether there is a reason to open the game again, and what becomes of the two-address game from earlier rounds.', opts: [
+      { id: 'street', rec: 1, label: 'Your own street', note: 'Finishing the story unlocks the same game at any address, endless, to share by link. The earlier house-against-house work becomes this mode, and its parked choices come back then.' },
+      { id: 'nothing', label: 'Nothing: it is a short story', note: 'Fifteen minutes, one ending, done. The purest version and the cheapest. Nothing to come back for except to show a friend.' },
+      { id: 'calendar', label: 'A date on the calendar', note: 'After the story, short extra levels appear on real dates: King\'s Day, the canal parade, a winter when the canals freeze. A reason to return a few times a year.' } ] }
+  ];
+  var MORE = [
+    { id: 'films', q: 'How many full films?', why: 'The arrival film took most of a day to build and an hour to render. The other breaks between chapters can be two or three captioned stills.', opts: [
+      { id: 'three', rec: 1, label: 'Three', note: 'The arrival, the Quiet film, and the ending. Captioned stills everywhere else.' },
+      { id: 'every', label: 'One before every chapter', note: 'Seven films. The richest version and about a week more work.' },
+      { id: 'one', label: 'Only the arrival', note: 'Everything after it is told on the map itself, with the camera and the characters\' speech bubbles. Cheapest, and the Quiet scene loses most.' } ] },
+    { id: 'preacher', q: 'The preacher at the station', why: 'Your idea. He says the moral in minute one and again at the end. He needs to be funny without mocking anyone\'s faith.', opts: [
+      { id: 'kind', rec: 1, label: 'Kind, cheerful, and right', note: 'Everyone ignores him, visitors slow down to be polite, and in the end he turns out to have been right all along. The joke is on Truus and the player, never on him.' },
+      { id: 'busker', label: 'Make him a busker instead', note: 'Same job in the level, sung instead of preached. Loses the line about loving your neighbour, which is the cleanest statement of the moral in the game.' },
+      { id: 'none', label: 'Leave him out', note: 'One less thing to get wrong. The tutorial needs another way to teach slowing.' } ] },
+    { id: 'name', q: 'What is it called?', why: 'Working title; the repository can stay Map TD. These fit the Amsterdam tourist theme.', opts: [
+      { id: 'tourist-season', rec: 1, label: 'Tourist Season', note: '' },
+      { id: 'doe-normaal', label: 'Doe Normaal', note: 'Dutch for "just act normal", which is what every local is thinking.' },
+      { id: 'gracht-expectations', label: 'Gracht Expectations', note: '' },
+      { id: 'map-td', label: 'Keep "Map TD"', note: '' } ] }
+  ];
+  var PARKED = [
     { id: 'playstyle', q: 'How do players differ from each other?', why: 'This is where replay value comes from once the map novelty fades.', opts: [
       { id: 'households', rec: 1, label: 'Households', note: 'Pick one of four before the match. Everyone shares the core defenders; each household adds one signature defender, one signature Petty Move and a passive. Gardener: slows and hedges that reroute. Tinkerer: traps and chain zaps. Party House: stuns and speed auras. Hoarder: junk walls and extra health.' },
       { id: 'toolbox', label: 'One toolbox', note: 'Both players have exactly the same defenders and moves. Skill is placement and timing on your particular street. Simplest and fairest, least variety.' },
@@ -480,13 +764,7 @@ p.note .star, p.note .has { margin-left: 0; }
       { id: 'mascot', label: 'A mascot you steer', note: 'One hero unit you drive around their real streets by tapping: knock over bins, block a lane, draw fire. Most hands-on, hardest on phones.' } ] },
     { id: 'boats', q: 'Do canals and rivers matter?', why: 'Walkers never cross water except on bridges either way. This is about using waterways as a third route.', opts: [
       { id: 'water', rec: 1, label: 'Yes: boats on real waterways', note: 'Where a board has canals or a river, boats arrive by water and unload at the nearest quay, as in the Amsterdam sample. Boards without water simply have none.' },
-      { id: 'nowater', label: 'No: streets and sky only', note: 'Water is an obstacle and nothing more. Less to build and balance; Amsterdam loses its best trick.' } ] }
-  ];
-  var MORE = [
-    { id: 'films', q: 'How is each level introduced?', why: 'The Centraal film took most of a day to build and an hour to render. This sets how many more there are.', opts: [
-      { id: 'acts', rec: 1, label: 'A film per act, stills per level', note: 'Three short films, one at the start of each act. Every other level opens with two or three captioned stills and the map pulling back from where the last level ended.' },
-      { id: 'every', label: 'A film for every level', note: 'Nine films. The richest version and by far the most work; each new place needs its landmark modelled.' },
-      { id: 'map', label: 'No more films', note: 'After Level 1, levels open on the map itself: the camera travels from the last level to the next while your character talks.' } ] },
+      { id: 'nowater', label: 'No: streets and sky only', note: 'Water is an obstacle and nothing more. Less to build and balance; Amsterdam loses its best trick.' } ] },
     { id: 'distance', q: 'What if the two houses are far apart?', why: 'You asked for units to march from one house to the other, and the sample now does that across 3 km of Amsterdam. Houses in different cities need an answer.', opts: [
       { id: 'hybrid', rec: 1, label: 'March when walkable, otherwise arrive by coach', note: 'Up to about 10 km, units march the whole real route, sped up between the two zones as in the sample. Further apart, they cross the map by coach or plane in a straight line, get off at the nearest main road and walk the real streets from there.' },
       { id: 'always-walk', label: 'Always march the full route', note: 'Every match shows the whole real route, however long, sped up to fit. Truest to the idea, but long routes need a paid routing service and the march becomes a blur.' },
@@ -514,14 +792,9 @@ p.note .star, p.note .has { margin-left: 0; }
       { id: 'fuzzed', label: 'Always snapped to a corner', note: 'Safest. Loses the "that is my actual roof" moment.' } ] },
     { id: 'scope', q: 'How big is version one?', why: 'Smaller ships sooner and is easier to balance.', opts: [
       { id: 'tight', rec: 1, label: 'Tight', note: 'The starred launch set from the cast list: 6 locals, 9 visitors, 3 moves, solo and friend modes.' },
-      { id: 'big', label: 'Big', note: 'About 12 locals, 18 visitors and 6 moves at launch, including the map-feature weapons (tram, drawbridge) and one water boss.' } ] },
-    { id: 'name', q: 'What is it called?', why: 'Working title; the repository can stay Map TD. These fit the Amsterdam tourist theme.', opts: [
-      { id: 'tourist-season', rec: 1, label: 'Tourist Season', note: '' },
-      { id: 'doe-normaal', label: 'Doe Normaal', note: 'Dutch for "just act normal", which is what every local is thinking.' },
-      { id: 'gracht-expectations', label: 'Gracht Expectations', note: '' },
-      { id: 'map-td', label: 'Keep "Map TD"', note: '' } ] }
+      { id: 'big', label: 'Big', note: 'About 12 locals, 18 visitors and 6 moves at launch, including the map-feature weapons (tram, drawbridge) and one water boss.' } ] }
   ];
-  var ALL = MAIN.concat(MORE);
+  var ALL = MAIN.concat(MORE, PARKED);
   var state = { picks: {}, note: '', approved: false };
   var noteEl = document.getElementById('review-note'), approveEl = document.getElementById('approve'), statusEl = document.getElementById('save-status'), outEl = document.getElementById('summary-out');
   var KEY = 'maptd-review-v2', ref = null, dirty = false, busy = false, synced = false;
@@ -559,15 +832,15 @@ p.note .star, p.note .has { margin-left: 0; }
       fs.appendChild(opts); host.appendChild(fs);
     });
   }
-  render(MAIN, document.getElementById('decisions-main'), 0); render(MORE, document.getElementById('decisions-more'), MAIN.length);
+  render(MAIN, document.getElementById('decisions-main'), 0); render(MORE, document.getElementById('decisions-more'), MAIN.length); render(PARKED, document.getElementById('decisions-parked'), MAIN.length + MORE.length);
   function paint() {
     ALL.forEach(function (d) { var c = chosenIds(d); d.opts.forEach(function (o) { document.getElementById('opt-' + d.id + '-' + o.id).setAttribute('aria-checked', c.indexOf(o.id) >= 0 ? 'true' : 'false'); }); });
-    approveEl.setAttribute('aria-pressed', state.approved ? 'true' : 'false'); approveEl.textContent = state.approved ? 'Approved' : 'Approve plan';
+    approveEl.setAttribute('aria-pressed', state.approved ? 'true' : 'false'); approveEl.textContent = state.approved ? 'Story locked' : 'Lock the story';
     if (document.activeElement !== noteEl) noteEl.value = state.note || '';
     if (!outEl.hidden) outEl.textContent = summary();
   }
   function summary() {
-    var changed = Object.keys(state.picks).length, lines = ['Map TD decisions, round 2 (' + (state.approved ? 'APPROVED' : 'not yet approved') + ', ' + changed + ' changed from recommendation)'];
+    var changed = Object.keys(state.picks).length, lines = ['Tourist Season decisions, round 9 (' + (state.approved ? 'APPROVED' : 'not yet approved') + ', ' + changed + ' changed from recommendation)'];
     ALL.forEach(function (d, i) { var c = chosenIds(d), labels = d.opts.filter(function (o) { return c.indexOf(o.id) >= 0; }).map(function (o) { return o.label; }); lines.push((i + 1) + '. ' + d.q + ' -> ' + labels.join(' + ') + (state.picks[d.id] === undefined ? '' : ' (changed)')); });
     if (state.note) lines.push('Notes: ' + state.note); return lines.join('\n');
   }
@@ -576,7 +849,7 @@ p.note .star, p.note .has { margin-left: 0; }
   function save() { local(true); if (!ref) return; dirty = true; pump(); }
   function pump() {
     if (busy || !dirty) return; busy = true; dirty = false; statusEl.textContent = 'Saving…';
-    ref.set({ round: 2, picks: JSON.parse(JSON.stringify(state.picks)), note: state.note || '', approved: !!state.approved, summary: summary(), updatedAt: new Date().toISOString() })
+    ref.set({ round: 9, picks: JSON.parse(JSON.stringify(state.picks)), note: state.note || '', approved: !!state.approved, summary: summary(), updatedAt: new Date().toISOString() })
       .then(function () { statusEl.textContent = state.approved ? 'Approved and saved. Tell Claude to go when you are ready.' : 'Saved to this page. Claude can read your picks.'; })
       .catch(function () { statusEl.textContent = 'Could not save to the page. Use "Copy my decisions" and paste them into the chat.'; ref = null; })
       .then(function () { busy = false; pump(); });

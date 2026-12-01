@@ -1,0 +1,64 @@
+// Storyboard plates for the review page: the real map at each chapter's place, dressed with cast sprites and a mock HUD, graded per chapter.
+// Mock-ups, not gameplay. Needs Playwright, a local maplibre-gl build and `npm run poc` on port 5174; SP is a scratch dir with ml/node_modules and shots/.
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+const { chromium } = createRequire('/usr/local/lib/node_modules_global/')('playwright');
+const SP = process.env.SP, ONLY = process.argv[2];
+const PLATES = [
+  { id: 'ch2', center: [4.8989, 52.3743], zoom: 16.55, bearing: 28, filter: 'brightness(.74) saturate(1) contrast(1.06)', tint: 'rgba(60,70,170,.36)', peace: 45, till: 190, stat: ['Windows lit', '2/8'], line: ['Truus', 'They come out of that door walking sideways. Keep them out of it.'], status: 'Keep the street asleep.',
+    goals: [[4.8978, 52.3741, 'COFFEE SHOP', 'hot'], [4.9000, 52.3749, 'COFFEE SHOP', 'hot'], [4.8993, 52.3733, 'COFFEE SHOP', 'ok']], towers: [[4.8984, 52.3746, 'slow_stroopwafel_stand'], [4.8996, 52.3741, 'rapid_herring_cart'], [4.8988, 52.3736, 'knockback_bike_bell']],
+    crowds: [[4.8992, 52.3752, 60, 9, ['walker_stag_party', 'pub_crawler', 'hen_party']], [4.8982, 52.3737, 45, 5, ['space_cake_wanderer']], [4.8999, 52.3738, 40, 4, ['swarm_selfie_tourist', 'map_reader']]], girl: [4.8990, 52.3745, 'Excuse me, do you kn'], lit: 16 },
+  { id: 'ch3', center: [4.8829, 52.3762], zoom: 16.7, bearing: 18, filter: 'saturate(.78) brightness(.98)', peace: 60, till: 120, stat: ['Check-ins', '3/5'], line: ['Truus', 'Fourteen key boxes. On MY street.'], status: 'Tap a key box to lock it.',
+    goals: [[4.8818, 52.3768, 'KEY BOX', 'hot'], [4.8836, 52.3769, 'KEY BOX', 'ok'], [4.8841, 52.3760, 'KEY BOX', 'hot'], [4.8824, 52.3757, 'KEY BOX', 'ok'], [4.8832, 52.3752, 'KEY BOX', 'hot'], [4.8814, 52.3760, 'KEY BOX', 'ok']], towers: [[4.8828, 52.3764, 'rapid_herring_cart'], [4.8836, 52.3756, 'slow_stroopwafel_stand']],
+    crowds: [[4.8820, 52.3765, 45, 5, ['wheelie_case_dragger', 'key_box_hunter']], [4.8840, 52.3764, 45, 5, ['wheelie_case_dragger', 'key_box_hunter', 'influencer']], [4.8828, 52.3754, 45, 5, ['key_box_hunter', 'backpacker']]], girl: [4.8831, 52.3760, 'Excuse me, do you'] },
+  { id: 'ch4', center: [4.8868, 52.3700], zoom: 16.25, bearing: 30, filter: 'saturate(.5) brightness(.96) contrast(.97)', peace: 85, till: 25, stat: ['Bridges up', '3'], line: ['Henk', 'Quiet day, Truus.'], status: 'Tap a bridge to raise it.',
+    goals: [], towers: [], bridges: 5, raised: true,
+    crowds: [[4.8858, 52.3698, 70, 7, ['swarm_selfie_tourist', 'map_reader', 'backpacker']], [4.8884, 52.3712, 60, 5, ['wheelie_case_dragger', 'school_trip']]], boats: 3, girl: [4.8866, 52.3705, 'Excuse me'] },
+  { id: 'ch5', center: [4.8986, 52.3771], zoom: 16.15, bearing: 30, filter: 'saturate(.42) brightness(.8) contrast(1.05) sepia(.25)', tint: 'rgba(190,90,60,.22)', peace: 97, till: 0, stat: ['Bridges left', '1'], line: ['Koos', 'One more. Then it is finally quiet.'], status: 'Blow it. Free.',
+    goals: [], towers: [], bridges: 4, blown: true, crowds: [[4.9000, 52.3780, 55, 16, ['swarm_selfie_tourist', 'wheelie_case_dragger', 'map_reader', 'backpacker', 'school_trip']]], girl: [4.8997, 52.3778, ''] },
+  { id: 'ch6', center: [4.8986, 52.3771], zoom: 16.15, bearing: 30, filter: 'saturate(.12) brightness(.9) contrast(.95)', peace: 100, till: 0, stat: ['Visitors', '0'], status: '', goals: [], towers: [[4.8990, 52.3776, 'rapid_herring_cart']], bridges: 4, blown: true, crowds: [], girl: [4.8996, 52.3779, ''], plus: [4.8994, 52.37775], glow: true },
+];
+const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 700 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), page = await ctx.newPage();
+page.on('pageerror', e => console.log('ERR', e.message.slice(0, 200)));
+await page.route('**/maplibre-gl.js', r => r.fulfill({ body: readFileSync(SP + '/ml/node_modules/maplibre-gl/dist/maplibre-gl.js'), contentType: 'application/javascript' }));
+await page.route('**/plan.html', async r => { const res = await r.fetch(); const body = '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body>' + (await res.text()) + '</body></html>'; r.fulfill({ response: res, body, headers: { ...res.headers(), 'content-type': 'text/html' } }); });
+await page.goto('http://127.0.0.1:5174/plan.html', { waitUntil: 'load' }); await page.waitForTimeout(1500);
+await page.evaluate(() => { location.hash = '#play'; }); await page.waitForTimeout(300);
+await page.locator('#l1-stage').scrollIntoViewIfNeeded(); await page.tap('#l1-play'); await page.waitForTimeout(1500); await page.tap('#l1-skip');
+await page.waitForFunction(() => window.TouristSeason.G.phase === 'play', null, { timeout: 40000 }); await page.waitForTimeout(4500);
+for (const P of PLATES) { if (ONLY && P.id !== ONLY) continue;
+  await page.evaluate(P => { const T = window.TouristSeason, m = T.map, G = T.G; G.phase = 'story'; m.stop(); m.jumpTo({ center: P.center, zoom: P.zoom, bearing: P.bearing, pitch: 52 });
+    for (const id of ['lanes', 'pads', 'units', 'towers', 'goals', 'bars', 'shots', 'tracers', 'fx', 'areas', 'ring']) m.getSource(id).setData({ type: 'FeatureCollection', features: [] });
+    document.querySelector('.l1-next').hidden = true; document.getElementById('l1-menu').hidden = true; document.getElementById('l1-over').hidden = true; document.getElementById('l1-banner').classList.remove('is-on'); document.querySelector('.l1-bubbles').textContent = '';
+    const cv = m.getCanvas(); cv.style.filter = P.filter || ''; let tint = document.getElementById('sb-tint'); if (!tint) { tint = document.createElement('div'); tint.id = 'sb-tint'; tint.style.cssText = 'position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply'; document.querySelector('.l1-map').appendChild(tint); } tint.style.background = P.tint || 'transparent'; }, P);
+  await page.waitForTimeout(3500);
+  await page.evaluate(P => { const T = window.TouristSeason, m = T.map, FC = f => ({ type: 'FeatureCollection', features: f }), pt = (c, p) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: c }, properties: p });
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, mLat = 111320, mLon = 111320 * Math.cos(P.center[1] * Math.PI / 180), dist = (a, b) => Math.hypot((a[0] - b[0]) * mLon, (a[1] - b[1]) * mLat);
+    // every point of every street in view, so the cast stands on real streets
+    const road = []; for (const f of m.queryRenderedFeatures({ layers: ['road-minor', 'road-major'] })) { const lines = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : []; for (const l of lines) for (let i = 0; i + 1 < l.length; i++) { const n = Math.max(1, Math.round(dist(l[i], l[i + 1]) / 6)); for (let k = 0; k < n; k++) road.push([l[i][0] + (l[i + 1][0] - l[i][0]) * k / n, l[i][1] + (l[i + 1][1] - l[i][1]) * k / n]); } }
+    const units = [], used = []; const put = (c, img, k) => { units.push(pt(c, { img: 'u/' + img, k: k || 0.9, off: [0, 4], tc: '#FFFFFF' })); used.push(c); };
+    for (const [lon, lat, r, n, skins] of P.crowds) { const near = road.filter(q => dist(q, [lon, lat]) < r); for (let i = 0; i < n && near.length; i++) { let q, tries = 0; do { q = near[Math.floor(rnd() * near.length)]; tries++; } while (tries < 30 && used.some(u => dist(u, q) < 9)); put(q, skins[i % skins.length]); } }
+    const snap = c => road.slice().sort((a, b) => dist(a, c) - dist(b, c))[0] || c;
+    let girl = null; if (P.girl) { girl = snap(P.girl); put(girl, 'wheelie_case_dragger', 1.15); }
+    m.getSource('units').setData(FC(units));
+    m.getSource('towers').setData(FC(P.towers.map(([lon, lat, img]) => pt([lon, lat], { img: 'u/' + img, k: 1.05, off: [0, 5] }))));
+    m.getSource('goals').setData(FC(P.goals.map(([lon, lat, label, s]) => pt([lon, lat], { icon: s === 'hot' ? 'goal-hot' : 'goal', label, c: s === 'hot' ? '#C62828' : '#25824A' }))));
+    // bridges in view: raised (a bar across) or blown (water where the deck was, and smoke)
+    const areas = [], fx = []; if (P.bridges) { const mids = []; for (const f of m.queryRenderedFeatures({ layers: ['bridge'] })) { const l = f.geometry.type === 'LineString' ? f.geometry.coordinates : f.geometry.coordinates[0]; const c = l[Math.floor(l.length / 2)]; if (dist(c, P.center) < 330 && mids.every(q => dist(q, c) > 40)) mids.push(c); }
+      mids.sort((a, b) => dist(a, P.center) - dist(b, P.center)); const circle = (c, r, p) => { const ring = []; for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2; ring.push([c[0] + Math.cos(a) * r / mLon, c[1] + Math.sin(a) * r / mLat]); } return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: p }; };
+      mids.slice(0, P.bridges).forEach((c, i) => { if (P.blown) { areas.push(circle(c, 21, { c: '#7CC8EA', o: 1 })); for (let k = 0; k < 9; k++) fx.push(pt([c[0] + (rnd() - .5) * 40 / mLon, c[1] + (rnd() - .1) * 34 / mLat], { c: k % 3 ? '#E9E4DA' : '#8E877C', r: 12 + rnd() * 16, o: P.glow ? 0 : 0.6 })); } else areas.push(circle(c, 22, { c: i < 3 ? '#E23D77' : '#FFFFFF', o: i < 3 ? 0.9 : 0.4 })); }); window.__mids = mids; }
+    if (P.glow && P.plus) areas.push((() => { const ring = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2; ring.push([P.plus[0] + Math.cos(a) * 34 / mLon, P.plus[1] + Math.sin(a) * 34 / mLat]); } return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: { c: '#FFE27A', o: 0.5 } }; })());
+    m.getSource('areas').setData(FC(areas)); m.getSource('fx').setData(FC(fx));
+    if (P.plus) m.getSource('pads').setData(FC([pt(P.plus, { icon: 'plus-hot', k: 1.5 })]));
+    // HUD mock
+    const stats = document.querySelectorAll('.l1-stat'); document.getElementById('l1-hp').textContent = P.peace + '%'; document.getElementById('l1-hpbar').style.width = P.peace + '%'; stats[1].querySelector('span').textContent = 'Till'; document.getElementById('l1-cash').textContent = '€' + P.till; stats[1].style.color = P.till < 30 ? '#C62828' : ''; stats[2].querySelector('span').textContent = P.stat[0]; document.getElementById('l1-wave').textContent = P.stat[1];
+    const st = document.getElementById('l1-status'); st.textContent = P.status; st.hidden = !P.status; st.classList.remove('is-warn'); document.getElementById('l1-undo').hidden = true;
+    const hero = document.getElementById('l1-hero'); if (P.line) { hero.hidden = false; document.getElementById('l1-heroname').textContent = P.line[0]; document.getElementById('l1-heroline').textContent = P.line[1]; const im = document.getElementById('l1-heroimg'); im.hidden = false; im.src = P.line[0] === 'Truus' ? 'cast/balcony_oma.png' : P.line[0] === 'Koos' ? 'cast/houseboat_grump.png' : 'cast/rapid_herring_cart.png'; } else hero.hidden = true;
+    const bub = document.querySelector('.l1-bubbles'); const say = (c, text, cls) => { const p = m.project(c), b = document.createElement('span'); if (cls) b.className = cls; b.textContent = text; b.style.transform = 'translate(-50%,-100%) translate(' + p.x + 'px,' + (p.y - 56) + 'px)'; bub.appendChild(b); };
+    if (girl && P.girl[2]) say(girl, P.girl[2] + '—'); if (P.id === 'ch2') say([4.8992, 52.3752], 'LADS LADS LADS', 'is-loud'); if (P.id === 'ch3') say([4.8840, 52.3764], 'First time abroad!'); if (P.id === 'ch4') say([4.8858, 52.3698], 'Is everything closed?'); if (P.id === 'ch5') say([4.9000, 52.3780], 'Why are they doing this?');
+    if (P.raised && window.__mids) window.__mids.slice(0, 3).forEach(c => say(c, 'RAISED', 'is-loud')); if (P.id === 'ch5' && window.__mids) { window.__mids.slice(0, 2).forEach(c => say(c, 'BRIDGE DOWN!', 'is-loud')); }
+    if (P.lit) { const fs = m.queryRenderedFeatures({ layers: ['bld-3d'] }); let n = 0; for (const f of fs) { if (n >= P.lit) break; const g = f.geometry, ring = g.type === 'Polygon' ? g.coordinates[0] : g.coordinates[0][0]; const c = ring[0]; if (dist(c, P.center) < 170 && rnd() < 0.5) { const p = m.project(c), d = document.createElement('i'); d.style.cssText = 'position:absolute;left:' + (p.x - 4) + 'px;top:' + (p.y - 16) + 'px;width:7px;height:9px;background:#FFE27A;box-shadow:0 0 12px 5px rgba(255,226,122,.7);border-radius:1px'; bub.appendChild(d); n++; } } }
+  }, P);
+  await page.waitForTimeout(2500); await page.screenshot({ path: SP + '/shots/plate-' + P.id + '.png' }); console.log('plate', P.id); }
+await browser.close();

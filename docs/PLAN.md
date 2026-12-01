@@ -21,6 +21,19 @@
 - **Units march from one house to the other** (owner, round 6): everything that attacks a house sets off from the opponent's house and travels the real route between them. Nothing appears at the edge of a zone.
 - **Story-driven and specific to Amsterdam** (owner, round 8): the player is a named character defending the city, the campaign moves through real places with their real culture and history, the crowd breaks out further each level and the map pulls back with it. Level 1 is a short intro on the station square with only a few build spots. The owner suggested De Wallen as Level 2. Who the character is and the shape of the campaign are pending decisions 0a and 0b.
 
+## Direction since round 9: a 15-minute story (owner)
+
+The owner wants the game to be a short, complete story, not an open-ended two-address battler: it must look like a mindless phone game, and by the end be a heartfelt story with a lesson (be thankful for the visitors; a city that walls itself off destroys itself). Constraints from the owner: at most 15 minutes of play in total; Level 1 is a small tutorial; films between chapters; the player should not be able to fail out of the story; each level has its own, specific job (the preacher at the station, holiday lets with several doors at once, coffee shops, blowing the bridges and regretting it); money must come from somewhere in the story; the tone goes from silly to serious. The proposal below is on the review page (Story tab) and is **pending the owner's lock** (decisions S1 to S6). Do not build chapters 2 to 6 before it is locked.
+
+- **Logline:** a dumb phone game about keeping tourists out of Amsterdam, for about six minutes; then a story about why you should not.
+- **Two numbers:** Peace and quiet starts at 20% and only rises (the score; at 100% it is the punchline). The till holds every euro, and every euro comes from a visitor (herring sold, tourist tax per train), labelled on each coin from minute one. Playing well starves the till; in the end the only affordable action is the free one.
+- **Cast:** Truus (the player; founds the Day Watch group chat and grows into its captain's uniform; arrived as a visitor on the 09:14 in 1962), Henk (her husband, the herring cart: first thing placed, last thing reopened), Koos (houseboat; always the next bigger idea), the girl with the red suitcase (in every chapter, always cut off mid-sentence; the last visitor), the preacher (says the moral in minute one as a gag), the heron (silent, in every film).
+- **Chapters (play time):** 1 The 09:14, station square, place, 1:00. 2 One night's sleep, De Wallen, divert visitors from three coffee shops, target is lit windows, 2:00. 3 Fourteen doors, Jordaan, holiday-let key boxes at many doors, tap to lock, 2:15. 4 Raise the bridges, canal ring, no defenders, timing drawbridges, locals get stuck too, 2:15. 5 The last bridge, station, the menu has one free item: blow it; refusing is noticed, 1:30. 6 The first herring: the Quiet film (0:45, no words or music), then one tap for a plank and one for a herring on the house, then a minute of the game reversed (signposts, benches, the cart; coins fill a bridge fund), 1:15. Budget 10:15 play plus about 3:25 of films and cards.
+- **Style rule, "same toys, real light":** colour, bounce, slogans, music, camera height and light each step down one notch per chapter and return from the first coin (see the page for the six dials).
+- **No shipped trademark:** holiday lets are "holiday lets" or "key boxes", never a brand.
+- **House against house** (rounds 1 to 6) is parked; decision S6 says whether it returns after the story as "your own street".
+- Storyboard images: `poc/story/` (`plate_ch*.jpg` are mock-ups made by `tools/storyboard-plates.mjs` on the real map; `sb_*.jpg` are Blender frames from `tools/blender/cutscene/storyboard.py`; `colour_script.jpg` and the cast cards come from `tools/hero-cards.py`).
+
 ## Concept
 
 Two players each enter a street address. Each address becomes a 400 m diorama of the real block. Nuisances come down the real streets, canals and sky to your home; you place defenders to stop them and send nuisances at the other home. First home to reach zero loses.
@@ -157,8 +170,12 @@ Smaller choices:
 
 | # | Question | Recommendation | Owner pick |
 |---|---|---|---|
-| 0a | Who you play | Captain of the Day Watch / Oma Truus / Kapitein Henk / the Heron | Captain of the Day Watch | pending |
-| 0b | Shape of the campaign | The Breakout / The Rings / A Year in Amsterdam | The Breakout | pending |
+| S1 | How it ends | Silence then the first herring / stop on the silence / keep it light | Silence then the first herring | pending |
+| S2 | The step too far | Blow the bridges / open the sluices / close the station | Blow the bridges (owner's idea) | pending |
+| S3 | Who you play | Truus who becomes the captain / the Captain with Truus beside him / the heron narrates | Truus | pending |
+| S4 | Can a level be lost | No / yes with instant restart / classic | No | pending |
+| S5 | The girl's last line | herring and her oma / "where am I" / silent | herring and her oma | pending |
+| S6 | After the 15 minutes | Your own street / nothing / calendar events | Your own street | pending |
 | 6 | After Level 1 | Decided by the owner (round 8): a story-driven Amsterdam campaign. Open: how levels are introduced (a film per act with stills per level, recommended; a film for every level; no more films) | Amsterdam campaign |
 | 6b | Houses far apart | Decided by the owner: one real map, units march the real route from house to house. Open: what to do beyond walking distance. Recommendation: march the whole way up to about 10 km, otherwise cross by coach or plane in a straight line and walk the real streets from the nearest main road (alternatives: always march the full route; same city only) | pending |
 | 7 | Match format | Real time, 8-minute cap, sudden death | pending |
