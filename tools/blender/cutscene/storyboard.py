@@ -30,7 +30,7 @@ sys.dont_write_bytecode = True
 
 import bpy  # must come first: it registers bmesh/mathutils
 import bmesh
-from mathutils import Euler, Matrix, Vector
+from mathutils import Euler, Matrix, Quaternion, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -104,7 +104,7 @@ def build_gap_edges(col, seed=5):
             d = rnd.choice([0.25, 0.5, 0.9, 1.5, 2.1, 3.0]) * rnd.uniform(0.7, 1.2)
             mb.box("paving", (x, y_edge, -0.16), (x + w, y_edge + s * d, 0.0))
             mb.box("sb_rubble", (x, y_edge - s * 0.3, -0.95), (x + w, y_edge + s * d * rnd.uniform(0.3, 0.8), -0.16))
-            if rnd.random() < 0.3:   # a slab still hanging by its reinforcement
+            if rnd.random() < 0.22:   # a slab still hanging by its reinforcement
                 ang, ln = math.radians(rnd.uniform(35, 75)), rnd.uniform(1.6, 3.2)
                 with mb.at(m=Matrix.Translation((x + w / 2, y_edge + s * d, -0.03)) @ Matrix.Rotation(-s * ang, 4, "X")):
                     mb.box("paving", (-w / 2 + 0.1, 0, -0.16), (w / 2 - 0.1, s * ln, 0.0))
@@ -114,15 +114,15 @@ def build_gap_edges(col, seed=5):
         x = -hw + 1.2
         while x < hw - 1.5:
             w = rnd.uniform(1.2, 3.0)
-            if rnd.random() < 0.75:
-                mb.box("sb_rubble", (x, y - 0.6, -3.0), (x + w, y + 0.6, rnd.uniform(-1.3, -0.45)))
+            if rnd.random() < 0.5:
+                mb.box("sb_rubble", (x, y - 0.6, -3.0), (x + w, y + 0.6, rnd.uniform(-1.3, -0.75)))
             x += w + rnd.uniform(0.0, 0.8)
-    for k in range(22):   # blocks in the water, most of them under the two edges
+    for k in range(11):   # a few blocks in the water under the two edges; the middle is open water
         y_edge, s = ((GAP[0], 1), (GAP[1], -1))[k % 2]
-        y = y_edge + s * (rnd.uniform(1.0, 6.5) if k < 16 else rnd.uniform(7.0, 12.5))
-        size = Vector((rnd.uniform(1.4, 4.0), rnd.uniform(1.2, 3.2), rnd.uniform(0.6, 1.3)))
+        y = y_edge + s * rnd.uniform(1.0, 5.5)
+        size = Vector((rnd.uniform(1.4, 3.6), rnd.uniform(1.2, 3.0), rnd.uniform(0.6, 1.1)))
         rot = Euler((math.radians(rnd.uniform(-28, 28)), math.radians(rnd.uniform(-28, 28)), rnd.uniform(0, 3.1)))
-        m = Matrix.Translation((rnd.uniform(-hw + 2.5, hw - 2.5), y, ca.WATER_Z + rnd.uniform(-0.1, 0.55))) \
+        m = Matrix.Translation((rnd.uniform(-hw + 2.5, hw - 2.5), y, ca.WATER_Z + rnd.uniform(-0.2, 0.4))) \
             @ rot.to_matrix().to_4x4()
         with mb.at(m=m):
             mb.box("sb_rubble", -size / 2, size / 2)
@@ -305,14 +305,15 @@ def _math(nt, op, a, b=None):
 
 
 def sky(scene, zen, hor, strength=1.0, to_sun=None, glow=None, glow_from=-0.3, glow_pow=2.0, cloud=None,
-        cloud_lit=None, cover=(0.55, 0.78, 0.85), mottle=0.0, seen=1.0):
+        cloud_lit=None, cover=(0.55, 0.78, 0.85), mottle=0.0, seen=1.0, spread=0.55):
     """World: horizon-to-zenith gradient, a glow towards the sun, clouds on the dome (as the film's sky).
-    seen: how much brighter the sky looks to the camera than it lights the scene."""
+    seen: how much brighter the sky looks to the camera than it lights the scene. spread: the higher, the
+    further up the horizon colour reaches."""
     nt = ca.world_nodes(scene)
     d = ca.node(nt, "ShaderNodeTexCoord").outputs["Generated"]   # the view direction
     sep = ca.node(nt, "ShaderNodeSeparateXYZ", Vector=d)
     up = _math(nt, "ABSOLUTE", sep.outputs["Z"])
-    height = _math(nt, "POWER", up, 0.55)
+    height = _math(nt, "POWER", up, spread)
     col = ca.mix(nt, height, hor, zen)
     g = None
     if to_sun is not None and glow is not None:
@@ -378,7 +379,7 @@ def light_dusk(scene):
         glow=(2.6, 0.85, 0.20), glow_from=-0.45, glow_pow=1.6, cloud=(0.16, 0.12, 0.27), cloud_lit=(2.4, 0.8, 0.45),
         cover=(0.50, 0.74, 0.92))
     sun(scene, to_sun, (1.0, 0.42, 0.15), 10.0, 1.5)
-    set_look(scene, "Medium High Contrast", 0.0)
+    set_look(scene, "Medium High Contrast", -0.4)
 
 
 def light_overcast(scene):
@@ -389,11 +390,12 @@ def light_overcast(scene):
 
 def light_morning(scene):
     """Early sun from the east (right of frame), low and gold, the air still hazy."""
-    to_sun = (0.80, -0.52, 0.27)
-    sky(scene, zen=(0.16, 0.33, 0.75), hor=(1.0, 0.76, 0.52), strength=0.85, to_sun=to_sun, glow=(2.6, 1.6, 0.75),
-        glow_from=-0.5, glow_pow=1.8, cloud=(1.25, 0.98, 0.85), cloud_lit=(2.2, 1.6, 1.05), cover=(0.60, 0.82, 0.7))
-    sun(scene, to_sun, (1.0, 0.70, 0.40), 6.0, 3.0)
-    set_look(scene, "Medium High Contrast", -0.1)
+    to_sun = (0.90, -0.34, 0.25)
+    sky(scene, zen=(0.14, 0.32, 0.80), hor=(1.35, 0.74, 0.34), strength=0.5, to_sun=to_sun, glow=(2.8, 1.6, 0.7),
+        glow_from=-0.5, glow_pow=1.8, cloud=(1.3, 0.95, 0.75), cloud_lit=(2.4, 1.6, 0.95), cover=(0.60, 0.82, 0.7),
+        seen=1.5, spread=1.1)
+    sun(scene, to_sun, (1.0, 0.64, 0.33), 12.0, 2.5)
+    set_look(scene, "Medium High Contrast", -0.2)
 
 
 # --------------------------------------------------------------------------
@@ -708,7 +710,7 @@ def frame_bridge():
                              ca.heading(-3.0 - x, -136.0 - y) + math.radians(rnd.uniform(-14, 14)))
     root = new_root("truus")
     truus(root, watch=True)
-    place(root, -3.0, -136.6, math.pi, HERO)   # at the kerb of the road, her back to us
+    place(root, -3.0, -136.6, math.pi, HERO * 1.15)   # at the kerb of the road, her back to us
     light_dusk(scene)
     return scene, "eq=saturation=1.06"
 
@@ -732,12 +734,12 @@ def frame_herring():
     scene, cam, col, plaza, people = base_scene()
     build_scaffold(col)
     build_footbridge(plaza)
-    build_haze(plaza, 0.0026)
+    build_haze(plaza, 0.0012, (1.0, 0.93, 0.82, 1.0), top=60.0)
     C = Vector((4.0, -152.0))
     F = Vector((0.93, -0.37)).normalized()   # the cart now faces east, a little towards us
     cart = ca.cast("rapid_herring_cart", people, ca.CART_SCALE)
     cart.location, cart.rotation_euler = (C.x, C.y, 0.0), (0, 0, ca.heading(F.x, F.y))
-    cam_pos = Vector((4.9, -163.6, 3.0))
+    cam_pos = Vector((4.7, -165.2, 3.0))
 
     hk = new_root("henk")
     henk(hk)
@@ -763,14 +765,15 @@ def frame_herring():
     corner = min(corners, key=lambda q: (q.xy - cam_pos.xy).length)
     hat = new_root("hat")
     loose_hat(hat)
-    hat.scale = (HERO,) * 3
-    hat.rotation_euler = (math.radians(-38), math.radians(20), ca.heading(F.x, F.y) + math.radians(30))
-    bpy.context.view_layer.update()
-    seat = hat.matrix_world.to_3x3() @ Vector((0, 0, 0.32 * PART_SCALE))   # the corner pokes into the crown
-    hat.location = corner - seat
+    hat.scale = (HERO * 0.85,) * 3
+    out = (corner.xy - C).normalized()
+    axis = Vector((out.x * 0.35, out.y * 0.35 - 0.2, 0.85)).normalized()   # perched on the corner, tipped outwards
+    hat.rotation_mode = "QUATERNION"
+    hat.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(axis) @ Quaternion((0, 0, 1), math.radians(150))
+    hat.location = corner + Vector((out.x * 0.1, out.y * 0.1, 0.12)) - axis * (0.30 * PART_SCALE * HERO * 0.85)
 
-    cam.data.lens = 32.0
-    ca.aim(cam, cam_pos, (5.1, -100.0, 4.4))
+    cam.data.lens = 36.0
+    ca.aim(cam, cam_pos, (5.3, -100.0, 1.7))
     focus = (Vector((T.x, T.y, 1.5)) - cam_pos).length
     cam.data.dof.use_dof, cam.data.dof.focus_distance, cam.data.dof.aperture_fstop = True, focus, 0.6
     light_morning(scene)

@@ -11,9 +11,6 @@ HEROES = {  # key: (render, sky, ground)
     'oma': ('assets/sprites/tourist/balcony_oma.png', '#F4C9D6', '#E39AB2'),
     'henk': ('assets/sprites/tourist/houseboat_grump.png', '#BFE6F5', '#7CC8EA'),
     'heron': ('assets/sprites/tourist/heron.png', '#DCE6CC', '#A8D98A'),
-    # story cast without a portrait of their own yet: Henk is shown by his cart, the girl by the wheelie-case visitor
-    '../story/cast_henk': ('assets/sprites/tourist/rapid_herring_cart.png', '#CFE4F2', '#9CC4E0'),
-    '../story/cast_girl': ('assets/sprites/tourist/wheelie_case_dragger.png', '#F7D2CC', '#E58F84'),
 }
 W, H = 720, 480
 
@@ -62,6 +59,18 @@ def colour_script():
     print('wrote', ROOT / 'poc/story/colour_script.jpg', len(tiles), 'frames')
 
 
+def story_cast():
+    """Henk and the girl have no cards of their own: cut their portraits out of the last storyboard frame."""
+    src = ROOT / 'poc/story/sb_herring.jpg'
+    if not src.exists():
+        print('story cast: missing', src); return
+    im = Image.open(src).convert('RGB')
+    for name, box in (('cast_henk', (275, 350, 535, 610)), ('cast_girl', (905, 425, 1165, 685))):
+        im.crop(box).resize((320, 320), Image.LANCZOS).save(ROOT / f'poc/story/{name}.jpg', quality=88)
+        print('wrote', name)
+
+
 if __name__ == '__main__':
     main()
+    story_cast()
     colour_script()
