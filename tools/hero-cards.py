@@ -38,5 +38,30 @@ def main():
         card.save(out, quality=86)
         print('wrote', out)
 
+def colour_script():
+    """One strip of the story's beats in order, so the slide from toy colour to grey and back can be seen at a glance."""
+    frames = ['poc/media/centraal_poster.jpg', 'poc/story/plate_ch1.jpg', 'poc/story/plate_ch2.jpg', 'poc/story/plate_ch3.jpg', 'poc/story/plate_ch4.jpg',
+              'poc/story/sb_bridge.jpg', 'poc/story/sb_quiet.jpg', 'poc/story/sb_herring.jpg']
+    tw, th, gap = 240, 300, 6
+    tiles = []
+    for f in frames:
+        path = ROOT / f
+        if not path.exists():
+            print('colour script: missing', f); continue
+        im = Image.open(path).convert('RGB')
+        k = max(tw / im.width, th / im.height)
+        im = im.resize((round(im.width * k) + 1, round(im.height * k) + 1), Image.LANCZOS)
+        x, y = (im.width - tw) // 2, (im.height - th) // 2
+        tiles.append(im.crop((x, y, x + tw, y + th)))
+    if not tiles:
+        return
+    strip = Image.new('RGB', (len(tiles) * tw + (len(tiles) - 1) * gap, th), '#F1F5EC')
+    for i, t in enumerate(tiles):
+        strip.paste(t, (i * (tw + gap), 0))
+    strip.save(ROOT / 'poc/story/colour_script.jpg', quality=86)
+    print('wrote', ROOT / 'poc/story/colour_script.jpg', len(tiles), 'frames')
+
+
 if __name__ == '__main__':
     main()
+    colour_script()

@@ -47,7 +47,7 @@ Part = bm.Part
 STORY_DIR = os.path.join(ca.ROOT, "poc", "story")
 SIZE = (1280, 720)
 POSTER_CAM = ((0.0, -166.117, 8.039), (0.0, 0.0, -10.9))  # centraal_arrival.cam3 at the poster frame (338)
-GAP = (-113.0, -87.0)       # the cut in the causeway, south and north edge (y)
+GAP = (-120.0, -95.0)       # the cut in the causeway, south and north edge (y): 25 m of open water
 TOY, HERO = 1.45, 1.6       # scene scale of the tourists and of Truus (the film's horde is 1.3)
 PART_SCALE = 0.86           # the packs' model scale for people
 
@@ -110,6 +110,13 @@ def build_gap_edges(col, seed=5):
                     mb.box("paving", (-w / 2 + 0.1, 0, -0.16), (w / 2 - 0.1, s * ln, 0.0))
                     mb.box("sb_rubble", (-w / 2 + 0.1, 0, -0.4), (w / 2 - 0.1, s * ln, -0.16))
             x += w
+    for y in (-112.0, -100.0):   # what is left of the piers that carried the deck
+        x = -hw + 1.2
+        while x < hw - 1.5:
+            w = rnd.uniform(1.2, 3.0)
+            if rnd.random() < 0.75:
+                mb.box("sb_rubble", (x, y - 0.6, -3.0), (x + w, y + 0.6, rnd.uniform(-1.3, -0.45)))
+            x += w + rnd.uniform(0.0, 0.8)
     for k in range(22):   # blocks in the water, most of them under the two edges
         y_edge, s = ((GAP[0], 1), (GAP[1], -1))[k % 2]
         y = y_edge + s * (rnd.uniform(1.0, 6.5) if k < 16 else rnd.uniform(7.0, 12.5))
@@ -155,14 +162,14 @@ def build_scaffold(col, seed=9):
         for i, x in enumerate(xs):
             h = max(lifts[max(i - 1, 0)], lifts[min(i, n - 1)]) * lift + 1.3 + rnd.uniform(0, 1.3)
             for y in (y_in, y_out):
-                mb.cyl("sb_scaf", (x, y, 0), (x, y, h), 0.14, segs=5)
+                mb.cyl("sb_scaf", (x, y, 0), (x, y, h), 0.18, segs=5)
                 mb.box("sb_plank_b", (x - 0.3, y - 0.3, 0), (x + 0.3, y + 0.3, 0.08))
         for i in range(n):
             x0, x1 = xs[i], xs[i + 1]
             for k in range(1, lifts[i] + 1):
                 z = k * lift
                 for y in (y_in, y_out):
-                    mb.cyl("sb_scaf", (x0, y, z), (x1, y, z), 0.1, segs=4)
+                    mb.cyl("sb_scaf", (x0, y, z), (x1, y, z), 0.13, segs=4)
                 mb.cyl("sb_scaf", (x0, y_out, z), (x0, y_in, z), 0.09, segs=4)
                 mb.cyl("sb_scaf", (x1, y_out, z), (x1, y_in, z), 0.09, segs=4)
                 if rnd.random() < (0.5 if k == lifts[i] else 0.9):   # the top lift was never fully boarded
@@ -182,7 +189,7 @@ def build_scaffold(col, seed=9):
                 mb.box("sb_tarp", (x0, y_out - 0.26, z0), (x1, y_out - 0.2, z1))
 
     tower = [15.4 + 3.4 * k for k in range(4)]
-    run(tower, -1.1, -2.7, [10, 9, 7], tarps=[(0, 2, 3, 6, 0), (1, 3, 1, 2, 0)])
+    run(tower, -1.1, -2.7, [11, 10, 7], tarps=[(0, 2, 3, 6, 0), (1, 3, 1, 2, 0)])
     wing = [25.6 + 3.4 * k for k in range(12)]
     run(wing, 2.9, 1.3, [5, 5, 5, 5, 4, 5, 4, 4, 3, 2, 1], tarps=[(1, 3, 2, 4, 0), (5, 7, 1, 3, -16)])
     for k in range(5):   # planks left on the ground
@@ -263,8 +270,8 @@ def volume_material(name, color, density, blob=False, noise_scale=1.6):
 
 def build_dust(col):
     """The plume over the fresh break: a few soft puffs, rising and leaning east on the evening wind."""
-    puffs = [((9, -101, 2.5), (15, 11, 5.0), 0.085), ((12, -100, 9), (9, 8, 8), 0.07),
-             ((16, -99, 19), (8, 7, 10), 0.05), ((22, -98, 31), (10, 8, 10), 0.028)]
+    puffs = [((9, -107, 2.5), (16, 11, 5.5), 0.26), ((12, -106, 9), (10, 8, 9), 0.22),
+             ((17, -105, 20), (9, 7, 11), 0.15), ((24, -104, 33), (11, 8, 11), 0.08)]
     for k, (loc, scale, density) in enumerate(puffs):
         me = bpy.data.meshes.new("dust")
         b = bmesh.new()
@@ -298,8 +305,9 @@ def _math(nt, op, a, b=None):
 
 
 def sky(scene, zen, hor, strength=1.0, to_sun=None, glow=None, glow_from=-0.3, glow_pow=2.0, cloud=None,
-        cloud_lit=None, cover=(0.55, 0.78, 0.85), mottle=0.0):
-    """World: horizon-to-zenith gradient, a glow towards the sun, clouds on the dome (as the film's sky)."""
+        cloud_lit=None, cover=(0.55, 0.78, 0.85), mottle=0.0, seen=1.0):
+    """World: horizon-to-zenith gradient, a glow towards the sun, clouds on the dome (as the film's sky).
+    seen: how much brighter the sky looks to the camera than it lights the scene."""
     nt = ca.world_nodes(scene)
     d = ca.node(nt, "ShaderNodeTexCoord").outputs["Generated"]   # the view direction
     sep = ca.node(nt, "ShaderNodeSeparateXYZ", Vector=d)
@@ -331,7 +339,9 @@ def sky(scene, zen, hor, strength=1.0, to_sun=None, glow=None, glow_from=-0.3, g
         k = ca.node(nt, "ShaderNodeMapRange", Value=lump.outputs[0], From_Min=0.3, From_Max=0.7, To_Min=1.0 - mottle,
                     To_Max=1.0 + mottle).outputs[0]
         col = ca.node(nt, "ShaderNodeVectorMath", {"operation": "SCALE"}, Vector=col, Scale=k).outputs[0]
-    bg = ca.node(nt, "ShaderNodeBackground", Color=col, Strength=strength)
+    cam_ray = ca.node(nt, "ShaderNodeLightPath").outputs["Is Camera Ray"]
+    power = _math(nt, "MULTIPLY", strength, _math(nt, "ADD", 1.0, _math(nt, "MULTIPLY", cam_ray, seen - 1.0)))
+    bg = ca.node(nt, "ShaderNodeBackground", Color=col, Strength=power)
     nt.links.new(bg.outputs[0], nt.nodes.new("ShaderNodeOutputWorld").inputs[0])
 
 
@@ -341,6 +351,14 @@ def sun(scene, to_sun, color, energy, angle):
     ob.rotation_euler = (-Vector(to_sun).normalized()).to_track_quat("-Z", "Y").to_euler()
     scene.collection.objects.link(ob)
     return ob
+
+
+def lights_out(*names):
+    """Switch off emissive set materials (the lit entrance hall, tram headlights)."""
+    for name in names:
+        bsdf = next(n for n in ca.MAT(name).node_tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled")
+        bsdf.inputs["Emission Strength"].default_value = 0.0
+        bsdf.inputs["Base Color"].default_value = (0.02, 0.02, 0.022, 1.0)
 
 
 def set_look(scene, look, exposure):
@@ -355,18 +373,18 @@ def set_look(scene, look, exposure):
 
 def light_dusk(scene):
     """Sun almost down in the west (left of frame): orange where it still reaches, violet everywhere else."""
-    to_sun = (-0.93, -0.33, 0.13)
-    sky(scene, zen=(0.030, 0.045, 0.20), hor=(0.52, 0.27, 0.40), strength=1.0, to_sun=to_sun,
-        glow=(2.6, 0.85, 0.20), glow_from=-0.7, glow_pow=1.3, cloud=(0.20, 0.13, 0.27), cloud_lit=(2.2, 0.75, 0.42),
+    to_sun = (-0.92, -0.34, 0.20)
+    sky(scene, zen=(0.030, 0.05, 0.27), hor=(0.34, 0.22, 0.50), strength=0.7, to_sun=to_sun,
+        glow=(2.6, 0.85, 0.20), glow_from=-0.45, glow_pow=1.6, cloud=(0.16, 0.12, 0.27), cloud_lit=(2.4, 0.8, 0.45),
         cover=(0.50, 0.74, 0.92))
-    sun(scene, to_sun, (1.0, 0.40, 0.14), 5.0, 1.5)
-    set_look(scene, "Medium High Contrast", 0.45)
+    sun(scene, to_sun, (1.0, 0.42, 0.15), 10.0, 1.5)
+    set_look(scene, "Medium High Contrast", 0.0)
 
 
 def light_overcast(scene):
     """A lid of cloud: light from everywhere, no sun, no shadows to speak of."""
-    sky(scene, zen=(0.50, 0.53, 0.58), hor=(0.64, 0.66, 0.70), strength=1.25, mottle=0.22)
-    set_look(scene, "None", -0.35)
+    sky(scene, zen=(0.50, 0.53, 0.58), hor=(0.64, 0.66, 0.70), strength=1.25, mottle=0.3, seen=1.9)
+    set_look(scene, "None", -0.1)
 
 
 def light_morning(scene):
@@ -672,7 +690,7 @@ def frame_bridge():
     scene, cam, col, plaza, people = base_scene()
     build_dust(plaza)
     build_lamp_glow(plaza)
-    build_haze(plaza, 0.0012, (1.0, 0.9, 0.85, 1.0))
+    build_haze(plaza, 0.0004, (0.9, 0.85, 1.0, 1.0))
     poster_cart(people)
     # the crowd, stranded on the station side, pressed up to the broken edge and looking across
     rnd = random.Random(11)
@@ -699,14 +717,15 @@ def frame_quiet():
     scene, cam, col, plaza, people = base_scene(trams=("west",))
     build_barrier(plaza)
     build_scaffold(col)
-    heron = ca.cast("heron", people, 1.9)
-    heron.location, heron.rotation_euler = (-31.0, ca.Y_QUAY_S - 0.9, 0.0), (0, 0, ca.heading(1.0, 0.25))
+    lights_out("hall_glow", "lamp_white")
+    heron = ca.cast("heron", people, 1.6)
+    heron.location, heron.rotation_euler = (-28.0, ca.Y_QUAY_S - 0.8, 0.0), (0, 0, ca.heading(1.0, 0.25))
     root = new_root("cart_shut")
     cart_shut(root)
     root.location, root.rotation_euler = (*ca.CART_AT, 0.0), (0, 0, math.pi + math.radians(4))
     root.scale = (ca.CART_SCALE,) * 3
     light_overcast(scene)
-    return scene, "eq=saturation=0.5:contrast=0.96,colorbalance=bs=0.05:bm=0.04:bh=0.03"
+    return scene, "eq=saturation=0.45:contrast=0.97,colorbalance=bs=0.06:bm=0.05:bh=0.04"
 
 
 def frame_herring():

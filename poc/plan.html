@@ -237,10 +237,11 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .chapter header { display: flex; gap: 14px; align-items: center; } .chapter .num { font: 700 3rem/1 var(--display); color: var(--accent); } .chapter header p { font-size: .9rem; color: var(--muted); } .chapter header b { color: var(--ink); }
 .chapter h3 { font-size: 1.7rem; text-transform: uppercase; }
 .boards { display: flex; gap: 12px; align-items: flex-start; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 4px; } .boards figure { scroll-snap-align: start; flex: none; }
-.boards .tall { width: min(46vw, 210px); } .boards .wide { width: min(78vw, 372px); }
+.boards .tall { width: min(58vw, 230px); } .boards .wide { width: min(78vw, 372px); }
 .chapter dl, .qa { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 0; max-width: 74ch; } .chapter dt { font: 700 .74rem/1.2 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin-top: 8px; } .chapter dd, .qa dd { margin: 0; }
 @media (min-width: 900px) { .chapter:not(.stack) { grid-template-columns: auto minmax(0, 1fr); column-gap: 28px; } .chapter:not(.stack) header { grid-column: 1 / -1; } .chapter:not(.stack) .boards { overflow: visible; } }
 @media (min-width: 760px) { .chapter dl { grid-template-columns: 130px minmax(0, 1fr); gap: 8px 16px; } .chapter dt { margin-top: 3px; } }
+.script { overflow-x: auto; } .deck .script img { width: auto; height: clamp(170px, 26vw, 300px); max-width: none; border-radius: 10px; }
 .taps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
 .taps > div { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; } .taps > div + div { border-color: var(--accent); }
 .taps span { font: 600 .78rem var(--body); letter-spacing: .1em; color: var(--muted); } .taps b { font: 700 1.6rem/1 var(--display); text-transform: uppercase; }
@@ -352,6 +353,14 @@ a.btn { display: inline-block; text-decoration: none; }
         <li><span>Minutes 6 to 11</span><b>The turn</b><p>It keeps working. Peace and quiet climbs. The tools get harder, the colour thinner, the till emptier. The game cheers you on in the same font.</p></li>
         <li><span>Minutes 11 to 14</span><b>The reveal</b><p>You win. 100% peace and quiet: a silent, broke, broken city, and you took every step yourself. Then one familiar tap starts to put it right.</p></li>
       </ol>
+      <p>What keeps the trick hidden until it is too late to back out:</p>
+      <ul class="plain">
+        <li><b>It is a real game first.</b> Six minutes of an honest, funny tower defense, with no winking at the player.</li>
+        <li><b>The warnings are jokes.</b> A street preacher and the small print on a coin. Both are true, and both are there to be ignored.</li>
+        <li><b>The game keeps saying well done.</b> Crosses, confetti and &ldquo;Peace +3%&rdquo; in the same happy font, for worse and worse things.</li>
+        <li><b>Every step is small, and somebody else's idea.</b> Koos suggests it, Truus shrugs, you tap.</li>
+        <li><b>The look changes one notch at a time.</b> No chapter looks different from the one before. The last looks nothing like the first.</li>
+      </ul>
     </section>
 
     <section class="slide" aria-labelledby="s-lesson">
@@ -381,11 +390,11 @@ a.btn { display: inline-block; text-decoration: none; }
         <figure class="chart">
           <svg viewBox="0 0 520 300" role="img" aria-label="Over fourteen minutes, peace and quiet rises from 20 percent to 100 percent while the till falls from full to zero. They cross around minute seven. After the reveal, peace drops back to 61 percent and the till starts to refill.">
             <g class="grid"><line x1="46" y1="30" x2="46" y2="250"/><line x1="46" y1="250" x2="500" y2="250"/><line x1="46" y1="140" x2="500" y2="140" stroke-dasharray="2 5"/></g>
-            <rect class="band" x="402" y="30" width="33" height="220"/>
-            <polyline class="peace" points="46,206 78,195 143,168 216,140 289,85 338,37 402,30 435,30 500,116"/>
-            <polyline class="till" points="46,85 78,74 143,60 216,118 289,195 338,248 402,250 435,250 500,206"/>
-            <g class="lab"><text x="50" y="224" class="tp">Peace and quiet 20%</text><text x="50" y="62" class="tt">The till</text><text x="330" y="22" class="tp">100%</text><text x="366" y="242" class="tt">&euro;0</text><text x="418" y="290" text-anchor="middle" class="tb">Quiet</text><text x="496" y="108" text-anchor="end" class="tp">61%, &ldquo;Lively&rdquo;</text>
-              <text x="46" y="268" class="ax">0</text><text x="216" y="268" class="ax" text-anchor="middle">5 min</text><text x="338" y="268" class="ax" text-anchor="middle">10</text><text x="500" y="268" class="ax" text-anchor="end">14</text></g>
+            <rect class="band" x="394" y="30" width="30" height="220"/>
+            <polyline class="peace" points="46,206 87,184 162,151 246,118 332,63 394,30 424,30 489,116"/>
+            <polyline class="till" points="46,85 87,74 162,41 246,118 332,222 394,250 424,250 489,184"/>
+            <g class="lab"><text x="50" y="224" class="tp">Peace and quiet 20%</text><text x="50" y="62" class="tt">The till</text><text x="386" y="22" text-anchor="end" class="tp">100%</text><text x="386" y="244" text-anchor="end" class="tt">&euro;0</text><text x="409" y="290" text-anchor="middle" class="tb">Quiet</text><text x="500" y="106" text-anchor="end" class="tp">61%, &ldquo;Lively&rdquo;</text>
+              <text x="46" y="268" class="ax">0</text><text x="208" y="268" class="ax" text-anchor="middle">5 min</text><text x="370" y="268" class="ax" text-anchor="middle">10</text><text x="500" y="268" class="ax" text-anchor="end">14</text></g>
           </svg>
           <figcaption>The two numbers cross in the middle of the game and nobody notices.</figcaption>
         </figure>
