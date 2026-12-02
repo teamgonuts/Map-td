@@ -1,0 +1,20 @@
+{
+  "note": "Film 1b, Monday: Every morning. Shots 0-4 s at the cart, 4-7 s close on Greet, 7-10 s she points at the camera. Captions: Preacher 0.45 s, Greet 5.75 s and 7.2 s.",
+  "duration": 10.0,
+  "shots": [0.0, 4.0, 7.0],
+  "cues": [
+    {"t": 0.0, "cue": "amb_square", "dur": 10.0, "fade_in": 0.05, "gain": 0.9},
+    {"t": 0.0, "cue": "crowd", "dur": 10.0, "gain": 1.0, "fade_in": 0.05},
+    {"t": 0.0, "cue": "organ", "dur": 10.0, "level": 5, "pan": -0.5, "gain": 0.8},
+    {"t": 0.3, "cue": "wheelie_cases", "dur": 3.6, "count": 3},
+    {"t": 0.45, "cue": "babble", "who": "preacher", "dur": 2.9, "mood": "shout", "pan": 0.4, "far": 0.3},
+    {"t": 1.1, "cue": "gull", "pan": [0.7, -0.5]},
+    {"t": 2.2, "cue": "oranges_roll", "pan": 0.2},
+    {"t": 2.25, "cue": "babble", "who": "greet", "dur": 0.45, "mood": "shout", "pan": 0.2},
+    {"t": 4.3, "cue": "wheelie_cases", "dur": 2.4, "gain": 0.6},
+    {"t": 5.75, "cue": "babble", "who": "greet", "dur": 1.2, "mood": "grumpy"},
+    {"t": 7.2, "cue": "babble", "who": "greet", "dur": 2.6, "mood": "grumpy"},
+    {"t": 8.2, "cue": "wheelie_cases", "dur": 1.0, "count": 1, "gain": 0.7, "pan": 0.4},
+    {"t": 9.35, "cue": "babble", "who": "girl", "dur": 0.5, "mood": "cheerful", "pan": 0.35}
+  ]
+}

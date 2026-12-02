@@ -1,0 +1,19 @@
+{
+  "note": "Film 5, Friday: The last bridge. Shots 0-6 s at the cart, 6-13 s Koos and the plunger, 13-20 s Greet looks across the water and the camera closes on the plunger. Captions: Henk 3.55 s, Koos 6.75 s and 10.45 s, Greet 14.5 s; the handle clicks at 19.5 s.",
+  "duration": 20.0,
+  "shots": [0.0, 6.0, 13.0],
+  "cues": [
+    {"t": 0.0, "cue": "amb_dusk", "dur": 20.0, "fade_in": 0.4, "gain": 0.9},
+    {"t": 0.0, "cue": "crowd", "dur": 20.0, "gain": 0.16, "far": 0.8, "fade_in": 1.0},
+    {"t": 0.0, "cue": "organ", "dur": 6.0, "level": 1, "gain": 0.22, "far": 0.8, "pan": -0.4, "fade_out": 2.5},
+    {"t": 0.85, "cue": "cash_box", "pan": -0.1},
+    {"t": 2.45, "cue": "coin", "pan": -0.1},
+    {"t": 3.55, "cue": "babble", "who": "henk", "dur": 1.5, "mood": "soft", "pan": -0.1},
+    {"t": 6.75, "cue": "babble", "who": "koos", "dur": 3.1, "pan": 0.2},
+    {"t": 10.45, "cue": "babble", "who": "koos", "dur": 2.2, "pan": 0.2},
+    {"t": 13.2, "cue": "crowd", "dur": 6.8, "gain": 0.14, "far": 0.9, "fade_in": 1.2},
+    {"t": 14.0, "cue": "babble", "who": "girl", "dur": 0.5, "mood": "cheerful", "far": 0.85, "gain": 0.5},
+    {"t": 14.5, "cue": "babble", "who": "greet", "dur": 2.6, "mood": "soft", "pan": -0.25},
+    {"t": 19.5, "cue": "plunger_click", "pan": 0.15}
+  ]
+}

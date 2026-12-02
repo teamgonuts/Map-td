@@ -4,18 +4,20 @@
 Three things live here:
 
   the set      the station square of centraal_arrival.py with the causeway cut (storyboard.py), plus what the
-               two films add: a flagpole with a loose rope, a bench, the clock at 09:14, a bike lane, a herring
-               cart whose awning can go up, water that moves.
-  the toys     Greet, Henk, the Girl and the heron built from the packs' own helpers, but in parts (body, head,
-               arms) so that they can be posed frame by frame like stop-motion puppets. Arms are replacement
-               parts: one small mesh per pose, rebuilt when the pose changes.
+               two films add: a flagpole with a loose rope, the clock at 09:14 (and the scaffolding taken down
+               from in front of it), a coin, a bike lane, builders' scaffolding on the broken ends, a
+               photograph, a herring cart whose awning can go up, water that moves.
+  the toys     the cast is story_cast.py's. Here are the pieces that let it act: arms that take any pose (a
+               replacement part per pose, as stop-motion puppets have them), whole-figure swaps, a heron that
+               walks, and the two of them as they were in 1962 for the photograph.
   the pipeline a film is a list of PLATES (a scene, rendered at chosen frames) and a timeline that says, for each
                of its frames, which plate frames to lay over each other and how to grade them. Locked-off shots
                render on twos or are held; nothing is rendered twice. One PNG per plate frame, in the scratch
                directory; frames that exist are skipped, so every command can be stopped and started again.
 
     <out>/animatic/<plate>/f_0000.png   half size, 8 samples, every fourth frame
-    <out>/final/<plate>/f_0000.png      full size
+    <out>/final/<plate>/f_0000.png      full size (a plate with scale=1.2 is rendered that much larger, and the
+                                        comp cuts a slow push-in or pull-back out of it: no camera has to move)
     <out>/frames/f_0000.png             the graded film frames (final where there is one, else animatic)
 
 The render commands need Blender as a module (bpy 5.3); `comp`, `sheet` and the photograph's sepia pass need
@@ -61,7 +63,6 @@ if bpy is not None:
     ca.MATERIALS.update({
         "fs_pole": ("#E4E2DA", 0.4, 0.0, 0.0),
         "fs_rope": ("#F3EBD2", 0.8, 0.0, 0.0),
-        "fs_bench_wood": ("#9A734C", 0.7, 0.0, 0.0),
         "fs_bench_iron": ("#34383C", 0.5, 0.5, 0.0),
         "fs_coin": ("#E8B93A", 0.25, 1.0, 0.0),
         "fs_lane": ("#B4553F", 0.9, 0.0, 0.0),
@@ -104,11 +105,6 @@ def lerp_pts(a, b, u):
 # The set
 # --------------------------------------------------------------------------
 
-DUSK_SKY = dict(zen=(0.030, 0.05, 0.27), hor=(0.34, 0.22, 0.50), strength=0.7, to_sun=(-0.92, -0.34, 0.20),
-                glow=(2.6, 0.85, 0.20), glow_from=-0.45, glow_pow=1.6, cloud=(0.16, 0.12, 0.27),
-                cloud_lit=(2.4, 0.8, 0.45), cover=(0.50, 0.74, 0.92))   # storyboard.light_dusk
-
-
 def station_set(trams=("west",), barrier=True, scaffold=True, footbridge=False, clock=14):
     """The square after the blast. Returns a namespace: scene, cam, col (station), plaza, people, and
     minute (the clock's minute hand, an object that turns about Y)."""
@@ -119,6 +115,8 @@ def station_set(trams=("west",), barrier=True, scaffold=True, footbridge=False, 
         trim_scaffold(sb.build_scaffold(col))
     if footbridge:
         sb.build_footbridge(plaza)
+    # dust and haze: ray-marched in coarse steps. Seven times faster than the unbiased default, and cleaner
+    scene.cycles.volume_biased, scene.cycles.volume_step_rate = True, 4.0
     S = SimpleNamespace(scene=scene, cam=cam, col=col, plaza=plaza, people=people)
     S.minute = build_clock_0914(col, clock)
     noise = next(n for n in ca.MAT("water").node_tree.nodes if n.bl_idname == "ShaderNodeTexNoise")
@@ -229,19 +227,6 @@ def rope_swing(t, ticks, reach=0.34):
         return 0.02
     u = (t - prev) / (nxt - prev)
     return reach * min(1.0, (nxt - prev) / 1.3) * math.sin(math.pi * u) ** 0.9
-
-
-def build_bench(col, at, yaw=0.0, length=4.2, seat=0.55):
-    """A plain slab bench without a back: three wooden beams on two iron feet."""
-    mb = ca.MB("bench")
-    with mb.at((at[0], at[1], 0), math.degrees(yaw)):
-        for k in range(3):
-            y = -0.3 + 0.3 * k
-            mb.box("fs_bench_wood", (-length / 2, y - 0.135, seat - 0.12), (length / 2, y + 0.135, seat))
-        for s in (-1, 1):
-            mb.box("fs_bench_iron", (s * (length / 2 - 0.5) - 0.07, -0.42, 0), (s * (length / 2 - 0.5) + 0.07, 0.42, seat - 0.12))
-            mb.box("fs_bench_iron", (s * (length / 2 - 0.5) - 0.2, -0.46, 0), (s * (length / 2 - 0.5) + 0.2, 0.46, 0.06))
-    return mb.build(col)
 
 
 def build_coin(col, at, r=0.17, tilt=0.0, name="coin"):
@@ -406,12 +391,6 @@ class Arms:
             if held:
                 held(p, h, d)
         limb.pose(tuple(round(c, 3) for q in pts for c in q) + (key,), build)
-
-
-def reach(shoulder, elbow, target):
-    """Three arm points that put the fist on `target` (as story_cast._reach)."""
-    e, t = Vector(elbow), Vector(target)
-    return [tuple(shoulder), tuple(e), tuple(t - (t - e).normalized() * 0.05)]
 
 
 def figure_visible(fig, on, arms=None):
@@ -807,7 +786,9 @@ def render_plates(film, out, frames, kind, samples=None, only=None, size=None):
         os.makedirs(os.path.join(out, kind, plate), exist_ok=True)
         t0 = time.time()
         scene, update = spec["build"]()
-        size = size or (SIZE if kind == "final" else (SIZE[0] // 2, SIZE[1] // 2))
+        k = spec.get("scale", 1.0)   # a plate rendered larger than the film leaves room for a push-in in the comp
+        base = size or (SIZE if kind == "final" else (SIZE[0] // 2, SIZE[1] // 2))
+        size = (int(round(base[0] * k / 2)) * 2, int(round(base[1] * k / 2)) * 2)
         ca.set_quality(scene, samples or (spec.get("samples", 24) if kind == "final" else 8), size,
                        spec.get("blur", False))
         print(f"{film.slug} plate {plate}: {len(todo)} frames to render ({kind}), built in {time.time() - t0:.0f} s",
@@ -847,52 +828,43 @@ def grade(img, g):
     return img
 
 
-def mix_grade(a, b, u):
-    """Blend two grade dicts."""
-    out = {}
-    for k, d in (("sat", 1.0), ("contrast", 1.0), ("bright", 1.0)):
-        out[k] = lerp(a.get(k, d), b.get(k, d), u)
-    for k, d in (("gain", (1, 1, 1)), ("lift", (0, 0, 0))):
-        out[k] = tuple(lerp(p, q, u) for p, q in zip(a.get(k, d), b.get(k, d)))
-    for k in ("zoom", "centre"):
-        if k in a or k in b:
-            out[k] = a.get(k, b.get(k))
-    return out
-
-
 _RAW = {}
 
 
 def load_raw(out, plate, src):
-    """Final frame if it is there, else the animatic's (scaled up). Returns (float image, is_final)."""
-    import numpy as np
+    """The plate frame as a PIL image, and whether it is the final one. If the final frame is not there yet,
+    the final frame before it stands in (a shot rendered on twos first is whole after one pass), and failing
+    that the animatic's."""
     from PIL import Image
-    final = raw_path(out, "final", plate, src)
-    path, is_final = (final, True) if os.path.exists(final) else (raw_path(out, "animatic", plate, animatic_frame(src)), False)
+    path, is_final = raw_path(out, "animatic", plate, animatic_frame(src)), False
+    for back in (0, 1):
+        final = raw_path(out, "final", plate, src - back)
+        if os.path.exists(final):
+            path, is_final = final, back == 0
+            break
     if not os.path.exists(path):
         return None, False
     key = (path, os.path.getmtime(path))
     if key not in _RAW:
         if len(_RAW) > 6:
             _RAW.pop(next(iter(_RAW)))
-        im = Image.open(path).convert("RGB")
-        if im.size != SIZE:
-            im = im.resize(SIZE, Image.LANCZOS)
-        _RAW[key] = np.asarray(im, dtype=np.float32) / 255.0
+        _RAW[key] = Image.open(path).convert("RGB")
     return _RAW[key], is_final
 
 
-def zoomed(arr, zoom, centre):
-    """Digital push-in: scale by `zoom` about `centre` (fractions of the frame), bicubic, sub-pixel."""
+def framed(im, zoom=1.0, centre=(0.5, 0.5)):
+    """The film frame cut from a plate: the whole plate at zoom 1, a window 1/zoom of it about `centre`
+    (fractions of the plate) beyond that. Sub-pixel, so a slow push-in does not step. Returns a float array."""
     import numpy as np
     from PIL import Image
-    if abs(zoom - 1.0) < 1e-5:
-        return arr
-    h, w = arr.shape[:2]
-    cx, cy = centre[0] * w, centre[1] * h
-    im = Image.fromarray((np.clip(arr, 0, 1) * 255 + 0.5).astype(np.uint8))
-    im = im.transform((w, h), Image.AFFINE, (1 / zoom, 0, cx - cx / zoom, 0, 1 / zoom, cy - cy / zoom), Image.BICUBIC)
-    return np.asarray(im, dtype=np.float32) / 255.0
+    w, h = im.size
+    if zoom <= 1.0 + 1e-6 and im.size == SIZE:
+        return np.asarray(im, dtype=np.float32) / 255.0
+    bw, bh = w / zoom, h / zoom
+    x0 = min(max(centre[0] * w - bw / 2, 0.0), w - bw)
+    y0 = min(max(centre[1] * h - bh / 2, 0.0), h - bh)
+    out = im.resize(SIZE, Image.LANCZOS if bw >= SIZE[0] else Image.BICUBIC, box=(x0, y0, x0 + bw, y0 + bh))
+    return np.asarray(out, dtype=np.float32) / 255.0
 
 
 def comp(film, out, frames):
@@ -906,14 +878,13 @@ def comp(film, out, frames):
         for plate, src, w, g in film.layers(f):
             if w <= 0:
                 continue
-            img, is_final = load_raw(out, plate, src)
-            if img is None:
+            im, is_final = load_raw(out, plate, src)
+            if im is None:
                 all_final = False
                 continue
             all_final &= is_final
-            img = grade(img, g)
-            if g and g.get("zoom"):
-                img = zoomed(img, g["zoom"], g.get("centre", (0.5, 0.5)))
+            g = g or {}
+            img = grade(framed(im, g.get("zoom", 1.0), g.get("centre", (0.5, 0.5))), g)
             acc = img * w if acc is None else acc + img * w
             wsum += w
         if acc is None:
@@ -985,6 +956,7 @@ def main(film, script, extra=None):
         p.add_argument("--shot", type=int, choices=sorted(film.shots))
         p.add_argument("--samples", type=int)
         p.add_argument("--plate", action="append", help="only this plate (may be repeated)")
+        p.add_argument("--step", type=int, default=1, help="only every Nth film frame (a first pass on twos)")
         p.add_argument("--no-encode", action="store_true")
     p = sub.add_parser("still", help="single film frames, composed, to <out>/stills (always re-rendered)")
     p.add_argument("frames", nargs="+", type=int)
@@ -994,6 +966,7 @@ def main(film, script, extra=None):
     p.add_argument("--shot", type=int, choices=sorted(film.shots))
     p = sub.add_parser("encode", help="comp, then frames -> poc/media/*.mp4 and the poster")
     p.add_argument("--no-comp", action="store_true")
+    p.add_argument("--shot", type=int, choices=sorted(film.shots), help="compose only this shot again")
     p = sub.add_parser("sheet", help="contact sheet of the composed frames")
     p.add_argument("--every", type=int, default=24)
     p.add_argument("--shot", type=int, choices=sorted(film.shots))
@@ -1025,10 +998,12 @@ def main(film, script, extra=None):
         if bpy is None:
             return other_python(script, sys.argv[1:])
         kind = "animatic" if args.cmd == "preview" else "final"
-        render_plates(film, out, film.frames_of(args.shot), kind, args.samples, args.plate)
-        if not args.no_encode:
-            other_python(script, [*pre, "encode"]) if not have_pil() else (comp(film, out, range(film.total)),
-                                                                           encode(film, out))
+        render_plates(film, out, [f for f in film.frames_of(args.shot) if f % args.step == 0], kind, args.samples,
+                      args.plate)
+        if not args.no_encode:   # compose what was rendered, and keep the mp4 whole
+            tail = ["--shot", str(args.shot)] if args.shot else []
+            other_python(script, [*pre, "encode", *tail]) if not have_pil() else (
+                comp(film, out, film.frames_of(args.shot)), encode(film, out))
     elif args.cmd == "still":
         if bpy is None:
             return other_python(script, sys.argv[1:])
@@ -1047,7 +1022,7 @@ def main(film, script, extra=None):
         comp(film, out, film.frames_of(args.shot))
     elif args.cmd == "encode":
         if not args.no_comp:
-            comp(film, out, range(film.total))
+            comp(film, out, film.frames_of(args.shot))
         encode(film, out)
         final_report(film, out)
     elif args.cmd == "sheet":

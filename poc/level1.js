@@ -50,7 +50,7 @@
   const mapEl = el('div', 'l1-map'), ui = el('div', 'l1-ui'), film = el('div', 'l1-film'), poster = el('div', 'l1-poster');
   poster.innerHTML = '<img src="media/centraal_poster.jpg" alt="Amsterdam Centraal Station in the late afternoon, a crowd of toy tourists pouring out of the entrance">'
     + '<div class="l1-ptext"><p class="l1-eyebrow">Tourist Season &middot; Level 1</p><h3>Centraal Station</h3><p class="l1-sub">The 09:14 just pulled in. Hold the station square.</p>'
-    + '<button type="button" class="l1-play" id="l1-play"><b>Play</b><small>15 second arrival, then you are in. Sound on.</small></button><p class="l1-msg" id="l1-msg" hidden></p></div>';
+    + '<button type="button" class="l1-play" id="l1-play"><b>Play</b><small>A short film, then you are in. Sound on.</small></button><p class="l1-msg" id="l1-msg" hidden></p></div>';
   film.hidden = true;
   film.innerHTML = '<video id="l1-video" playsinline preload="auto" poster="media/centraal_poster.jpg"></video><div class="l1-stills" id="l1-stills" hidden></div>'
     + '<p class="l1-cap" id="l1-cap" aria-live="polite"></p><div class="l1-title" id="l1-title" hidden><p class="l1-eyebrow">Level 1</p><h3>Centraal Station</h3><p>Hold the station square.</p></div>'
@@ -66,7 +66,9 @@
     + '<p class="l1-attr">&copy; OpenStreetMap contributors &middot; OpenFreeMap &copy; OpenMapTiles</p></div>';
   stage.append(mapEl, ui, film, poster);
   const video = $('#l1-video'), capEl = $('#l1-cap'), titleEl = $('#l1-title'), bannerEl = $('#l1-banner'), statusEl = $('#l1-status'), menuEl = $('#l1-menu'), nextEl = $('#l1-next'), overEl = $('#l1-over'), bubblesEl = $('#l1-bubbles'), msgEl = $('#l1-msg');
-  video.src = 'media/centraal_arrival.mp4';
+  // Monday's film: the arrival, then Greet at the herring cart. Its lines come from media/captions.js; without that file the old arrival film plays.
+  const MONDAY = window.FILM_CAPS && window.FILM_CAPS.film_1_monday;
+  video.src = MONDAY ? 'media/film_1_monday.mp4' : 'media/centraal_arrival.mp4';
   if (!ML) { msgEl.hidden = false; msgEl.textContent = 'The map library did not load, so the level cannot run here.'; $('#l1-play').disabled = true; return; }
 
   // ------------------------------------------------------------------ state
@@ -83,9 +85,9 @@
     const o = actx.createOscillator(), g = actx.createGain(); o.connect(g); g.connect(actx.destination); o.type = S[0]; o.frequency.setValueAtTime(S[1], now); o.frequency.exponentialRampToValueAtTime(S[2], now + S[3]); g.gain.setValueAtTime(S[4], now); g.gain.exponentialRampToValueAtTime(0.0001, now + S[3]); o.start(now); o.stop(now + S[3] + 0.02); }
 
   // ------------------------------------------------------------------ the film
-  const CAPS = [[0.5, 4.3, 'Amsterdam Centraal. 09:14.'], [4.9, 6.6, '“One more photo!”'], [6.7, 8.4, '“LADS. LADS. LADS.”'], [9.2, 12.9, 'They all want the same canal.']];
+  const CAPS = MONDAY ? MONDAY.filter(c => c[2] !== 'day').map(c => [c[0], c[1], (c[2] ? c[2] + ': ' : '') + c[3]]) : [[0.5, 4.3, 'Amsterdam Centraal. 09:14.'], [4.9, 6.6, '“One more photo!”'], [6.7, 8.4, '“LADS. LADS. LADS.”'], [9.2, 12.9, 'They all want the same canal.']], TITLE_AT = MONDAY ? 1e9 : 13.3; // the new film ends on Greet pointing at the player: no title card over that
   let filmDone = false, stillT = null;
-  function paintCaps(t) { let c = ''; for (const [a, b, text] of CAPS) if (t >= a && t < b) c = text; if (capEl.textContent !== c) capEl.textContent = c; const title = t >= 13.3; if (titleEl.hidden === title) titleEl.hidden = !title; }
+  function paintCaps(t) { let c = ''; for (const [a, b, text] of CAPS) if (t >= a && t < b) c = text; if (capEl.textContent !== c) capEl.textContent = c; const title = t >= TITLE_AT; if (titleEl.hidden === title) titleEl.hidden = !title; }
   function playFilm() {
     G.phase = 'film'; filmDone = false; poster.hidden = true; film.hidden = false; ui.hidden = true; titleEl.hidden = true; capEl.textContent = ''; setMax(true); audio(); initMap();
     video.hidden = false; $('#l1-stills').hidden = true; video.muted = !sndOn; try { video.currentTime = 0; } catch (e) { /* not seekable yet */ }

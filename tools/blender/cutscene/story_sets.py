@@ -27,7 +27,9 @@ glow is seen by the camera and in reflections but lights nothing by itself (no n
 handful of real lamps for the spill. No text, logos or lettering anywhere.
 
 Mesh builder, materials, scene and render helpers come from centraal_arrival.py, the sky, sun and look from
-storyboard.py; neither is changed. Cycles on CPU: a 960x540 frame at 24 samples takes a few seconds.
+storyboard.py; neither is changed. Cost on 4 CPU cores: a 960x540 frame at 24 samples is about 50 CPU-seconds
+in each of the three sets, so 12 to 14 s a frame on an idle machine (`--bench` measures it); textures, the
+denoiser and the lamps hardly matter, the houses and the bounces between them do.
 """
 import argparse
 import math
@@ -35,6 +37,7 @@ import os
 import random
 import sys
 import tempfile
+import time
 
 sys.dont_write_bytecode = True
 
@@ -52,9 +55,9 @@ SIZE = (960, 540)
 
 BRICKS = ["#B4553D", "#9A4435", "#C8704A", "#7A4A3A", "#D9A074"]   # the toy palette of the city's brick
 DOOR_PAINTS = ["ss_door_green", "ss_door_black", "ss_door_red", "ss_door_blue", "ss_door_wood"]
-WARM, AMBER, RED, GREEN, LANTERN = (1.0, 0.60, 0.26), (1.0, 0.45, 0.14), (1.0, 0.07, 0.22), (0.10, 1.0, 0.30), \
-    (1.0, 0.70, 0.36)
-WINDOW_LEVEL, LANTERN_LEVEL, NEON_LEVEL = 2.2, 8.0, 6.0
+WARM, AMBER, RED, GREEN, LANTERN = (1.0, 0.60, 0.26), (1.0, 0.45, 0.14), (1.0, 0.03, 0.16), (0.08, 1.0, 0.28), \
+    (1.0, 0.62, 0.26)
+WINDOW_LEVEL, LANTERN_LEVEL, NEON_LEVEL = 1.2, 3.5, 6.0
 WATER_Z = -1.6
 T = 0.45                      # thickness of a house front
 DOOR_W, DOOR_H = 1.52, 3.05
@@ -157,12 +160,14 @@ def _m_pane():
     return m
 
 
-def _paint_glow(name, flat, rough=0.45, coat=0.0):
-    """Paint (or wallpaper, or milk glass) that can be lit from inside by the object colour."""
+def _paint_glow(name, flat, rough=0.45, coat=0.0, tint=True):
+    """Paint (or wallpaper, or milk glass) that can be lit from inside by the object colour. tint: the lit
+    surface also takes the colour (glass, a room); otherwise it stays paint that glows (a door)."""
     def make():
         m, nt, b = ca.base_mat(name, flat, rough)
         col, level, a = _glow_nodes(nt)
-        ca._set(b.inputs["Base Color"], ca.mix(nt, sb._math(nt, "MINIMUM", a, 1.0), ca.srgb(flat)[:3], col))
+        if tint:
+            ca._set(b.inputs["Base Color"], ca.mix(nt, sb._math(nt, "MINIMUM", a, 1.0), ca.srgb(flat)[:3], col))
         ca._set(b.inputs["Emission Color"], col)
         ca._set(b.inputs["Emission Strength"], level)
         b.inputs["Coat Weight"].default_value = coat
@@ -190,18 +195,18 @@ ca.MATERIALS.update({
     "ss_room": _paint_glow("ss_room", "#6E5A4A", 0.9),
     "ss_lantern": _paint_glow("ss_lantern", "#D9D4C4", 0.3),
     "ss_neon": _paint_glow("ss_neon", "#2A3A30", 0.4),
-    "ss_door_green": _paint_glow("ss_door_green", "#24523A", 0.4, 0.3),
-    "ss_door_black": _paint_glow("ss_door_black", "#1F2325", 0.4, 0.3),
-    "ss_door_red": _paint_glow("ss_door_red", "#7C2A26", 0.4, 0.3),
-    "ss_door_blue": _paint_glow("ss_door_blue", "#2B4766", 0.4, 0.3),
-    "ss_door_wood": _paint_glow("ss_door_wood", "#6A4A30", 0.5, 0.2),
+    "ss_door_green": _paint_glow("ss_door_green", "#24523A", 0.4, 0.3, tint=False),
+    "ss_door_black": _paint_glow("ss_door_black", "#1F2325", 0.4, 0.3, tint=False),
+    "ss_door_red": _paint_glow("ss_door_red", "#7C2A26", 0.4, 0.3, tint=False),
+    "ss_door_blue": _paint_glow("ss_door_blue", "#2B4766", 0.4, 0.3, tint=False),
+    "ss_door_wood": _paint_glow("ss_door_wood", "#6A4A30", 0.5, 0.2, tint=False),
     "ss_leaf": _m_leaf,
     "ss_white": ("#EFEADC", 0.55, 0.0, 0.0),        # painted window frames and woodwork
     "ss_sand": ("#D8C9A8", 0.8, 0.0, 0.0),          # sandstone trim
     "ss_stone": ("#73797C", 0.7, 0.0, 0.0),         # bluestone: stoops, kerbs, quay caps
     "ss_plinth": ("#3D4042", 0.7, 0.0, 0.0),        # tarred or painted house plinths
     "ss_dark_glass": ("#14181C", 0.1, 0.8, 0.0),
-    "ss_hall": ("#2E2622", 0.9, 0.0, 0.0),
+    "ss_hall": ("#4A3C34", 0.9, 0.0, 0.0),
     "ss_beam": ("#3A2C22", 0.7, 0.0, 0.0),
     "ss_zinc": ("#8E9598", 0.45, 0.6, 0.0),
     "ss_iron": ("#22272A", 0.5, 0.6, 0.0),
@@ -598,7 +603,7 @@ def canal_house(width=7.0, floors=4, gable="neck", colour=BRICKS[0], col=None, *
     mb.box("ss_white", (x0 + 0.14, 0.08, stoop + DOOR_H), (x1 - 0.14, 0.3, stoop + DOOR_H + 0.14))
     mb.box("ss_white", (dx - 0.04, 0.1, stoop + DOOR_H + 0.14), (dx + 0.04, 0.25, door_top - 0.14))
     mb.box("ss_sand", (x0 - 0.1, -0.1, door_top), (x1 + 0.1, 0.05, door_top + 0.24))
-    _room(mb, "ss_hall", (dx - 1.25, T, stoop), (dx + 1.25, T + 2.6, door_top))
+    _room(mb, "ss_hall", (max(-hw + 0.22, dx - 1.25), T, stoop), (min(hw - 0.22, dx + 1.25), T + 2.6, door_top))
 
     # the stoop
     if stoop > 0.6:
@@ -608,6 +613,9 @@ def canal_house(width=7.0, floors=4, gable="neck", colour=BRICKS[0], col=None, *
         n = max(2, int(round(stoop / 0.3)))
         rise, run = stoop / n, 0.48
         sides = (-1, 1) if stairs == "both" else (side,)
+        yf, zr = -d + 0.1, stoop + 1.2
+        rail = lambda a, b: mb.cyl("ss_iron", a, b, 0.04, segs=5)                                  # noqa: E731
+        post = lambda x, z: mb.cyl("ss_iron", (x, yf, z), (x, yf, z + 1.2), 0.05, segs=5)          # noqa: E731
         if stairs == "front":
             for k in range(1, n):
                 mb.box("ss_stone", (la, -d - k * run, 0), (lb, -d - (k - 1) * run, stoop - k * rise))
@@ -617,17 +625,17 @@ def canal_house(width=7.0, floors=4, gable="neck", colour=BRICKS[0], col=None, *
             for k in range(1, n):
                 mb.box("ss_stone", (e + s * (k - 1) * run, -d, 0), (e + s * k * run, 0, stoop - k * rise))
             foot = e + s * (n - 1) * run
-            mb.cyl("ss_iron", (foot, -d + 0.1, 0), (foot, -d + 0.1, 1.25), 0.05, segs=5)
-            mb.cyl("ss_iron", (e, -d + 0.1, stoop), (e, -d + 0.1, stoop + 1.2), 0.05, segs=5)
-            mb.cyl("ss_iron", (e, -d + 0.1, stoop + 1.2), (foot, -d + 0.1, 1.25), 0.04, segs=5)
-        ends = [la, lb] if stairs == "front" else [la if (1 not in sides) else None, lb if (-1 not in sides) else None]
-        if stairs != "front":
-            mb.cyl("ss_iron", (la, -d + 0.1, stoop + 1.2), (lb, -d + 0.1, stoop + 1.2), 0.04, segs=5)
-        for e in ends:
-            if e is not None:
-                mb.cyl("ss_iron", (e, -d + 0.1, stoop), (e, -d + 0.1, stoop + 1.2), 0.05, segs=5)
-                if stairs != "front":
-                    mb.cyl("ss_iron", (e, -d + 0.1, stoop + 1.2), (e, -0.05, stoop + 1.2), 0.04, segs=5)
+            post(foot, 0.0)
+            post(e, stoop)
+            rail((e, yf, zr), (foot, yf, 1.2))
+        if stairs == "front":
+            closed = (la, lb)
+        else:
+            rail((la, yf, zr), (lb, yf, zr))                  # along the front of the landing
+            closed = [e for e, s in ((la, -1), (lb, 1)) if s not in sides]
+        for e in closed:                                      # an end without steps is railed off, back to the wall
+            post(e, stoop)
+            rail((e, yf, zr), (e, -0.05, zr))
         step = (dx, -d * 0.55, stoop)
     else:
         mb.box("ss_stone", (dx - 1.1, -0.6, 0), (dx + 1.1, 0, stoop))
@@ -694,7 +702,8 @@ def canal_house(width=7.0, floors=4, gable="neck", colour=BRICKS[0], col=None, *
                                 name=f"{name}_w{k}"))
             continue
         rm = ca.MB(f"{name}_room{k}")
-        _room(rm, "ss_room", (cx - w / 2 - 0.9, T, zf), (cx + w / 2 + 0.9, T + 3.2, zs + h + 0.45))
+        _room(rm, "ss_room", (max(-hw + 0.22, cx - w / 2 - 0.9), T, zf),
+              (min(hw - 0.22, cx + w / 2 + 0.9), T + 3.2, zs + h + 0.45))
         room = rm.build(col)
         room.parent, room.color = root, (*WARM, 0.0)
         lw, lh = w / 2 - 0.12, h - 0.24
@@ -1296,11 +1305,12 @@ def drawbridge(angle=0.0, col=None, *, span=24.0, width=6.5, leaf=5.6, leaves=2,
         d = _put(_master((name, "deck", leaf, width), deck), col, parent=h, name=name + "_deck")
         bal = _put(_master((name, "balance", leaf, back, width), balance), col, (0, 0, tower), parent=h,
                    name=name + "_balance")
-        chains = [_put(_master((name, "chain", tower), chain), col, parent=h, name=name + "_chain") for _ in (0, 1)]
+        chains = [_put(_master((name, "chain", tower), chain), col, (leaf - 0.3, sy * yo, 0.0), parent=bal,
+                       name=name + "_chain") for sy in (-1, 1)]       # they hang from the beam ends
         halves.append({"root": h, "deck": d, "balance": bal, "chains": chains})
     out = {"root": root, "halves": halves, "deck": halves[0]["deck"], "decks": [h["deck"] for h in halves],
            "beams": [h["balance"] for h in halves], "chains": [c for h in halves for c in h["chains"]],
-           "leaf": leaf, "tower": tower, "width": width, "span": span, "edges": gap, "_yo": yo, "angle": angle}
+           "leaf": leaf, "tower": tower, "width": width, "span": span, "edges": gap, "angle": angle}
     pose_drawbridge(out, angle)
     return out
 
@@ -1309,16 +1319,13 @@ def pose_drawbridge(bridge, angle, frame_no=None):
     """Raise the decks to `angle` degrees (0 = down, about 70 = up): decks, balance beams and chains move
     together. With frame_no, keyframes are set."""
     a = math.radians(angle)
-    r = bridge["leaf"] - 0.3
     for h in bridge["halves"]:
         h["deck"].rotation_euler = h["balance"].rotation_euler = (0.0, -a, 0.0)
-        for s, c in zip((-1, 1), h["chains"]):
-            c.location = (r * math.cos(a), s * bridge["_yo"], bridge["tower"] + r * math.sin(a))
-            if frame_no is not None:
-                c.keyframe_insert("location", frame=frame_no)
+        for c in h["chains"]:
+            c.rotation_euler = (0.0, a, 0.0)      # they stay plumb under the beam ends
         if frame_no is not None:
-            h["deck"].keyframe_insert("rotation_euler", frame=frame_no)
-            h["balance"].keyframe_insert("rotation_euler", frame=frame_no)
+            for ob in (h["deck"], h["balance"], *h["chains"]):
+                ob.keyframe_insert("rotation_euler", frame=frame_no)
     bridge["angle"] = angle
 
 
@@ -1426,11 +1433,8 @@ def set_jordaan_morning(seed=3):
                 continue
             if roll < 0.3 and h is not greet:
                 p = house_point(h, (far + rnd.uniform(-0.3, 0.3), -0.52, 0))
-                bikes.append(bike(col, p, _yaw(row["matrix"]) + math.pi / 2 * rnd.choice((-1, 1)),
-                                  0.0, rnd))
-                b = bikes[-1]
-                b.rotation_euler[1] = math.radians(9) if abs(math.cos(b.rotation_euler[2] - _yaw(row["matrix"]) -
-                                                                      math.pi / 2)) > 0.5 else -math.radians(9)
+                turn = rnd.choice((-1, 1))                       # leaning on the wall, nose east or west
+                bikes.append(bike(col, p, _yaw(row["matrix"]) + turn * math.pi / 2, turn * math.radians(9), rnd))
             elif roll < 0.7:
                 p = house_point(h, (far, -0.45, 0))
                 pots.append(flower_pot(col, p, rnd.choice((2, 5, 8, 11, 1, 4)), _yaw(row["matrix"]), rnd.uniform(1.0, 1.3)))
@@ -1534,7 +1538,7 @@ def set_canal_ring_overcast(seed=5, bridge_angle=0.0):
         "cams": {
             "wide": ((-38.0, -5.0, 6.6), (24.0, 4.5, 3.8), 30.0),
             "boat": ((deck[0] + 5.5, -W / 2 + 10.5, 1.6), (deck[0] - 0.6, -W / 2 - 1.0, 0.6), 35.0),
-            "bridge": ((BX - 13.0, -W / 2 - 4.0, 3.2), (BX + 1.0, 0.0, 3.0), 30.0),
+            "bridge": ((BX - 13.0, -W / 2 + 2.0, 3.4), (BX + 1.0, 1.0, 3.2), 30.0),
             "heron": ((bx + 14.5, -W / 2 - 3.0, 1.9), (bx + 10.3, -W / 2 + 1.5, 1.0), 40.0),
         },
         "bridge": db, "bridge_deck": db["deck"], "bridge_x": BX, "bridge_width": db["width"],
@@ -1565,15 +1569,16 @@ def set_wallen_night(seed=8):
     scene, cam = begin(wet=True)
     col = _col()
     rnd = random.Random(seed)
-    W, Q, X0, X1, BX, GX = 10.0, 7.6, -44.0, 78.0, 34.0, 6.0
+    W, Q, X0, X1, BX, GX = 10.0, 9.0, -44.0, 78.0, 34.0, 6.0
     g = ca.MB("ground")
     g.box("ss_slab", (-200, W / 2 + Q - 0.5, -0.6), (200, 120, -0.012))
     g.box("ss_slab", (-200, -120, -0.6), (200, -W / 2 - Q + 0.5, -0.012))
     g.box("ss_brick_quay", (-200, -W / 2 - 1, WATER_Z - 2.6), (200, W / 2 + 1, WATER_Z - 2.5))
     g.build(col)
     canal(400.0, W + 1.0, col, at=(-200.0, 0.0))
+    CAMX = -30.0
     dom = (GX - 4.6, GX + 3.4)                          # the bikes that will fall, before the green door
-    skip_n = [(BX - X0 - 5.0, BX - X0 + 5.0)]
+    skip_n = [(BX - X0 - 5.0, BX - X0 + 5.0), (CAMX - 5.0 - X0, CAMX + 9.0 - X0)]   # and the wide camera's feet
     skip_s = [(X1 - BX - 5.0, X1 - BX + 5.0), (X1 - dom[1] - 1.5, X1 - dom[0] + 1.5)]
     narrow = dict(width=Q, sidewalk=1.9, tree_step=28.0, lamp_step=14.0, lit=True, tree_scale=0.8, rails=0.8,
                   tree_y=1.4, lamp_y=0.95, rail_y=0.6)
@@ -1601,15 +1606,15 @@ def set_wallen_night(seed=8):
 
     # the green door
     gh = min(south["houses"], key=lambda h: abs(h["M"].translation.x - GX))
-    glow(gh["door"], GREEN, 0.55)
-    glow(gh["fanlight"], GREEN, 2.4)
+    glow(gh["door"], GREEN, 0.22)
+    glow(gh["fanlight"], GREEN, 1.3)
     gdx = gh["door_centre"][0]
     neon = neon_cup(col, house_point(gh, (gdx, -0.16, gh["door_top"] + 0.75)), _yaw(south["matrix"]), 1.25)
     gstep = _stand(gh, 1.2)
-    green_light = lamp_light(col, house_point(gh, (gdx, -1.5, gh["door_top"] + 0.6)), 260.0, GREEN, 0.5, "green_light")
+    green_light = lamp_light(col, house_point(gh, (gdx, -2.6, gh["door_top"] + 0.2)), 170.0, GREEN, 0.5, "green_light")
     ground_floor = lambda h: [w for w, (f, _b) in zip(h["windows"], h["grid"]) if f == 0]   # noqa: E731
     for w in ground_floor(gh):
-        glow(w, (0.2, 1.0, 0.35), 1.1)
+        glow(w, (0.15, 1.0, 0.3), 0.6)
 
     # red curtains: the ground floors of two houses west of the green door
     i = gh["index"]
@@ -1618,9 +1623,8 @@ def set_wallen_night(seed=8):
         reds += ground_floor(h)[:2]
     reds = reds[:4]
     for w in reds:
-        glow(w, RED, 2.0)
-    rx = sum(w.matrix_world.translation.x for w in reds) / len(reds) if False else \
-        sum(house_point(h, (0, 0, 0))[0] for h in (south["houses"][i + 1], south["houses"][i + 2])) / 2
+        glow(w, RED, 0.8)
+    rx = sum(house_point(h, (0, 0, 0))[0] for h in (south["houses"][i + 1], south["houses"][i + 2])) / 2
     red_light = lamp_light(col, (rx, -W / 2 - Q + 1.6, 2.6), 150.0, (1.0, 0.12, 0.3), 0.6, "red_light")
 
     # Greet's window, across the water
@@ -1646,7 +1650,7 @@ def set_wallen_night(seed=8):
                 else:
                     dark.append(w)
             if rnd.random() < 0.2 and h is not gh:
-                glow(h["fanlight"], WARM, 1.5)
+                glow(h["fanlight"], WARM, 0.9)
 
     # the bikes that will fall like dominoes, at the water's edge before the green door
     Ms = frame((X1, -W / 2), 180.0)
@@ -1669,9 +1673,9 @@ def set_wallen_night(seed=8):
     return {
         "scene": scene, "cam": cam, "col": col, "grade": "eq=saturation=1.05",
         "cams": {
-            "wide": ((-32.0, W / 2 + 4.4, 2.7), (BX, 0.5, 4.4), 24.0),
-            "window": ((window["sill"][0] - 4.0, 1.0, 3.6), (window["sill"][0], window["sill"][1], window["sill"][2] + 1.2), 40.0),
-            "door": ((GX - 7.0, -W / 2 + 2.0, 2.2), (gstep[0] + 1.0, gstep[1] - 1.5, 2.6), 28.0),
+            "wide": ((CAMX, W / 2 + 5.0, 2.7), (BX, 0.0, 4.6), 24.0),
+            "window": ((window["sill"][0] - 6.0, -1.0, 3.2), (window["sill"][0], window["sill"][1], window["sill"][2] + 1.1), 45.0),
+            "door": ((GX - 7.0, -W / 2 + 2.0, 2.2), (gstep[0] + 1.0, gstep[1] - 1.5, 3.2), 26.0),
         },
         "green_door": gh["door"], "green_fanlight": gh["fanlight"], "green_house": gh, "green_step": gstep,
         "green_normal": gh["normal"], "green_yaw": gh["yaw"], "neon": neon, "green_light": green_light,
@@ -1704,16 +1708,20 @@ def render_still(name, out, samples=64, preview=False, cam="wide", bench_frames=
     ca.set_quality(s["scene"], samples, SIZE, motion_blur=False)
     tag = f"set_{name}" + ("" if cam == "wide" else f"_{cam}")
     png = os.path.join(out, tag + ".png")
+    cpu = time.process_time()
     dt = ca.render_frame(s["scene"], png)
-    jpg = os.path.join(out if preview else STORY_DIR, tag + ".jpg")
+    cpu = time.process_time() - cpu
+    jpg = os.path.join(STORY_DIR if cam == "wide" and not preview else out, tag + ".jpg")
     os.makedirs(os.path.dirname(jpg), exist_ok=True)
     ca.ffmpeg("-i", png, "-vf", s["grade"], "-q:v", "3", jpg)
-    print(f"{name}/{cam}: {dt:.1f} s at {samples} samples -> {jpg}", flush=True)
+    print(f"{name}/{cam}: {dt:.1f} s ({cpu:.0f} CPU-s) at {samples} samples -> {jpg}", flush=True)
     for k in range(bench_frames):      # later frames of a shot reuse the scene: this is the film's cost per frame
         s["scene"].frame_set(k + 1)
         s["cam"].location.x += 0.05
+        cpu = time.process_time()
         dt = ca.render_frame(s["scene"], os.path.join(out, tag + "_bench.png"))
-        print(f"{name}: frame {k + 2} of a shot: {dt:.1f} s at {samples} samples", flush=True)
+        print(f"{name}: frame {k + 2} of a shot: {dt:.1f} s ({time.process_time() - cpu:.0f} CPU-s) at {samples} "
+              f"samples", flush=True)
     return s
 
 

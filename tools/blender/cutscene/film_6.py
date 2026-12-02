@@ -21,7 +21,7 @@ Shots (24 fps, 840 frames; docs/story/screenplay.md, Film 6):
 Nothing bounces. Only dust, the rope, the water, a clock hand, the heron and Greet's hands move. Shots 1 and 2
 are one locked-off camera: the dusk plate and the grey plate are dissolved in the comp, so the light drains
 without re-lighting a frame. Locked-off plates render on twos; holds are rendered once.
-Cycles on the CPU, 960x540, 24-32 samples with OpenImageDenoise: about 5-12 s a frame on 4 free cores.
+Cycles on the CPU, 960x540, 16-24 samples with OpenImageDenoise: about 5-12 s a frame on 4 free cores.
 The set, the toys and the frame pipeline are in film_station_common.py.
 """
 import math
@@ -55,6 +55,7 @@ HERON_AT = (-28.0, -125.8)      # where it stands in the wide shots
 GREY = dict(sat=0.40, contrast=0.98, lift=(0.0, 0.004, 0.016))
 DUSK = dict(sat=1.0, bright=0.97)
 INSERT = dict(sat=0.8, contrast=1.0)
+BENCH_PUSH = 1.22               # the slow push at the end of shot 6 (the plate is rendered that much larger)
 
 
 def twos(f):
@@ -167,9 +168,9 @@ def plate_cart():
     """Shot 3: low and close on the shut cart from the south-west; the coin lies between us and it."""
     S = saturday("grey", heron=False)
     cam = S.cam
-    cam.data.lens = 55.0
+    cam.data.lens = 45.0
     pos = Vector((1.2, -159.2, 1.7))
-    ca.aim(cam, pos, (6.0, -153.3, 0.95))
+    ca.aim(cam, pos, (6.0, -153.3, 1.2))
     cam.data.dof.use_dof, cam.data.dof.aperture_fstop = True, 4.0
     cam.data.dof.focus_distance = (Vector((CART_AT[0] - 0.8, CART_AT[1] - 1.0, 0.8)) - pos).length
     a = SHOTS[3][0]
@@ -190,7 +191,7 @@ CLOCK_TICK, TILT = 0.9, (1.8, 3.6)   # seconds into shot 4
 def cam4(t):
     u = fs.ramp(t, *TILT)
     pos = Vector((9.0, -40.0, 1.7))
-    tgt = Vector((20.2, 0.0, 24.9)).lerp(Vector((3.2, 1.5, 4.0)), u)
+    tgt = Vector((20.2, 0.0, 24.9)).lerp(Vector((3.2, 1.5, 3.1)), u)
     return pos, tgt, fs.lerp(62.0, 40.0, u)
 
 
@@ -245,7 +246,7 @@ def clock_src(f):
     return twos(f)                                 # the leaflet stirs, on twos
 
 
-HERON_SPEED, HERON_SCALE = 0.56, 1.6   # model units a second; one slow step takes 0.9 s
+HERON_SPEED, HERON_SCALE = 0.62, 1.6   # model units a second; one slow step takes 0.8 s
 
 
 def plate_heron():
@@ -255,7 +256,7 @@ def plate_heron():
     cam.data.lens = 35.0
     pos = Vector((10.5, -147.6, 0.75))
     ca.aim(cam, pos, (-9.0, -141.4, 2.35))
-    start = Vector((2.6, -139.9))
+    start = Vector((2.3, -141.3))
     way = Vector((-0.12, -1.0)).normalized()
     root = fs.new_root("heron", start.x, start.y, ca.heading(way.x, way.y), HERON_SCALE)
     Hn = fs.heron(root)
@@ -308,29 +309,33 @@ def bench_people(S):
 
 
 SIT_LAP = [fs.GREET_S, (0.47, -0.20, 1.02), (0.17, -0.40, 1.14)]            # story_cast's sitting Greet
-SIT_POCKET = [fs.GREET_S, (0.52, -0.12, 1.00), (0.36, -0.36, 1.13)]         # a hand in the apron's pocket
-SIT_PHOTO = [fs.GREET_S, (0.50, -0.20, 0.98), (0.235, -0.44, 1.12)]          # the photograph, in both hands
-SIT_LOW = [fs.GREET_S, (0.50, -0.20, 0.98), (0.235, -0.43, 1.09)]            # ... sunk to her lap
+SIT_POCKET = [fs.GREET_S, (0.64, 0.02, 1.02), (0.42, -0.26, 1.11)]          # a hand in the apron's pocket: elbow out
+SIT_SHOW = [fs.GREET_S, (0.58, -0.06, 0.98), (0.66, -0.30, 1.24)]           # the card, out at her side where we see it
+SIT_PHOTO = [fs.GREET_S, (0.50, -0.20, 0.98), (0.26, -0.44, 1.10)]          # the photograph, in both hands
+SIT_LOW = [fs.GREET_S, (0.50, -0.20, 0.98), (0.26, -0.43, 1.08)]            # ... sunk to her lap
 G_SIT = 0.44                                                                # story_cast: her numbers stand 0.44 up
 
 
 def greet_photo_pose(G, card, t):
     """Shot 6, Greet's hands. t: seconds into the shot (the insert, 2.5-5.0, is another plate)."""
-    u1 = fs.ramp(t, 0.5, 1.25)          # her right hand goes to the apron pocket
-    u2 = fs.ramp(t, 1.3, 2.1)           # and comes up with the photograph; the left hand joins it
-    u3 = fs.ramp(t, 5.3, 6.0)           # she looks up; her hands sink a little
-    r = fs.lerp_pts(fs.lerp_pts(fs.lerp_pts(SIT_LAP, SIT_POCKET, u1), SIT_PHOTO, u2), SIT_LOW, u3)
-    l = fs.lerp_pts(fs.lerp_pts(SIT_LAP, SIT_PHOTO, fs.ramp(t, 1.5, 2.2)), SIT_LOW, u3)
+    u1 = fs.ramp(t, 0.4, 1.0)           # her right hand goes to the apron pocket
+    u2 = fs.ramp(t, 1.1, 1.7)           # and comes out with a small card, at her side
+    u3 = fs.ramp(t, 2.0, 2.5)           # she brings it in front of her; the left hand joins it
+    u4 = fs.ramp(t, 5.3, 6.0)           # she looks up; her hands sink a little
+    r = fs.lerp_pts(fs.lerp_pts(fs.lerp_pts(fs.lerp_pts(SIT_LAP, SIT_POCKET, u1), SIT_SHOW, u2), SIT_PHOTO, u3), SIT_LOW, u4)
+    l = fs.lerp_pts(fs.lerp_pts(SIT_LAP, SIT_PHOTO, fs.ramp(t, 2.0, 2.5)), SIT_LOW, u4)
     G.arms.set("r", r)
     G.arms.set("l", l)
-    G.head.rotation_euler = (math.radians(fs.lerp(fs.lerp(8, 25, fs.ramp(t, 1.7, 2.4)), -4, fs.ramp(t, 5.2, 5.9))), 0,
-                             math.radians(fs.lerp(0, -8, fs.ramp(t, 5.3, 6.0))))
-    fs._hide(card, t < 1.25)
-    hand = Vector((-r[2][0], r[2][1], r[2][2]))            # her right wrist
-    held = Vector((0.0, -0.545, 1.25)).lerp(Vector((0.0, -0.535, 1.22)), u3)
-    c = Vector((hand.x + 0.07, hand.y - 0.06, hand.z + 0.05)).lerp(held, fs.ramp(t, 1.5, 2.1))
+    nod = fs.lerp(fs.lerp(8, 20, fs.ramp(t, 1.2, 1.9)), -4, fs.ramp(t, 5.2, 5.9))
+    turn = 16 * fs.ramp(t, 1.2, 1.8) * (1 - u3) - 6 * fs.ramp(t, 5.3, 6.0)     # to the card at her right, then up and out
+    G.head.rotation_euler = (math.radians(nod + 5 * u3 * (1 - u4)), 0, math.radians(turn))
+    fs._hide(card, t < 1.0)
+    wrist, elbow = Vector((-r[2][0], r[2][1], r[2][2])), Vector((-r[1][0], r[1][1], r[1][2]))
+    fist = wrist + (wrist - elbow).normalized() * 0.05
+    held = Vector((0.0, -0.545, 1.25)).lerp(Vector((0.0, -0.535, 1.22)), u4)
+    c = (fist + Vector((0.0, -0.02, 0.13))).lerp(held, u3)
     card.location = (c - Vector((0, 0, G_SIT))) * fs.PART_SCALE
-    card.rotation_euler = (math.radians(fs.lerp(fs.lerp(10, 50, u2), 38, u3)), 0, math.pi)
+    card.rotation_euler = (math.radians(fs.lerp(fs.lerp(78, 50, u3), 38, u4)), 0, math.pi + math.radians(48) * (1 - u3))
 
 
 def plate_bench():
@@ -338,10 +343,10 @@ def plate_bench():
     S = saturday("grey", heron=False)
     G, H, Gl, card = bench_people(S)
     cam = S.cam
-    cam.data.lens = 110.0
+    cam.data.lens = 95.0
     pos = Vector(BENCH_CAM)
     far = Vector((GIRL_AT[0], GIRL_AT[1], 1.4))
-    ca.aim(cam, pos, (-8.3, -96.2, -4.4))
+    ca.aim(cam, pos, (-8.3, -96.2, -4.3))
     near_d = (Vector((2.0, BENCH_AT[1], 2.0)) - pos).length
     far_d = (far - pos).length
     cam.data.dof.use_dof, cam.data.dof.aperture_fstop = True, 1.2
@@ -353,6 +358,7 @@ def plate_bench():
         greet_photo_pose(G, card, (twos(f) - a) / FPS)         # the toys on twos, the focus pull on ones
         u = fs.ramp(t, 5.5, 6.5)
         cam.data.dof.focus_distance = 1.0 / fs.lerp(1.0 / near_d, 1.0 / far_d, u)
+        Gl.head.rotation_euler = (math.radians(fs.lerp(12, -5, fs.ramp((twos(f) - a) / FPS, 6.0, 6.6))), 0, 0)   # she looks up too
     return S.scene, update
 
 
@@ -369,7 +375,9 @@ def bench_src(f):
         return twos(f)
     if t < 6.5:
         return f
-    return a + int(6.5 * FPS)
+    if t < 6.7:
+        return twos(f)
+    return a + int(6.7 * FPS) + 1
 
 
 def plate_photo():
@@ -396,13 +404,13 @@ def plate_photo():
 
 
 PLATES = {
-    "dusk": dict(build=plate_dusk, samples=24),
-    "grey": dict(build=plate_grey, samples=24),
-    "cart": dict(build=plate_cart, samples=32),
-    "clock": dict(build=plate_clock, samples=24),
-    "heron": dict(build=plate_heron, samples=32),
-    "bench": dict(build=plate_bench, samples=32),
-    "photo": dict(build=plate_photo, samples=64),
+    "dusk": dict(build=plate_dusk, samples=20),
+    "grey": dict(build=plate_grey, samples=16),
+    "cart": dict(build=plate_cart, samples=24, scale=1.05),
+    "clock": dict(build=plate_clock, samples=16),
+    "heron": dict(build=plate_heron, samples=24),
+    "bench": dict(build=plate_bench, samples=24, scale=BENCH_PUSH),
+    "photo": dict(build=plate_photo, samples=64, scale=1.06),
 }
 
 
@@ -418,7 +426,7 @@ def layers(f):
         return out
     if f < SHOTS[3][1]:
         u = (f - SHOTS[3][0]) / 120.0
-        return [("cart", twos(f), 1.0, dict(GREY, zoom=1.0 + 0.035 * u, centre=(0.58, 0.45)))]
+        return [("cart", twos(f), 1.0, dict(GREY, zoom=1.0 + 0.045 * u, centre=(0.58, 0.5)))]
     if f < SHOTS[4][1]:
         return [("clock", clock_src(f), 1.0, GREY)]
     if f < SHOTS[5][1]:
@@ -427,8 +435,9 @@ def layers(f):
     ts = (f - a) / FPS
     if 2.5 <= ts < 5.0:
         u = (ts - 2.5) / 2.5
-        return [("photo", a + 60, 1.0, dict(INSERT, zoom=1.0 + 0.05 * u, centre=(0.5, 0.5)))]
-    return [("bench", bench_src(f), 1.0, dict(GREY, sat=0.5))]
+        return [("photo", a + 60, 1.0, dict(INSERT, zoom=1.0 + 0.055 * u, centre=(0.5, 0.5)))]
+    z = 1.0 + (BENCH_PUSH - 1.0) * fs.ramp(ts, 5.3, 6.9)    # as she looks up, we lean in towards the far side
+    return [("bench", bench_src(f), 1.0, dict(GREY, sat=0.5, zoom=z, centre=(0.47, 0.30)))]
 
 
 FILM = fs.Film("film_6", "saturday", 35.0, SHOTS, PLATES, layers, poster=200, doc=__doc__)
@@ -529,31 +538,32 @@ def cmd_photo(args, out):
 def cmd_cues(args, out):
     s4, s5, s6 = (SHOTS[n][0] / FPS for n in (4, 5, 6))
     cues = [
-        {"t": 0.0, "cue": "amb_quiet", "dur": 35.0, "gain": 0.8},
+        {"t": 0.0, "cue": "amb_quiet", "dur": 35.0, "gain": 0.8, "fade_in": 1.5},
         {"t": 0.0, "cue": "dust_settle", "dur": 6.5, "gain": 0.9},
-        {"t": 15.4, "cue": "heron_croak", "gain": 0.25},                      # far off, over the shut cart
-        {"t": s4 + CLOCK_TICK, "cue": "plunger_click", "gain": 0.3},          # the clock's minute hand: 09:14
-        {"t": round(s4 + 4.25, 2), "cue": "paper_rustle", "gain": 0.3},       # a leaflet stirs before the doors
-        {"t": round(s6 + 0.6, 2), "cue": "paper_rustle", "gain": 0.6},        # the photograph, out of her apron
-        {"t": round(s6 + 1.5, 2), "cue": "paper_rustle", "gain": 0.45},
+        {"t": 13.6, "cue": "heron_croak", "gain": 0.4, "far": 0.8, "pan": -0.5},        # far off, over the shut cart
+        {"t": s4 + CLOCK_TICK, "cue": "plunger_click", "gain": 0.3, "far": 0.4},        # the minute hand: 09:14
+        {"t": round(s4 + 4.25, 2), "cue": "paper_rustle", "gain": 0.3, "far": 0.4},     # a leaflet stirs before the doors
+        {"t": round(s6 + 0.5, 2), "cue": "paper_rustle", "gain": 0.6, "pan": 0.1},      # her hand in the apron pocket
+        {"t": round(s6 + 1.3, 2), "cue": "paper_rustle", "gain": 0.5, "pan": 0.1},      # the photograph comes out
+        {"t": round(s6 + 2.2, 2), "cue": "paper_rustle", "gain": 0.35},                 # in both hands
     ]
-    for k in ROPE_TICKS:
+    for k in ROPE_TICKS:   # the pole stands left of the middle in shots 1 and 2
         if k < 12.0:
-            cues.append({"t": k, "cue": "flag_rope", "gain": 0.5 if k < 5.0 else 0.8})
-    for k in (17.4, 19.3, 21.6, 24.0, 29.2, 31.9, 34.1):                      # the rope, further off, in the later shots
-        cues.append({"t": k, "cue": "flag_rope", "gain": 0.3})
-    # the heron: one unhurried step every 0.9 s, a stop in the middle
-    step = 0.50 / HERON_SPEED
-    t = 0.0
+            cues.append({"t": k, "cue": "flag_rope", "gain": 0.5 if k < 5.0 else 0.8, "pan": -0.4})
+    for k in (17.4, 19.3, 21.6, 24.0, 29.2, 31.9, 34.1):                                # the rope, off screen, in the later shots
+        cues.append({"t": k, "cue": "flag_rope", "gain": 0.5, "far": 0.7})
+    # the heron: one unhurried step at a time, a stop in the middle; it crosses from right to left
+    t, n = 0.0, 0
     while t < 6.0:
-        walked = HERON_SPEED * (t + 0.9 - pause_area(t))
-        nxt = (math.floor(walked / 0.50) + 1) * 0.50
-        dt = 1.0 / 48
+        nxt = (math.floor(HERON_SPEED * (t + 0.9 - pause_area(t)) / 0.50) + 1) * 0.50
         while t < 6.0 and HERON_SPEED * (t + 0.9 - pause_area(t)) < nxt:
-            t += dt
+            t += 1.0 / 48
         if t < 5.9:
-            cues.append({"t": round(s5 + t, 2), "cue": "footsteps", "dur": 0.25, "gain": 0.5})
-    fs.write_cues(CUES, 35.0, cues, target_lufs=-30)
+            cues.append({"t": round(s5 + t, 2), "cue": "footsteps", "dur": 0.25, "gain": 0.5,
+                         "pan": round(0.5 - 0.15 * n, 2)})
+            n += 1
+    fs.write_cues(CUES, 35.0, cues, target_lufs=-30,
+                  note="Film 6, Saturday: natural sound only. Written by tools/blender/cutscene/film_6.py cues.")
 
 
 def _photo_args(p):

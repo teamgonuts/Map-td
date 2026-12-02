@@ -1,0 +1,25 @@
+{
+  "duration": 20.0,
+  "note": "Film 7, Sunday. Written by tools/blender/cutscene/film_7.py cues; the captions run at the babble times.",
+  "cues": [
+    {"t": 0.0, "cue": "amb_street_morning", "dur": 20.0, "gain": 0.45, "fade_in": 0.8},
+    {"t": 0.3, "cue": "footsteps", "dur": 5.2, "rate": 2.5, "gain": 0.6, "pan": [-0.3, 0.0]},
+    {"t": 0.3, "cue": "wheelie_cases", "dur": 5.2, "count": 1, "gain": 0.3, "pan": [-0.3, 0.0]},
+    {"t": 6.0, "cue": "footsteps", "dur": 1.1, "rate": 2.5, "gain": 0.4, "pan": 0.5},
+    {"t": 7.3, "cue": "babble", "who": "girl", "dur": 3.0, "mood": "cheerful", "pan": 0.35},
+    {"t": 11.3, "cue": "babble", "who": "greet", "dur": 1.1, "mood": "soft", "pan": 0.1},
+    {"t": 12.0, "cue": "coin", "gain": 0.8, "pan": 0.2},
+    {"t": 12.0, "cue": "organ", "dur": 2.0, "level": 0, "gain": 0.5, "far": 0.6},
+    {"t": 12.2, "cue": "whoosh", "gain": 0.35, "pan": -0.3},
+    {"t": 13.0, "cue": "footsteps", "dur": 7.0, "rate": 3.0, "gain": 0.3, "far": 0.4, "pan": 0.4},
+    {"t": 13.5, "cue": "wheelie_cases", "dur": 6.5, "count": 2, "gain": 0.2, "far": 0.5, "pan": 0.4},
+    {"t": 14.0, "cue": "organ", "dur": 2.0, "level": 1, "offset": 2.0, "gain": 0.6, "far": 0.45},
+    {"t": 14.0, "cue": "crowd", "dur": 6.0, "gain": 0.25, "fade_in": 2.0, "pan": 0.3},
+    {"t": 16.0, "cue": "organ", "dur": 2.0, "level": 2, "offset": 4.0, "gain": 0.7, "far": 0.3},
+    {"t": 16.3, "cue": "bike_bell", "gain": 0.9, "pan": 0.1},
+    {"t": 16.75, "cue": "bike_bell", "gain": 0.8, "pan": 0.1},
+    {"t": 16.9, "cue": "babble", "who": "greet", "dur": 2.5, "mood": "cheerful", "pan": 0.1},
+    {"t": 18.0, "cue": "organ", "dur": 2.0, "level": 3, "offset": 6.0, "gain": 0.8, "far": 0.15},
+    {"t": 18.4, "cue": "tram_bell", "gain": 0.3, "far": 0.7, "pan": 0.6}
+  ]
+}
