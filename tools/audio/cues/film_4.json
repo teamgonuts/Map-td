@@ -1,0 +1,27 @@
+{
+  "note": "Film 4, Thursday: Raise the bridges. Shots 0-5 s Koos and the keys, 5-11 s the drawbridge lifts in front of the tour group, 11-15 s Greet lowers the megaphone, the heron beside her. Captions: Koos 1.35 s, Greet 11.7 s. The bridge lifts 5.3-9.2 s; the bells start at 7.7 s.",
+  "duration": 15.0,
+  "shots": [0.0, 5.0, 11.0],
+  "cues": [
+    {"t": 0.0, "cue": "amb_canal", "dur": 15.0, "fade_in": 0.4, "gain": 0.9},
+    {"t": 0.0, "cue": "organ", "dur": 15.0, "level": 2, "gain": 0.18, "far": 0.85, "pan": 0.4, "fade_in": 1.0, "fade_out": 1.5},
+    {"t": 0.55, "cue": "keys_jingle", "pan": -0.3},
+    {"t": 1.35, "cue": "babble", "who": "koos", "dur": 2.5, "pan": -0.3},
+    {"t": 4.0, "cue": "keys_jingle", "pan": -0.3, "gain": 0.8},
+    {"t": 5.0, "cue": "footsteps", "dur": 2.6, "gain": 0.6, "pan": 0.4, "fade_out": 0.6},
+    {"t": 5.05, "cue": "megaphone_squeal", "gain": 0.8, "far": 0.5, "pan": -0.6},
+    {"t": 5.3, "cue": "bridge_creak", "dur": 4.2, "pan": 0.0},
+    {"t": 7.0, "cue": "crowd", "dur": 4.0, "gain": 0.22, "pan": 0.3, "fade_in": 0.6, "fade_out": 0.8},
+    {"t": 7.7, "cue": "bike_bell", "pan": 0.45, "gain": 0.7},
+    {"t": 8.15, "cue": "bike_bell", "pan": 0.57, "gain": 0.8},
+    {"t": 8.5, "cue": "bike_bell", "pan": 0.69, "gain": 0.7},
+    {"t": 8.95, "cue": "bike_bell", "pan": 0.45, "gain": 0.8},
+    {"t": 9.3, "cue": "bike_bell", "pan": 0.57, "gain": 0.7},
+    {"t": 9.75, "cue": "bike_bell", "pan": 0.69, "gain": 0.8},
+    {"t": 10.3, "cue": "bike_bell", "pan": 0.45, "gain": 0.7},
+    {"t": 11.05, "cue": "bike_bell", "gain": 0.3, "far": 0.8, "pan": 0.6},
+    {"t": 11.7, "cue": "babble", "who": "greet", "dur": 3.2, "mood": "grumpy", "pan": -0.15},
+    {"t": 12.3, "cue": "heron_croak", "gain": 0.7, "pan": 0.45},
+    {"t": 13.6, "cue": "bike_bell", "gain": 0.25, "far": 0.85, "pan": 0.6}
+  ]
+}

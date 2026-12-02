@@ -1,0 +1,19 @@
+{
+  "note": "Film 3, Wednesday: Fourteen doors. Shots 0-5 s Greet comes out of her door, 5-10 s the travel along the key boxes to her, 10-15 s the Girl at her door and the broom. Captions: Greet 7.55 s, the Girl 11.15 s (cut off by the broom at 12.3 s), Greet 13.75 s.",
+  "duration": 15.0,
+  "shots": [0.0, 5.0, 10.0],
+  "cues": [
+    {"t": 0.0, "cue": "amb_street_morning", "dur": 15.0, "fade_in": 0.4, "gain": 0.9},
+    {"t": 0.0, "cue": "organ", "dur": 15.0, "level": 3, "gain": 0.2, "far": 0.8, "pan": 0.3, "fade_in": 1.0, "fade_out": 1.5},
+    {"t": 0.35, "cue": "door_open", "pan": 0.1},
+    {"t": 1.9, "cue": "wheelie_cases", "dur": 3.1, "gain": 0.5, "far": 0.6, "pan": -0.5, "fade_in": 0.5},
+    {"t": 5.0, "cue": "wheelie_cases", "dur": 4.6, "gain": 0.9, "pan": -0.2, "fade_out": 0.8},
+    {"t": 5.6, "cue": "keys_jingle", "gain": 0.5, "pan": -0.5},
+    {"t": 7.55, "cue": "babble", "who": "greet", "dur": 2.2, "mood": "grumpy", "pan": 0.15},
+    {"t": 10.0, "cue": "wheelie_cases", "dur": 5.0, "gain": 0.3, "far": 0.7, "pan": -0.6, "fade_out": 1.0},
+    {"t": 11.15, "cue": "babble", "who": "girl", "dur": 1.1, "mood": "cheerful", "pan": 0.1},
+    {"t": 12.3, "cue": "broom_sweep", "pan": 0.0},
+    {"t": 12.85, "cue": "broom_sweep", "pan": 0.15},
+    {"t": 13.75, "cue": "babble", "who": "greet", "dur": 1.7, "mood": "grumpy", "pan": -0.05}
+  ]
+}

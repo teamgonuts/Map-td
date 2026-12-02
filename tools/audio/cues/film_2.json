@@ -1,0 +1,21 @@
+{
+  "note": "Film 2, Tuesday: One night's sleep. Shots 0-5 s the stag party on the quay, 5-10 s Greet at her window, 10-13.5 s the green door, the floaters and the bikes, 13.5-15 s Greet again. Captions: Greet 6.9 s, 10.25 s (over the door shot) and 13.65 s. The window lights at 4.55 s and opens at 5.45 s; the bikes go down from 11.55 s; the street's windows light up from 11.9 s.",
+  "duration": 15.0,
+  "shots": [0.0, 5.0, 10.0, 13.5],
+  "cues": [
+    {"t": 0.0, "cue": "amb_night_street", "dur": 15.0, "fade_in": 0.4, "gain": 0.8},
+    {"t": 0.0, "cue": "organ", "dur": 15.0, "level": 4, "gain": 0.1, "far": 0.95, "pan": 0.5, "fade_in": 1.5, "fade_out": 1.5},
+    {"t": 0.0, "cue": "singing_lads", "dur": 5.0, "gain": 0.9, "far": 0.3, "pan": 0.1, "fade_in": 0.3},
+    {"t": 5.0, "cue": "singing_lads", "dur": 4.6, "gain": 0.6, "far": 0.4, "pan": -0.3, "fade_out": 0.8},
+    {"t": 5.75, "cue": "window_open", "pan": 0.0},
+    {"t": 6.9, "cue": "babble", "who": "greet", "dur": 2.5, "mood": "grumpy", "pan": 0.0},
+    {"t": 10.0, "cue": "singing_lads", "dur": 3.5, "gain": 0.2, "far": 0.9, "pan": -0.7, "fade_out": 1.5},
+    {"t": 10.1, "cue": "giggle", "pan": 0.15},
+    {"t": 10.25, "cue": "babble", "who": "greet", "dur": 2.25, "mood": "grumpy", "far": 0.3, "pan": -0.1},
+    {"t": 11.0, "cue": "giggle", "pan": 0.1, "gain": 0.8},
+    {"t": 11.55, "cue": "bikes_domino", "pan": 0.0},
+    {"t": 12.7, "cue": "giggle", "pan": -0.2, "gain": 0.7},
+    {"t": 13.65, "cue": "babble", "who": "greet", "dur": 1.3, "mood": "grumpy", "pan": 0.0},
+    {"t": 14.2, "cue": "giggle", "gain": 0.3, "far": 0.8, "pan": 0.2}
+  ]
+}

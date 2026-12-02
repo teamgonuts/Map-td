@@ -13,7 +13,7 @@ ARRIVAL = 15.0            # Monday's film is the 15 s arrival film followed by f
 # per film: the day card, then one entry per babble cue in the cue list, in order (None = a noise, not a line)
 FILMS = {
     'film_1_monday': ('1b', 'Monday', [('Preacher', 'Love thy neighbour! Also the ones with wheelie cases.'), None, (NAME, 'Every. Morning.'), (NAME, 'You. Do not just stand there. Help me.'), ('Girl', 'Excuse me, do you kn—')]),
-    'film_2_tuesday': ('2', 'Tuesday, 02:40', [(NAME, 'My sister has not slept here since 2009.'), (NAME, 'They go in walking. They come out floating. Keep them away from that door.')]),
+    'film_2_tuesday': ('2', 'Tuesday, 02:40', [(NAME, 'My sister has not slept here since 2009.'), (NAME, 'They go in walking. They come out floating.'), (NAME, 'Keep them away from that door.')]),
     'film_3_wednesday': ('3', 'Wednesday, my street', [(NAME, 'Fourteen key boxes. On my street.'), ('Girl', 'Excuse me, do you kn—'), (NAME, 'Lock them. All of them.')]),
     'film_4_thursday': ('4', 'Thursday', [('Koos', 'Keys to every drawbridge in town. Do not ask.'), (NAME, 'Bridge up, they wait. Bridge down, they come. So: timing.')]),
     'film_5_friday': ('5', 'Friday', [('Henk', f'Quiet day, {NAME}.'), ('Koos', 'They wait. The bridges come down again. Unless they do not.'), ('Koos', 'They were going to rebuild it in 2031 anyway.'), None, (NAME, 'One quiet week. That is all I ask.')]),
